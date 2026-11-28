@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #148 Collapse empty board columns</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--warn:#9a6700}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:14px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch} .cap{font-size:12px;color:var(--muted);margin:4px 0 12px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:0 6px;border:1px solid var(--line);background:#fff}
+  .gate{color:var(--warn);font-weight:600}
+  #visual-contract th{white-space:nowrap;width:1%;overflow-wrap:normal}
+  /* board mockup */
+  .bd{display:flex;gap:8px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:6px;min-width:max-content;font-size:12px}
+  .col{flex:0 0 150px;background:var(--soft);border:1px solid var(--line);border-radius:6px;min-height:196px;display:flex;flex-direction:column;transition:flex-basis .15s}
+  .hd{display:flex;align-items:center;gap:6px;padding:8px;font-weight:600;font-size:13px}
+  .hd .menu{margin-left:auto;color:var(--muted)}
+  .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 15%,#fff);flex:none}
+  .cnt{font-size:11px;font-weight:600;background:rgba(129,139,152,.12);border-radius:20px;padding:0 6px;color:var(--muted);line-height:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:6px;margin:0 6px 6px;padding:6px;font-size:11px;line-height:1.35}
+  .card b{display:block;font-weight:500}
+  .card i{font-style:normal;color:var(--muted);font-size:10px}
+  .add{margin:auto 8px 6px;color:var(--muted);font-size:11px}
+  .strip{flex:0 0 40px;align-items:center;padding:8px 0 6px;gap:6px}
+  .vt{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:110px}
+  .chev{margin-top:auto;color:var(--muted);font-size:13px}
+  .drop{border:2px dashed var(--accent);background:#ddf4ff;border-radius:6px;margin:0 6px 6px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:11px;font-weight:600}
+  .ghost{transform:rotate(-2deg);box-shadow:0 6px 14px rgba(31,35,40,.18)}
+  .hl{border:2px solid var(--accent)}
+  .lane{font-size:12px;font-weight:600;padding:4px 8px;background:#fff;border-bottom:1px solid var(--line);margin:0 -8px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px} .grid2>*{min-width:0} @media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+  .phone{width:390px;max-width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .phone .bd{border:0;border-radius:0}
+  /* settings row */
+  .set{background:#fff;border:1px solid var(--line);border-radius:6px;font-size:13px}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line)} .row:first-child{border-top:0}
+  .row div{flex:1} .row span{display:block} .rt{font-weight:600} .rd{color:var(--muted);font-size:12px}
+  .sw{width:34px;height:20px;border-radius:10px;background:#d1d9e0;position:relative;flex:none} .sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+  .sw.on{background:#bc4c00} .sw.on::after{left:16px}
+  ol.tight li,ul.tight li{margin:2px 0}
+</style></head><body><main>
+
+<h1>#148 · Collapse empty board columns</h1>
+<p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/148">cattanisimone/gh-reloaded#148</a> · Size: <b>normal</b> (new UI surface, new setting, drag interplay) · Goal: on a Projects v2 Board view, an opt-in setting shrinks every empty column to a 40px strip that reopens on click, keyboard or a card dragged over it.</p>
+
+<h2>What changes for users</h2>
+<ul class="tight">
+  <li>Settings → Features gets <b>Collapse empty board columns</b>, right after Full-width board, <b>off by default</b>.</li>
+  <li>When it is on, every column with count <code>0</code> on a Board view becomes a strip: status dot, <code>0</code>, the vertical title and a chevron. Columns with items are not changed.</li>
+  <li>A strip is one button. Click, Enter or Space opens it until the next board load. A card held over it for about 150ms opens it, and GitHub's own drop and keyboard move do the actual move.</li>
+  <li>The extension writes nothing and sends no request. Columns GitHub hides stay hidden. If every column is empty, nothing collapses.</li>
+</ul>
+
+<h2>Mockup</h2>
+<p class="cap">Fictional data. Scaled to fit: 150px stands for GitHub's 350px column, and the strip is drawn at its real 40px. New parts have a dashed outline.</p>
+
+<h3>1 · Setting off (default) vs on</h3>
+<div class="scroll"><div class="bd" aria-label="board, setting off">
+  <div class="col"><div class="hd"><span class="dot" style="--c:#1a7f37"></span>Backlog <span class="cnt">2</span><span class="menu">···</span></div><div class="card"><i>acme/web #104</i><b>Checkout form loses focus</b></div><div class="card"><i>acme/web #105</i><b>Filters reset after paging</b></div><div class="add">+ Add item</div></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#59636e"></span>Triage <span class="cnt">0</span><span class="menu">···</span></div><div class="add">+ Add item</div></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#9a6700"></span>Ready <span class="cnt">1</span><span class="menu">···</span></div><div class="card"><i>acme/web #103</i><b>Totals ignore the discount</b></div><div class="add">+ Add item</div></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#d1242f"></span>Blocked <span class="cnt">0</span><span class="menu">···</span></div><div class="add">+ Add item</div></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#0969da"></span>QA <span class="cnt">0</span><span class="menu">···</span></div><div class="add">+ Add item</div></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#8250df"></span>Done <span class="cnt">1</span><span class="menu">···</span></div><div class="card"><i>acme/web #43</i><b>Empty state for runs</b></div><div class="add">+ Add item</div></div>
+</div></div>
+<p class="cap">Off: six full columns, three of them empty.</p>
+<div class="scroll"><div class="bd" aria-label="board, setting on">
+  <div class="col"><div class="hd"><span class="dot" style="--c:#1a7f37"></span>Backlog <span class="cnt">2</span><span class="menu">···</span></div><div class="card"><i>acme/web #104</i><b>Checkout form loses focus</b></div><div class="card"><i>acme/web #105</i><b>Filters reset after paging</b></div><div class="add">+ Add item</div></div>
+  <div class="col strip new"><span class="dot" style="--c:#59636e"></span><span class="cnt">0</span><span class="vt">Triage</span><span class="chev">›</span></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#9a6700"></span>Ready <span class="cnt">1</span><span class="menu">···</span></div><div class="card"><i>acme/web #103</i><b>Totals ignore the discount</b></div><div class="add">+ Add item</div></div>
+  <div class="col strip new"><span class="dot" style="--c:#d1242f"></span><span class="cnt">0</span><span class="vt">Blocked</span><span class="chev">›</span></div>
+  <div class="col strip new"><span class="dot" style="--c:#0969da"></span><span class="cnt">0</span><span class="vt">QA</span><span class="chev">›</span></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#8250df"></span>Done <span class="cnt">1</span><span class="menu">···</span></div><div class="card"><i>acme/web #43</i><b>Empty state for runs</b></div><div class="add">+ Add item</div></div>
+</div></div>
+<p class="cap">On: the three empty columns are strips and the others are unchanged. A strip is a <code>&lt;button aria-expanded="false" aria-label="QA, 0 items. Expand column"&gt;</code> drawn over GitHub's own column frame. The frame keeps its border, fill, radius and the gap to its neighbours.</p>
+
+<h3>2 · Dragging a card over a strip, and after the drop</h3>
+<div class="grid2">
+<div class="scroll"><div class="bd">
+  <div class="col"><div class="hd"><span class="dot" style="--c:#9a6700"></span>Ready <span class="cnt">1</span></div><div class="card" style="opacity:.35"><i>acme/web #103</i><b>Totals ignore the discount</b></div></div>
+  <div class="col hl new"><div class="hd"><span class="dot" style="--c:#0969da"></span>QA <span class="cnt">0</span><span class="menu">···</span></div><div class="drop">GitHub's drop placeholder</div><div class="card ghost"><i>acme/web #103</i><b>Totals ignore the discount</b></div></div>
+  <div class="col strip"><span class="dot" style="--c:#8250df"></span><span class="cnt">0</span><span class="vt">Staging</span><span class="chev">›</span></div>
+</div></div>
+<div class="scroll"><div class="bd">
+  <div class="col strip new"><span class="dot" style="--c:#9a6700"></span><span class="cnt">0</span><span class="vt">Ready</span><span class="chev">›</span></div>
+  <div class="col"><div class="hd"><span class="dot" style="--c:#0969da"></span>QA <span class="cnt">1</span><span class="menu">···</span></div><div class="card"><i>acme/web #103</i><b>Totals ignore the discount</b></div></div>
+  <div class="col strip"><span class="dot" style="--c:#8250df"></span><span class="cnt">0</span><span class="vt">Staging</span><span class="chev">›</span></div>
+</div></div>
+</div>
+<p class="cap">Left: the pointer has been over the QA strip for 150ms, so QA opens to its normal width and GitHub draws its own placeholder. Right, after the drop: QA now holds the card and is a normal column. Ready lost its last card, so it becomes a strip once the drag ends and the pointer is outside it. A drag cancelled with Esc closes QA again at once.</p>
+
+<h3>3 · Grouped board, 390px, Settings</h3>
+<div class="grid2">
+<div>
+<div class="scroll"><div class="bd" style="flex-direction:column;gap:6px">
+  <div style="display:flex;gap:8px">
+    <div class="col" style="min-height:0"><div class="hd"><span class="dot" style="--c:#1a7f37"></span>Todo <span class="cnt">2</span></div></div>
+    <div class="col strip new" style="min-height:0;padding-bottom:4px"><span class="dot" style="--c:#0969da"></span><span class="cnt">0</span></div>
+    <div class="col" style="min-height:0"><div class="hd"><span class="dot" style="--c:#8250df"></span>Done <span class="cnt">1</span></div></div>
+  </div>
+  <div class="lane">▾ Lane A</div>
+  <div style="display:flex;gap:8px">
+    <div class="col" style="min-height:60px"><div class="card" style="margin-top:6px"><b>Card 1</b></div></div>
+    <div class="col strip new" style="min-height:60px"></div>
+    <div class="col" style="min-height:60px"><div class="card" style="margin-top:6px"><b>Card 3</b></div></div>
+  </div>
+  <div class="lane">▾ Lane B</div>
+  <div style="display:flex;gap:8px">
+    <div class="col" style="min-height:60px"><div class="card" style="margin-top:6px"><b>Card 2</b></div></div>
+    <div class="col strip new" style="min-height:60px"></div>
+    <div class="col" style="min-height:60px"></div>
+  </div>
+</div></div>
+<p class="cap">Grouped: QA is empty in every lane, so its header frame and every lane frame become 40px. The button is in the header row only, so keyboard users get one tab stop per column. Done is empty in Lane B only and stays open.</p>
+</div>
+<div>
+<div class="phone"><div class="scroll"><div class="bd">
+  <div class="col" style="flex-basis:150px"><div class="hd"><span class="dot" style="--c:#1a7f37"></span>Backlog <span class="cnt">2</span></div><div class="card"><b>Checkout form</b></div></div>
+  <div class="col strip new"><span class="dot" style="--c:#59636e"></span><span class="cnt">0</span><span class="vt">Triage</span><span class="chev">›</span></div>
+  <div class="col" style="flex-basis:150px"><div class="hd"><span class="dot" style="--c:#9a6700"></span>Ready <span class="cnt">1</span></div><div class="card"><b>Totals</b></div></div>
+  <div class="col strip new"><span class="dot" style="--c:#d1242f"></span><span class="cnt">0</span><span class="vt">Blocked</span><span class="chev">›</span></div>
+</div></div></div>
+<p class="cap">At 390px the strip is unchanged and the board still scrolls sideways, as GitHub's does.</p>
+<div class="set">
+  <div class="row"><div><span class="rt">Full-width board</span><span class="rd">Stretches Board views to the full window.</span></div><span class="sw on"></span></div>
+  <div class="row new"><div><span class="rt">Collapse empty board columns</span><span class="rd">On Projects Board views, columns with no items shrink to a narrow strip. Drop a card on one to expand it. Off by default.</span></div><span class="sw"></span></div>
+  <div class="row"><div><span class="rt">Standup mode</span><span class="rd">A compact board with attention signals.</span></div><span class="sw on"></span></div>
+</div>
+<p class="cap">Settings → Features, using the existing <code>.row</code> and <code>.switch</code> markup.</p>
+</div>
+</div>
+
+<h2>Visual contract</h2>
+<table id="visual-contract">
+<tr><th>Reference</th><td>The issue mockup "Board 2 · Setting ON" for the strip's anatomy: dot at the top, the count <code>0</code> under it, the title written bottom-to-top, the chevron <code>›</code> at the bottom, 40px wide. GitHub's native column frame <code>[data-board-column]</code> (measured live: bg <code>#f6f8fa</code>, 1px border <code>#d1d9e0</code>, radius 6px, 8px between frames) for the surface. The native header dot (<code>ColorDecoratorMain</code>, 16px) and the count pill (<code>CounterLabel</code>, 12px/600, 18px high) for the strip's parts.</td></tr>
+<tr><th>Anchor</th><td>The border box of GitHub's native column frame. The strip is that frame narrowed, not a new box beside it: its left border edge stays where the frame's border box began, the gap to each neighbour stays 8px, and its top and bottom border edges match the neighbouring full column's border box. Inside the strip, the dot, the count and the chevron are centred on the frame's border box, and the dot's visible edge is at the same y as a full column's header dot.</td></tr>
+<tr><th>Width</th><td>Strip border box 40px, as in the issue mockup. Its height matches the sibling full column's border box (share 1.0). Non-empty columns keep 100% of the width GitHub (or Full-width board) gives them, and the columns freed space flows to them only through GitHub's or Full-width board's own flex rules. The strip is still 40px with Full-width board's <code>min-width:150px</code> on.</td></tr>
+<tr><th>Responsive</th><td>1500 / 1100 / 800 / 390px: the same 40px strip at every width, with no wrap and nothing dropped. The vertical title ends in "…" when it is taller than the space between the count and the chevron, and the full title stays in the accessible name and the tooltip. The board keeps GitHub's horizontal scroll at 800px and 390px, and the strip never overlaps a neighbouring column.</td></tr>
+<tr><th>Native controls</th><td>Non-empty columns keep their header, "…" menu, cards and "+ Add item" unchanged. On a strip, GitHub's own header, menu, description and drop zone stay in the DOM and keep their place (clipped and invisible, never removed), and they come back unchanged when the strip opens. GitHub's column visibility settings and hidden columns are never touched. The "+" add-column button is never moved or hidden by this feature.</td></tr>
+<tr><th>Evidence</th><td>Live, signed in with the factory account on the playground project board (fictional data), at a 1500px and a 390px viewport: before (setting off) and after (setting on) at the same state, same view and same viewport, with the frames' border boxes measured by Probe 4. A dark-theme pass too. Fixture tests are separate: <code>board-collapse.html</code> (a new fixture built from the live markup probed on 2026-11-28) runs the e2e specs. Any scenario the playground cannot show (a 10-column board, about 100 cards, an org project) is listed as <code>Not verified on live github.com</code> in the PR.</td></tr>
+<tr><th>Expected</th><td>Strip border-box width 40 ±1px with Full-width board both off and on. Strip top and bottom border edges equal to the neighbouring full column's: 0 ±1px. Left gap to the previous frame equal to the native 8px gap: 0 ±1px. Non-empty columns' width with the setting on minus their width with it off: 0 ±1px when Full-width board is off. Setting off: every frame's rect and the DOM match the extension without the feature, 0 px difference. Strip dot centre x equal to the strip's centre x: 0 ±1px.</td></tr>
+</table>
+
+<h3>Route and view matrix</h3>
+<table>
+<tr><th>Route / view</th><th>What the feature does</th><th>Getting back</th></tr>
+<tr><td><code>/(orgs|users)/…/projects/N[/views/M]</code>, Board layout</td><td>Applies strips (setting on)</td><td>Strips are recomputed on every scan</td></tr>
+<tr><td>Same project, Table or Roadmap tab</td><td>Removes every strip and class, with no reload</td><td>Back to the Board tab: strips come back, and columns the user opened are reset (a new board load)</td></tr>
+<tr><td>Another project or view, browser back and forward</td><td>Recomputes from scratch for the view now shown</td><td>Board → Table → Board and back/forward are tested</td></tr>
+<tr><td>Repository boards (preview), classic projects, any other page</td><td>Nothing (the URL and the selected tab's <code>octicon-project</code> icon do not match)</td><td>n/a</td></tr>
+<tr><td>Standup mode active on the board</td><td>Strips stay (assumption A4)</td><td>Exit restores Standup's layout, and the strips are still there</td></tr>
+</table>
+
+<h2>How it works</h2>
+<div class="scroll"><svg viewBox="0 0 860 210" width="100%" style="min-width:600px" role="img" aria-label="data flow: storage and page signals feed the content script, which reads columns with a pure model and marks GitHub's frames">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" font-family="-apple-system,Segoe UI,sans-serif" fill="#1f2328">
+    <rect x="10" y="10" width="190" height="44" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="30">chrome.storage.local</text><text x="22" y="46" fill="#59636e">ghceEnabled (default false)</text>
+    <rect x="10" y="74" width="190" height="56" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="94">Page signals</text><text x="22" y="110" fill="#59636e" font-size="11">URL change, turbo, 800ms scan,</text><text x="22" y="124" fill="#59636e" font-size="11">MutationObserver on boardView</text>
+    <rect x="10" y="150" width="190" height="52" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="170">Drag tracker</text><text x="22" y="186" fill="#59636e" font-size="11">pointer + keyboard on cards,</text><text x="22" y="198" fill="#59636e" font-size="11">DndLiveRegion-0 text</text>
+    <rect x="270" y="60" width="230" height="96" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="282" y="80" font-weight="600" font-size="11">features/collapse-empty-columns/</text><text x="282" y="98">content.js: scan → decide → apply</text><text x="282" y="116" fill="#59636e">model.js (pure, unit-tested):</text><text x="282" y="132" fill="#59636e">parseCount, columnsFromFrames,</text><text x="282" y="148" fill="#59636e">decide(columns, state)</text>
+    <rect x="570" y="40" width="280" height="56" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="582" y="60">GitHub DOM (read)</text><text x="582" y="76" fill="#59636e" font-size="11">[data-board-column], h2, CounterLabel,</text><text x="582" y="90" fill="#59636e" font-size="11">.column-drop-zone, card elements</text>
+    <rect x="570" y="120" width="280" height="56" rx="6" fill="#f6f8fa" stroke="#1a7f37"/><text x="582" y="140">GitHub DOM (mark, reversible)</text><text x="582" y="156" fill="#59636e" font-size="11">.ghce-strip on the frame, one appended</text><text x="582" y="170" fill="#59636e" font-size="11">button.ghce-button, body.ghce-active</text>
+    <path d="M200 32L270 80" stroke="#59636e" fill="none" marker-end="url(#a)"/><path d="M200 102L270 108" stroke="#59636e" fill="none" marker-end="url(#a)"/><path d="M200 176L270 136" stroke="#59636e" fill="none" marker-end="url(#a)"/>
+    <path d="M570 70L502 90" stroke="#59636e" fill="none" marker-end="url(#a)"/><path d="M502 128L570 146" stroke="#1a7f37" fill="none" marker-end="url(#a)"/>
+  </g>
+</svg></div>
+<p class="cap">No background half, no API call and no write. GitHub's DnD (dnd-kit, confirmed live by <code>#DndLiveRegion-0</code> and the "press Enter to grab…" description) does every move.</p>
+
+<h3>Column state machine (one per column key = <code>data-board-column</code> value)</h3>
+<div class="scroll"><svg viewBox="0 0 860 250" width="100%" style="min-width:600px" role="img" aria-label="column states: normal, strip, open by user, open by drag">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" font-family="-apple-system,Segoe UI,sans-serif" fill="#1f2328">
+    <rect x="20" y="95" width="130" height="44" rx="22" fill="#f6f8fa" stroke="#1f2328"/><text x="58" y="122" font-weight="600">Normal</text>
+    <rect x="360" y="95" width="130" height="44" rx="22" fill="#ddf4ff" stroke="#0969da"/><text x="405" y="122" font-weight="600">Strip</text>
+    <rect x="690" y="20" width="150" height="44" rx="22" fill="#f6f8fa" stroke="#1a7f37"/><text x="710" y="47" font-weight="600">Open · by user</text>
+    <rect x="690" y="170" width="150" height="44" rx="22" fill="#f6f8fa" stroke="#9a6700"/><text x="708" y="197" font-weight="600">Open · by drag</text>
+    <path d="M150 108L360 108" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="160" y="74">count 0, not all empty, lanes readable;</text><text x="160" y="88" fill="#59636e">deferred: no drag, pointer outside ≥600ms</text>
+    <path d="M360 128L150 128" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="190" y="148">count ≥1 by any path: at once</text>
+    <path d="M490 104L690 46" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="525" y="62">click / Enter / Space</text>
+    <path d="M490 130L690 186" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="520" y="150">pointer drag held 150ms,</text><text x="520" y="164">or keyboard move into it</text>
+    <path d="M700 214C560 250 450 200 430 140" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="480" y="238">drag ends elsewhere / Esc: at once</text>
+    <path d="M690 200C400 240 120 220 85 140" stroke="#59636e" fill="none" marker-end="url(#b)" stroke-dasharray="4 3"/><text x="180" y="208">dropped here → count 1</text>
+    <text x="690" y="84" fill="#59636e" font-size="11">stays open until the</text><text x="690" y="98" fill="#59636e" font-size="11">next board load</text>
+  </g>
+</svg></div>
+
+<h3>Key mechanics</h3>
+<ul class="tight">
+  <li><b>Board detection:</b> the same as Full-width board: <code>isProjectsPage()</code> plus the selected view tab's <code>octicon-project</code> icon (live: Table has <code>octicon-table</code>).</li>
+  <li><b>Columns:</b> group <code>[data-board-column]</code> frames by their value. The header frame is the one that has an <code>h2</code> and is a column drag source (<code>data-dnd-drag-type=column</code>). In a grouped board the other frames of the same key are lane frames. The count is the first <code>[data-component="CounterLabel"]</code> or <code>[class*="AggregateLabels"]</code> pill in the header whose text starts with digits (<code>0</code>, or <code>0 / 5</code> with a column limit). Anything else (missing, a field sum only, <code>1k</code>) means <b>not empty</b>.</li>
+  <li><b>Empty</b> = header count 0 and no rendered <code>.board-view-column-card</code> in any frame of that key. Grouped board: if lane frames exist but no header frame has a readable count, nothing collapses on that board.</li>
+  <li><b>Strip rendering:</b> the frame gets <code>.ghce-strip</code> and one <code>button.ghce-button</code> is appended to it (<code>position:absolute; inset:0</code>). The dot is a clone of GitHub's own dot, so its colours come from GitHub's inline style. GitHub's children get <code>visibility:hidden</code> and the frame <code>overflow:hidden</code>, so nothing is removed and React's tree stays intact. During a drag the button has <code>pointer-events:none</code>, so GitHub's hit testing sees its own drop zone.</li>
+  <li><b>Width override:</b> <code>body.ghce-active [data-board-column].ghce-strip { flex:0 0 40px; width/min-width/max-width:40px !important }</code>. Its specificity beats Full-width board's and Standup's <code>[class*="ColumnFrame__"]</code> rules. Animation: the column's natural width is measured into <code>--ghce-w</code> and <code>max-width</code> moves between 40px and that value in 150ms, then the override is released. <code>prefers-reduced-motion: reduce</code> means no transition.</li>
+  <li><b>Drags:</b> a pointer drag starts on <code>pointerdown</code> on a card plus movement, confirmed by DnD live-region text. A keyboard move starts on Enter or Space on a focused <code>[aria-roledescription="draggable"]</code> card. A drag ends on <code>pointerup</code>, <code>pointercancel</code>, Esc, Enter, Space or Tab, or on the live region's drop or cancel text. During a keyboard move, the strip under the moved card's centre opens. At the end, a drag-opened column that is not the drop target closes at once. The drop target waits up to 300ms for its count to change, so it does not flicker.</li>
+</ul>
+
+<h2>Changes by file</h2>
+<table>
+<tr><th>File</th><th>Change</th><th>Why</th></tr>
+<tr><td><code>features/collapse-empty-columns/model.js</code> (new)</td><td>Pure logic: <code>parseCount</code>, <code>columnsFromFrames</code> (header and lane grouping), <code>decide</code> (all-empty rule, lane readability, user-opened, drag-opened, deferred re-collapse). Exposed as <code>globalThis.GHCE_MODEL</code></td><td>Unit-testable without a DOM, the same pattern as <code>board-dependencies/geometry.js</code></td></tr>
+<tr><td><code>features/collapse-empty-columns/content.js</code> (new)</td><td>Detection, scan, strip buttons, drag tracker, navigation, full restore when off</td><td>Content-script half; no background half is needed</td></tr>
+<tr><td><code>features/collapse-empty-columns/content.css</code> (new)</td><td>Strip layout, hover, focus ring (2px <code>#0969da</code>, -2px offset), Primer tokens for dark mode, reduced motion</td><td>Look native in light and dark</td></tr>
+<tr><td><code>features/collapse-empty-columns/README.md</code> (new)</td><td>What it does and its limits</td><td>Same as the other features</td></tr>
+<tr><td><b>shared</b> <code>manifest.json</code></td><td>Add <code>model.js</code>, <code>content.js</code> and <code>content.css</code> to the existing Projects entry, after <code>full-width-board</code> (no new <code>matches</code>, no permission). Version untouched</td><td>Same pages as Full-width board</td></tr>
+<tr><td><b>shared</b> <code>options/options.html</code>, <code>options/options.js</code></td><td>New row after Full-width board; <code>{ key: "ghceEnabled", id: "feature-ghce", defaultOn: false }</code></td><td>AC1</td></tr>
+<tr><td><code>README.md</code>, <code>PRIVACY.md</code>, <code>screenshots/collapse-empty-columns.svg</code> (new)</td><td>Features entry; add <code>ghceEnabled</code> to the stored preferences list (no request, nothing else stored); SVG mockup</td><td>Definition of done</td></tr>
+<tr><td><code>test/e2e/fixtures/board-collapse.html</code> (new) + fixtures README</td><td>Ten columns built from the live markup (<code>ColumnFrame__hash</code>, <code>CounterLabel</code>, <code>.column-drop-zone</code>, <code>DndLiveRegion-0</code>). Query switches: <code>?grouped</code>, <code>?allEmpty</code>, <code>?limit</code>, <code>?sumOnly</code>, <code>?legacy</code> (<code>Board-module__</code> naming), <code>?dark</code>. A small pointer and keyboard DnD stub moves a card between drop zones and updates the counts, as GitHub does</td><td>Deterministic e2e on real class names</td></tr>
+<tr><td><code>test/unit/collapse-empty-columns-model.test.js</code>, <code>test/e2e/collapse-empty-columns*.spec.js</code>, <code>test/e2e/options-layout.spec.js</code></td><td>New tests; add <code>ghce</code> to the <code>SWITCHES</code> list</td><td>Test plan below</td></tr>
+</table>
+
+<h2>Data, permissions, privacy</h2>
+<p>One new local preference, <code>ghceEnabled</code> (boolean, default off). Opened columns are kept in memory only. No token, no GitHub API request, no write to GitHub and no new permission or host. Token permissions: none.</p>
+
+<h2>Test plan</h2>
+<table>
+<tr><th>AC</th><th>Test</th><th>Name</th></tr>
+<tr><td>Gates G1–G3 (issue)</td><td class="gate">manual, live, first implementation task</td><td>G1: selectors stable across 2 reloads. G2a: hover-open drop, pointer and keyboard, 5/5 each, persists after reload. G2b fallback only if G2a fails. If G2b fails too, <b>stop and report on #148</b>. G3: no native collapse. Results go in the PR body.</td></tr>
+<tr><td>1</td><td>e2e options</td><td><code>row sits after Full-width board, off on a fresh profile, toggles ghceEnabled</code></td></tr>
+<tr><td>2</td><td>e2e</td><td><code>setting off: frames' rects and outerHTML identical to a run without the feature</code></td></tr>
+<tr><td>3</td><td>e2e</td><td><code>5 empty + 5 non-empty → 5 strips, 5 unchanged widths</code></td></tr>
+<tr><td>4, 15</td><td>e2e</td><td><code>strip is 40±1px, full height, has dot/0/vertical title/chevron; also with ghfwEnabled on</code></td></tr>
+<tr><td>5</td><td>e2e</td><td><code>strip button name and aria-expanded; click, Enter and Space open it; stays open on rescans; resets after view change</code></td></tr>
+<tr><td>6</td><td>e2e (DnD stub) + live G2</td><td><code>hover 150ms opens; drop lands; Esc / drop elsewhere re-collapses at once; under 150ms does not open</code></td></tr>
+<tr><td>7</td><td>e2e (keyboard stub) + live G2</td><td><code>keyboard move opens the target strip, Esc closes it, Enter keeps the card</code></td></tr>
+<tr><td>8</td><td>e2e</td><td><code>emptied column stays open during the drag and under the pointer; becomes a strip at drag end or after 600ms outside</code></td></tr>
+<tr><td>9</td><td>e2e</td><td><code>count set to 1 by a DOM update (no drag) opens the strip at once</code></td></tr>
+<tr><td>10</td><td>e2e</td><td><code>transition 150ms; reducedMotion: reduce → transition none</code></td></tr>
+<tr><td>11</td><td>unit + e2e</td><td><code>parseCount: "0", "12", "0 / 5", "", "Effort: 3", "1k", missing</code>; <code>all columns empty → no strip</code></td></tr>
+<tr><td>12</td><td>e2e + live</td><td><code>only rendered frames are touched; hidden columns get no node</code> (fixture variant without them)</td></tr>
+<tr><td>13</td><td>unit + e2e</td><td><code>grouped: empty in all lanes collapses header and lane frames; empty in one lane does not; unreadable header → none</code></td></tr>
+<tr><td>14</td><td>e2e</td><td><code>390px: strip 40px, board scrollWidth > clientWidth, no overlap</code></td></tr>
+<tr><td>16</td><td>e2e</td><td><code>Table/Roadmap untouched; Board → Table → Board and back/forward apply and remove strips without reload</code></td></tr>
+<tr><td>17</td><td>e2e</td><td><code>turning off restores every frame at once</code>; <code>no api.github.com request</code> (route counter)</td></tr>
+<tr><td>Anchors</td><td>e2e</td><td><code>current Name__hash and legacy Board-module__ naming both collapse; primary count reader used (no fallback path exists to mask it)</code></td></tr>
+<tr><td>Look</td><td>e2e</td><td><code>strip border, radius, gap equal to native frame; hover fill; Tab focus ring 2px #0969da</code></td></tr>
+</table>
+<p><b>Live check (done for this plan, 2026-11-28):</b> signed in with the factory account on the playground project's Board view (1500px). Found <code>[data-board-column="&lt;name&gt;"]</code> frames with class <code>Box__hash visible ColumnFrame__hash</code> and <code>data-dnd-drag-type=column</code>, 350px wide, an 8px gap and <code>min-width:350px</code> from CSS. The header is <code>ColorDecoratorMain__hash</code> (inline Primer colour vars), <code>h2.Title__hash</code> and <code>span[data-component=CounterLabel].AggregateLabels__hash</code>, plus a VisuallyHidden " (N)". The cards are in <code>.column-drop-zone[data-dnd-drop-type=card]</code>, and each <code>.board-view-column-card</code> has <code>aria-roledescription=draggable</code>. dnd-kit is present (<code>#DndLiveRegion-0</code>). The board is not grouped and has three columns, all non-empty. An empty column, a grouped board and drag behaviour need the G1/G2 session in implementation.</p>
+
+<h2>Risks and open questions</h2>
+<ol class="tight">
+  <li><b>dnd-kit may not re-measure a column that opens during a drag</b> (G2a). Default: use the issue's G2b fallback, which opens every strip at drag start and closes the empty ones at the end. If that fails as well, stop and report on #148, as the issue requires.</li>
+  <li><b>Is a grouped board's header count the total across lanes?</b> This is not verified live. Default: also require zero rendered cards in every lane frame. If the header count cannot be read, nothing collapses.</li>
+  <li><b>Views that hide the count or show only a field sum</b> are treated as not empty, so the setting looks inert there. Default: keep the safe rule and mention it in the README's limitations.</li>
+  <li><b>Interplay with Full-width board, Standup and Board arrows.</b> Default: our selector wins on width. After every change we dispatch the same synthetic <code>resize</code> Full-width board uses, so the arrows re-measure.</li>
+  <li><b>The playground has about 15 items, not about 100.</b> Emptiness is read from the header count, never from rendered cards, so virtualization cannot make a column look empty. The 100-card check is listed as <code>Not verified on live github.com</code> for the maintainer.</li>
+</ol>
+
+<h3>Assumptions (also posted on the issue)</h3>
+<ul class="tight">
+  <li><b>A1</b> Storage key <code>ghceEnabled</code>, folder <code>features/collapse-empty-columns/</code>.</li>
+  <li><b>A2</b> "Next board load" means a reload or any change of the project or view path (including Board → Table → Board). It does not mean a re-render of the same view.</li>
+  <li><b>A3</b> The title reads bottom-to-top as in the mockup, ends in "…" when it is too tall, and has the full title as a tooltip.</li>
+  <li><b>A4</b> Strips stay while Standup mode presents, because they help fit the board, which is Standup's own goal.</li>
+  <li><b>A5</b> On a grouped board there is one button per column, in the header row. The lane frames become plain 40px bands.</li>
+  <li><b>A6</b> A strip is not a column drag handle. To reorder a column, open it first.</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul class="tight">
+  <li>Repository boards (public preview), classic projects, Table and Roadmap layouts.</li>
+  <li>Remembering open or closed columns, and a per-column "collapse again" button.</li>
+  <li>Hiding columns, or changing GitHub's column visibility settings.</li>
+  <li>Any GitHub API call or write.</li>
+</ul>
+
+</main></body></html>
