@@ -1,0 +1,108 @@
+/* Collapse empty board columns. A strip is GitHub's own column frame made
+   40px wide, so its border, fill, radius and the gap to its neighbours stay
+   GitHub's. Everything GitHub renders inside it stays in the DOM, hidden,
+   and comes back unchanged when the strip opens. Colours are Primer tokens
+   with the light value as the fallback, so the dark theme follows. */
+
+/* --ghce-w runs between the column's width and 40px, so the move is a
+   transition on a registered length (the width rules below are !important
+   and would block an animation on width itself). */
+@property --ghce-w {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 40px;
+}
+
+html body.ghce-active [data-board-column].ghce-strip {
+  --ghce-w: 40px;
+  position: relative;
+  flex: 0 0 var(--ghce-w) !important;
+  width: var(--ghce-w) !important;
+  min-width: var(--ghce-w) !important;
+  max-width: var(--ghce-w) !important;
+  overflow: hidden !important;
+  box-sizing: border-box;
+  transition: --ghce-w 150ms ease;
+}
+html body.ghce-active [data-board-column].ghce-strip.ghce-still {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body.ghce-active [data-board-column].ghce-strip {
+    transition: none;
+  }
+}
+
+/* Nothing GitHub drew is removed: it is only not painted and not reachable. */
+html body.ghce-active [data-board-column].ghce-strip > :not(.ghce-button) {
+  visibility: hidden;
+}
+html body.ghce-active [data-board-column].ghce-strip.ghce-opening > :not(.ghce-button) {
+  visibility: visible;
+}
+
+html body.ghce-active .ghce-strip > .ghce-button {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  /* Visible to the pointer and the keyboard while the frame's own children are hidden. */
+  visibility: visible;
+}
+html body.ghce-active .ghce-strip.ghce-opening > .ghce-button {
+  display: none;
+}
+html body.ghce-active .ghce-strip > .ghce-button:hover {
+  background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12));
+}
+html body.ghce-active .ghce-strip > .ghce-button:active {
+  background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.18));
+}
+html body.ghce-active .ghce-strip > .ghce-button:focus-visible {
+  outline: 2px solid #0969da;
+  outline-offset: -2px;
+}
+/* While a card is dragged the strip is only a target for GitHub's own drop. */
+html body.ghce-active.ghce-dragging .ghce-strip > .ghce-button {
+  pointer-events: none;
+}
+
+html body.ghce-active .ghce-button .ghce-dot {
+  flex: none;
+  margin: 0;
+}
+html body.ghce-active .ghce-button .ghce-count {
+  flex: none;
+  margin: 0;
+}
+html body.ghce-active .ghce-button .ghce-title {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--fgColor-default, #1f2328);
+}
+html body.ghce-active .ghce-button .ghce-chevron {
+  flex: none;
+  color: var(--fgColor-muted, #59636e);
+}

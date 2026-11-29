@@ -214,3 +214,25 @@ test("Image gallery: the feature switch has a Configure link; Open automatically
   await page.evaluate(() => (location.hash = "#advanced-image-gallery"));
   await expect(auto).toHaveAttribute("aria-checked", "false"); // switching the feature on again keeps the previous value
 });
+
+test("Collapse empty board columns row sits right after Full-width board, is off on a fresh profile, has no Configure link, and persists", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#features");
+  const rows = page.locator("#features .row");
+  const titles = await rows.locator(".row-title").allTextContents();
+  const at = titles.findIndex((t) => t.trim() === "Full-width board");
+  expect(at).toBeGreaterThanOrEqual(0);
+  expect(titles[at + 1].trim()).toBe("Collapse empty board columns");
+  const sw = page.locator("#feature-ghce");
+  const row = page.locator(".row", { has: sw });
+  await expect(row.locator(".row-desc")).toHaveText("On Projects Board views, columns with no items shrink to a narrow strip. Drop a card on one to expand it. Off by default.");
+  await expect(sw).toHaveAttribute("aria-label", "Collapse empty board columns");
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({});
+  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({ ghceEnabled: true });
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({ ghceEnabled: false });
+});
