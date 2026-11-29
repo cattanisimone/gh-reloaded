@@ -178,15 +178,18 @@ test("the current class naming collapses too, anchored on the attribute and not 
 test("Standup mode with Full-width board on: a strip stays 40px, the full columns keep their widths, exiting Standup keeps the strip, a resize follows open and close", async ({ context, page }) => {
   await open(context, page, { fixture: "board-collapse.html", storage: { ghceEnabled: true, ghfwEnabled: true, ghsmEnabled: true } });
   await page.evaluate(() => { window.__resizes = 0; window.addEventListener("resize", () => { window.__resizes += 1; }); });
-  const before = await rect(frame(page, "Ready"));
+  // The board's widths settle after the first layout pass (a scrollbar can appear
+  // once the strips are in): measure "before" only when two reads agree.
+  let before = await rect(frame(page, "Ready"));
+  await expect.poll(async () => { const r = await rect(frame(page, "Ready")); const same = Math.abs(r.w - before.w) < 0.5; before = r; return same; }, { timeout: 5000 }).toBe(true);
   // Standup's own class on the body (its layout rules for the columns apply).
   await page.evaluate(() => document.body.classList.add("ghsm-active"));
-  await page.waitForTimeout(300);
-  const s = await rect(frame(page, "Triage"));
-  const during = await rect(frame(page, "Ready"));
-  const evidence = JSON.stringify({ strip: s.w, before: before.w, during: during.w });
-  expect(Math.abs(s.w - 40), evidence).toBeLessThanOrEqual(1);
-  expect(Math.abs(during.w - before.w), evidence).toBeLessThanOrEqual(2);
+  let s, during;
+  await expect.poll(async () => {
+    s = await rect(frame(page, "Triage"));
+    during = await rect(frame(page, "Ready"));
+    return Math.abs(s.w - 40) <= 1 && Math.abs(during.w - before.w) <= 2;
+  }, { timeout: 3000, message: () => JSON.stringify({ strip: s?.w, before: before.w, during: during?.w, vw: 1500 }) }).toBe(true);
   await page.evaluate(() => document.body.classList.remove("ghsm-active"));
   await page.waitForTimeout(300);
   expect(Math.abs((await rect(frame(page, "Triage"))).w - 40)).toBeLessThanOrEqual(1);
@@ -194,3 +197,14 @@ test("Standup mode with Full-width board on: a strip stays 40px, the full column
   await frame(page, "Triage").locator("button.ghce-button").click();
   await expect.poll(() => page.evaluate(() => window.__resizes)).toBeGreaterThan(base);
 });
+
+for (const query of ["", "?legacy"]) {
+  test(`Standup mode with Full-width board off: a strip stays 40px (${query || "current naming"})`, async ({ context, page }) => {
+    await open(context, page, { fixture: "board-collapse.html", query, storage: { ghceEnabled: true, ghfwEnabled: false, ghsmEnabled: true } });
+    await page.evaluate(() => document.body.classList.add("ghsm-active"));
+    await page.waitForTimeout(300);
+    // Standup's own column rules (flex 1 1 0, min-width 150px) apply to the frames.
+    const s = await rect(frame(page, "Triage"));
+    expect(Math.abs(s.w - 40), JSON.stringify({ strip: s.w })).toBeLessThanOrEqual(1);
+  });
+}

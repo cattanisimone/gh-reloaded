@@ -156,3 +156,34 @@ test("the body class comes back at once after GitHub's page drops it (Esc cancel
   await expect(page.locator("body.ghce-active")).toHaveCount(1);
   expect(Math.abs((await box(frame(page, "QA"))).width - 40)).toBeLessThanOrEqual(1);
 });
+
+test("Enter, Space or Tab during a pointer drag does not end the tracking: the drag goes on and no resize is sent", async ({ context, page }) => {
+  await open(context, page);
+  await dragOver(page, "Ready", "Backlog", { hold: 200 });
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(300);
+  await expect(page.locator("body.ghce-dragging")).toHaveCount(1);
+  await page.evaluate(() => {
+    const zone = document.querySelector('[data-board-column="QA"] .column-drop-zone > div');
+    zone.insertAdjacentHTML("beforeend", '<div class="board-view-column-card" role="button" tabindex="0" aria-roledescription="draggable"><h3>Late arrival</h3></div>');
+    window.__recount();
+  });
+  await page.waitForTimeout(900);
+  expect(Math.abs((await box(frame(page, "QA"))).width - 40)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => window.__resizes)).toBe(0);
+  await page.mouse.up();
+  await expect(page.locator("body.ghce-dragging")).toHaveCount(0);
+});
+
+test("the body class is put back after Turbo replaces <body>", async ({ context, page }) => {
+  await open(context, page);
+  await page.evaluate(() => {
+    const nb = document.body.cloneNode(true);
+    document.documentElement.replaceChild(nb, document.body);
+    document.dispatchEvent(new Event("turbo:render"));
+  });
+  await expect(page.locator("body.ghce-active")).toHaveCount(1);
+  await page.evaluate(() => document.body.classList.remove("ghce-active"));
+  await expect(page.locator("body.ghce-active")).toHaveCount(1);
+});

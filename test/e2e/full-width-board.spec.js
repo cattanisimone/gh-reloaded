@@ -338,3 +338,17 @@ test("a disabled feature does not put the class back", async ({ context, page })
   await page.waitForTimeout(500);
   await expect(page.locator("body.ghfw-active")).toHaveCount(0);
 });
+
+test("the full-width class is put back after Turbo replaces <body>", async ({ context, page }) => {
+  await routeGithub(context, "board.html");
+  await page.goto(BOARD_URL);
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+  await page.evaluate(() => {
+    const nb = document.body.cloneNode(true);
+    document.documentElement.replaceChild(nb, document.body);
+    document.dispatchEvent(new Event("turbo:render"));
+  });
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+  await page.evaluate(() => document.body.classList.remove("ghfw-active"));
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+});

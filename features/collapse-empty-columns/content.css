@@ -13,7 +13,8 @@
   initial-value: 40px;
 }
 
-html body.ghce-active [data-board-column].ghce-strip {
+/* .ghce-strip twice: Standup mode's older-naming rule is more specific. */
+html body.ghce-active [data-board-column].ghce-strip.ghce-strip {
   --ghce-w: 40px;
   position: relative;
   flex: 0 0 var(--ghce-w) !important;
@@ -24,11 +25,11 @@ html body.ghce-active [data-board-column].ghce-strip {
   box-sizing: border-box;
   transition: --ghce-w 150ms ease;
 }
-html body.ghce-active [data-board-column].ghce-strip.ghce-still {
+html body.ghce-active [data-board-column].ghce-strip.ghce-strip.ghce-still {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  html body.ghce-active [data-board-column].ghce-strip {
+  html body.ghce-active [data-board-column].ghce-strip.ghce-strip {
     transition: none;
   }
 }

@@ -265,12 +265,20 @@
       wasEmpty.set(c.key, empty);
     }
     armDue(board, now);
+    // The decision is frozen while a card is held: nothing opens or closes, so
+    // no column moves under the card. Count changes were noted above and apply
+    // when the drag ends.
+    if (dragging) {
+      document.body.classList.add(DRAGGING);
+      return;
+    }
     const strips = M.decide({ board, userOpened, dragging, pending, now });
     // The first scan of a board (page load, a new view) sets the strips with no
     // transition; only later changes animate.
     applyStrips(frames, strips, !settled);
     if (frames.length) settled = true;
-    document.body.classList.toggle(DRAGGING, dragging);
+    document.body.classList.remove(DRAGGING);
+    if (!document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
   }
 
   // A column that has just been emptied closes OUTSIDE_MS after the pointer
@@ -340,7 +348,9 @@
   function onKeyDown(e) {
     if (!applied || !dragging) return;
     if (e.key === "Escape") endDrag(true);
-    else if (e.key === "Enter" || e.key === " " || e.key === "Tab") endDrag(false);
+    // Enter, Space and Tab end a keyboard move but not a pointer drag: let GitHub
+    // update its card first and follow what it says (aria-pressed).
+    else if (e.key === "Enter" || e.key === " " || e.key === "Tab") setTimeout(syncDragState, 100);
   }
 
   // GitHub's drag and drop (dnd-kit) marks the card being moved with
@@ -408,12 +418,23 @@
   // GitHub's page rewrites <body>'s class in some flows (seen live after an
   // Esc-cancelled card drag) and our class is gone: strips would widen to
   // 350px. While the feature applies, put it back at once.
-  new MutationObserver(() => {
-    if (applied && !document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
-  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  // Turbo can swap <body> for a new element, so it is re-attached when it changes.
+  let bodyObserver = null;
+  let observedBody = null;
+  function watchBody() {
+    if (observedBody === document.body) return;
+    bodyObserver?.disconnect();
+    observedBody = document.body;
+    bodyObserver = new MutationObserver(() => {
+      if (applied && !document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
+    });
+    bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+  watchBody();
 
   let lastApplied = false;
   async function sync() {
+    watchBody();
     const stored = await chrome.storage.local.get(STORAGE_KEY);
     enabled = stored[STORAGE_KEY] === true;
     const should = enabled && isProjectsPage() && isBoardLayout();
@@ -452,6 +473,7 @@
   // whenever the URL changes or the board was re-created.
   let lastUrl = location.href;
   setInterval(() => {
+    watchBody();
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       debouncedSync();
