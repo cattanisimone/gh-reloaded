@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #151 Remember the sort order</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:14px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} tr>:first-child{min-width:120px;width:22%} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12.5px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto} .small{font-size:12.5px;color:var(--muted)}
+  .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:0 7px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+  /* GitHub-like page mockup */
+  .gh{border:1px solid var(--line);border-radius:6px;background:#fff;padding:14px;margin:8px 0;font-size:14px}
+  .gh.dark{background:#0d1117;border-color:#3d444d;color:#f0f6fc}
+  .gh-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .gh-title b{font-size:18px} .btn-p{background:#1f883d;color:#fff;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:500}
+  .search{border:1px solid var(--line);border-radius:6px;height:32px;display:flex;align-items:center;padding:0 10px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg)}
+  .gh.dark .search{border-color:#3d444d;color:#f0f6fc}
+  .search .k{color:var(--accent)} .gh.dark .search .k{color:#4493f8}
+  .strip{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px 4px 12px;min-height:38px;border:1px solid #d1d9e0;border-radius:6px;background:#f6f8fa;font-size:12px;color:#59636e}
+  .gh.dark .strip{background:#151b23;border-color:#3d444d;color:#9198a1}
+  .strip b{color:#1f2328;font-weight:600} .gh.dark .strip b{color:#f0f6fc}
+  .strip .txt{flex:1 1 260px;min-width:0}
+  .strip .acts{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+  .sb{height:28px;display:inline-flex;align-items:center;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;border:1px solid #d1d9e0;background:#f6f8fa;color:#25292e;box-shadow:0 1px 0 0 #1f23280a;white-space:nowrap}
+  .sb.inv{border-color:transparent;background:transparent;box-shadow:none;color:#0969da}
+  .gh.dark .sb{background:#212830;border-color:#3d444d;color:#f0f6fc} .gh.dark .sb.inv{background:transparent;border-color:transparent;color:#4493f8}
+  .lh{margin-top:16px;border:1px solid var(--line);border-radius:6px 6px 0 0;background:var(--soft);padding:8px 12px;display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .gh.dark .lh{background:#151b23;border-color:#3d444d;color:#9198a1}
+  .lh b{color:var(--fg)} .gh.dark .lh b{color:#f0f6fc}
+  .row{border:1px solid var(--line);border-top:0;padding:8px 12px;font-size:13px} .gh.dark .row{border-color:#3d444d}
+  .row small{display:block;color:var(--muted);font-size:12px}
+  .triage{border:1px solid var(--line);border-radius:6px;background:var(--soft);padding:8px 12px;font-size:12px;color:var(--muted);margin-bottom:12px}
+  .states{display:grid;gap:10px}
+  .state-l{font-size:12px;font-weight:600;color:var(--fg);margin:6px 0 -4px}
+  .menu{width:280px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px #d1d9e040,0 6px 12px -3px #25292e0a,0 6px 18px 0 #25292e1f;border:1px solid #d1d9e0;padding:6px 0;font-size:13px}
+  .menu .h{padding:4px 14px;font-size:12px;font-weight:600;color:var(--muted)} .menu .i{padding:5px 14px 5px 32px;position:relative} .menu .i.on::before{content:"✓";position:absolute;left:14px}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0} .menu .help{padding:0 14px 0 32px;font-size:12px;color:var(--muted)}
+  .menu .i.cb::before{content:"☐";position:absolute;left:12px;color:var(--muted)}
+  .side{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .narrow{width:390px;max-width:100%}
+  .legend{font-size:12px;color:var(--muted)}
+  svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+</style></head><body><main>
+
+<h1>#151 · Remember the sort order on repository pull request and issue lists</h1>
+<p class="meta">Issue <a href="https://github.com/cattanisimone/gh-reloaded/issues/151">cattanisimone/gh-reloaded#151</a> · Size: <b>normal</b> (new UI surface, new storage key, navigation logic) · Goal: apply the order the user chose when a repository's <code>/pulls</code> or <code>/issues</code> list is opened, and say in a one-line strip which order is showing.</p>
+
+<h2>What changes for users</h2>
+<ul>
+  <li>Opening <code>/&lt;owner&gt;/&lt;repo&gt;/pulls</code> or <code>/issues</code> without a <code>sort:</code> in <code>q</code> lands on the remembered order (one replaced history entry, filters kept byte for byte).</li>
+  <li>A one-line strip under the search box says which order is showing and offers <code>Change order ▾</code>, <code>Reset to Newest</code>, <code>Use &lt;E&gt;</code>, <code>Remember…</code> or <code>Make &lt;S&gt; my order</code>, following the issue's state table.</li>
+  <li>The first order is chosen with GitHub's own Sort; the strip then offers to remember it. "Use for all repositories" fills repositories without an entry of their own.</li>
+  <li>An order already in the URL always wins, saved views (<code>/issues/views…</code>), page 2+ and unrecognised pages are never touched. No token, no request, local storage only.</li>
+  <li>New switch <b>Remembered list order</b> in Settings → Features (on by default; switching it off keeps the stored orders).</li>
+</ul>
+
+<h2>Mockup</h2>
+<p class="small">Fictional repository <code>acme/web</code>. The new strip is outlined in dashed blue. Copy is the issue's binding copy.</p>
+<div class="scroll"><div class="gh" style="min-width:600px">
+  <div class="gh-title"><b>All pull requests</b><span class="btn-p">New pull request</span></div>
+  <div class="triage">My PR triage · On this page · 2 need my action · 1 waiting on others <span class="tag">existing panel, unchanged, above the search box</span></div>
+  <div class="search">is:<span class="k">pr</span>&nbsp;state:<span class="k">open</span>&nbsp;sort:<span class="k">updated-desc</span></div>
+  <div class="strip new" role="region" aria-label="List order"><span class="txt">Your order for <b>pull requests in web</b> is applied: <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb">Change order ▾</span><span class="sb inv">Reset to Newest</span></span></div>
+  <div class="lh"><b>Open 27</b><span>Closed 3</span><span>Author ▾</span><span>Label ▾</span><span>Sort ▾</span><span>…</span></div>
+  <div class="row">Add billing export<small>#95 · opened 7 hours ago · Updated 3 hours ago</small></div>
+  <div class="row">Fix flaky upload test<small>#99 · opened 3 hours ago · Updated 3 hours ago</small></div>
+</div></div>
+
+<h3>Every strip state (decided from the current <code>q</code>'s <code>S</code> and the effective order <code>E</code>)</h3>
+<div class="scroll"><div class="gh states" style="min-width:600px">
+  <div class="state-l">Applied — S = E, or E applied on this arrival</div>
+  <div class="strip new"><span class="txt">Your order for <b>pull requests in all repositories</b> is applied: <b>Most comments first</b>.</span><span class="acts"><span class="sb">Change order ▾</span><span class="sb inv">Reset to Newest</span></span></div>
+  <div class="state-l">Not applied — no sort:, E set (page 2+, native pick of Newest, …)</div>
+  <div class="strip new"><span class="txt">Showing GitHub's default order (<b>Newest</b>). Your order for pull requests in web is <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb inv">Use Last updated</span><span class="sb">Change order ▾</span></span></div>
+  <div class="state-l">Offer — S in q, nothing stored</div>
+  <div class="strip new"><span class="txt">Sorted by <b>Oldest first</b> for this visit.</span><span class="acts"><span class="sb inv">Remember for pull requests in web</span></span></div>
+  <div class="state-l">Differs — S in q, E ≠ S (including E = Newest)</div>
+  <div class="strip new"><span class="txt">Showing <b>Oldest first</b>. Your order for pull requests in web is <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb inv">Make Oldest my order</span><span class="sb inv">Use Last updated</span></span></div>
+  <div class="state-l">Default kept — no sort:, E = Newest repository entry</div>
+  <div class="strip new"><span class="txt">GitHub's default order (<b>Newest</b>) is kept for issues in web.</span><span class="acts"><span class="sb">Change order ▾</span></span></div>
+  <div class="state-l">Cleared — right after Reset to Newest, until the next arrival or q change</div>
+  <div class="strip new"><span class="txt">Back to GitHub's default order (<b>Newest</b>) for pull requests in web. Your order for all repositories (<b>Last updated, newest first</b>) no longer applies here.</span><span class="acts"><span class="sb">Remember an order ▾</span></span></div>
+  <div class="state-l">No strip — unsupported sort: (best match, reactions, created-desc, duplicates), nothing stored and no sort:, unrecognised page</div>
+</div></div>
+
+<h3>Menu (1280 px: right edge on the button's right edge) · narrow 390 px · dark</h3>
+<div class="side">
+  <div class="menu new" role="menu" aria-label="Order for pull requests in web">
+    <div class="h">Order for pull requests in web</div>
+    <div class="h">Sort by</div><div class="i">Created on</div><div class="i on">Last updated</div><div class="i">Total comments</div>
+    <hr><div class="h">Order</div><div class="i">Oldest</div><div class="i on">Newest</div>
+    <hr><div class="i cb">Use for all repositories</div><div class="help">Only fills repositories that have no order of their own.</div>
+    <hr><div class="i">Reset to Newest</div>
+  </div>
+  <div class="gh narrow">
+    <div class="search">is:<span class="k">issue</span>&nbsp;state:<span class="k">open</span>&nbsp;sort:<span class="k">updated-desc</span></div>
+    <div class="strip new"><span class="txt">Your order for <b>issues in web</b> is applied: <b>Last updated, newest first</b>.</span><span class="acts" style="margin-left:0"><span class="sb">Change order ▾</span><span class="sb inv">Reset to Newest</span></span></div>
+    <div class="lh"><b>Open 12</b><span>Closed 40</span><span>…</span></div>
+    <p class="legend">390 px: the actions wrap under the sentence, aligned left; the menu opens under the button and is clamped 8 px inside the window.</p>
+  </div>
+  <div class="gh dark narrow">
+    <div class="search">is:<span class="k">pr</span>&nbsp;state:<span class="k">open</span></div>
+    <div class="strip new"><span class="txt">Showing GitHub's default order (<b>Newest</b>). Your order for pull requests in web is <b>Oldest first</b>.</span><span class="acts"><span class="sb inv">Use Oldest</span><span class="sb">Change order ▾</span></span></div>
+    <p class="legend" style="color:#9198a1">Dark: Primer variables only (<code>--bgColor-muted</code>, <code>--borderColor-default</code>, <code>--fgColor-muted</code>, <code>--fgColor-accent</code>).</p>
+  </div>
+</div>
+
+<h2>Visual contract</h2>
+<table id="visual-contract">
+  <tr><th>Reference</th><td>The issue's approved mockup boards (strip under the search box: soft muted box, 12px muted text, <code>Change order ▾</code> as a small default button and <code>Reset to Newest</code> as a link-coloured invisible button, right-aligned) plus the issue's text where it overrides the boards (menu placement, Differs copy). Native neighbour for the strip box: GitHub's own search field (<code>[role=search]</code> landmark, 32px, 6px radius, <code>--borderColor-default</code>).</td></tr>
+  <tr><th>Anchor</th><td>Border box of the search row: the strip's left border edge equals the left border edge of the <code>[role=search]</code> landmark labelled "Pull requests" / "Issues" (0 ±1px). The strip text's first glyph sits 12px inside the strip border (padding), like the search field's text. Rejected: the page header or the list container's edge, which are wider on some layouts.</td></tr>
+  <tr><th>Width</th><td>Fills the search row, matching its width: on <code>/pulls</code> the search landmark itself (1232px anonymous at 1280, 976px with the signed-in left sidebar); on <code>/issues</code> the <code>FilterRow</code> flex row that holds the search field and GitHub's own Save-view button (976px at 1280), which is also the list's width. widthShare = strip width / search row width = 1.00.</td></tr>
+  <tr><th>Responsive</th><td>1500 / 1100 / 800: one line, sentence left, actions right (<code>margin-left:auto</code>). 390 (narrowest the issue names): the sentence wraps and the actions wrap onto the next line aligned left; strip grows in height, never overlaps the triage panel above or the list header below; document <code>scrollWidth</code> equals the viewport. The menu stays inside the window at every width (left on the button, flipped to end on the button's right edge if it would overflow, then clamped 8px from the window edge).</td></tr>
+  <tr><th>Native controls</th><td>The search field, GitHub's Save-view button on <code>/issues</code>, the My PR triage panel above the search, the list header (Open/Closed, filters, Sort, "…") and the list keep their size and position relative to each other; the strip only pushes the list down by its own height plus one gap. Never inserted inside the search's flex row (would squeeze the search field), never above the search box, never attached to GitHub's Sort control. No native link is modified.</td></tr>
+  <tr><th>Evidence</th><td>Live: anonymous probe on a public repository (<code>/pulls</code>, <code>/issues</code>) and a signed-in probe on the test repository with the extension loaded unpacked, at 1280 and 390, light and dark, before and after at the same state (same q, same rows) and the same viewport. Fixture tests separately: <code>sort-order-layout.spec.js</code> on <code>repo-pulls-sort.html</code> and <code>repo-issues-sort.html</code>, whose structure mirrors the probed DOM.</td></tr>
+  <tr><th>Expected</th><td>strip.left − searchRow.left = 0 ±1px; widthShare ≥ 0.99 (strip.width vs search row width ±1px); gap search→strip = 8px ±1px on <code>/pulls</code> (block flow, margin) and 12px ±1px on <code>/issues</code> (parent's own flex gap, no margin); search field height and left/width unchanged (0 ±1px) before vs after; list header top moves down by strip height + gap ±1px; strip height 38px ±2px on one line; menu rect inside the viewport with ≥ 8px ±1px to each side edge at 390; text contrast ≥ 4.5 in light and dark.</td></tr>
+</table>
+
+<h2>Route matrix</h2>
+<table>
+  <tr><th>Route / view</th><th>What the feature does</th><th>How the user gets back</th></tr>
+  <tr><td><code>/R/pulls</code>, <code>/R/pulls/</code>, <code>/R/issues</code> (with or without <code>q</code>, empty <code>q</code> = none)</td><td>Applies on arrival (conditions 1–6), strip per table</td><td>Back leaves the list (replaced entry)</td></tr>
+  <tr><td><code>/R/pulls/&lt;login&gt;</code>, <code>/pulls/assigned|mentioned|review-requested/&lt;login&gt;</code> (GitHub's server redirects of <code>?q=is:pr is:open author:X</code> etc., observed live)</td><td>Treated as the list with <code>q</code> = GitHub's own expansion <code>is:pr state:open &lt;qualifier&gt;:&lt;login&gt;</code>; navigates to <code>/R/pulls?q=…&nbsp;sort:E</code> (no redirect with a <code>sort:</code>, observed)</td><td>Back leaves the list</td></tr>
+  <tr><td>Same list, <code>q</code> changed (search, native Sort, Open/Closed, filters)</td><td>Not an arrival: never navigates; strip re-decided (Not applied / Differs / Offer / Applied)</td><td>Native controls</td></tr>
+  <tr><td><code>?page=2+</code></td><td>Never navigates; strip Not applied with <code>Use &lt;E&gt;</code> (drops <code>page</code>)</td><td>Pagination</td></tr>
+  <tr><td><code>/R/issues/views…</code>, <code>/R/pulls/&lt;n&gt;</code>, <code>/R/issues/&lt;n&gt;</code>, <code>/issues/new</code>, global <code>/pulls</code> <code>/issues</code>, organization and user pages (<code>orgs</code>, <code>users</code> as owner segment), search, projects</td><td>Nothing (no strip, no navigation)</td><td>—</td></tr>
+  <tr><td>Arrivals: full load, repository tab (client-side, observed live), Back/Forward from another path, bfcache restore</td><td>Each counts once; A → list → A → list applies again only when <code>q</code> has no <code>sort:</code></td><td>Browser back/forward</td></tr>
+</table>
+
+<h2>How it works</h2>
+<div class="scroll"><svg viewBox="0 0 860 250" width="100%" role="img" aria-label="Data flow: page events to content script, model decides, either one navigation with a session flag or a strip; orders in chrome.storage.local">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" fill="#1f2328">
+    <rect x="10" y="20" width="170" height="92" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="20" y="40" font-weight="600">github.com events</text><text x="20" y="58">full load · turbo:load</text><text x="20" y="74">popstate · pageshow</text><text x="20" y="90">URL poll · DOM mutations</text><text x="20" y="106" fill="#59636e">→ schedule scan</text>
+    <rect x="220" y="20" width="200" height="92" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+    <text x="230" y="40" font-weight="600">features/sort-order/content.js</text><text x="230" y="58">arrival? (path changed /</text><text x="230" y="74">full load w/o session flag)</text><text x="230" y="90">anchors: [role=search] + list</text><text x="230" y="106" fill="#59636e">reads ghsoOrders</text>
+    <rect x="460" y="20" width="180" height="92" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="470" y="40" font-weight="600">model.js (pure)</text><text x="470" y="58">parse q / sort: token</text><text x="470" y="74">effectiveOrder · shouldApply</text><text x="470" y="90">stripState · buildUrl</text><text x="470" y="106" fill="#59636e">unit-tested</text>
+    <rect x="680" y="20" width="170" height="60" rx="6" fill="#fff8c5" stroke="#9a6700"/>
+    <text x="690" y="40" font-weight="600">location.replace(url)</text><text x="690" y="58">+ sessionStorage one-shot</text><text x="690" y="72" fill="#59636e">ghso:nav (carry strip)</text>
+    <rect x="680" y="100" width="170" height="60" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+    <text x="690" y="120" font-weight="600">strip + menu</text><text x="690" y="138">after the search row</text><text x="690" y="152" fill="#59636e">actions write storage</text>
+    <rect x="220" y="160" width="200" height="60" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="230" y="180" font-weight="600">chrome.storage.local</text><text x="230" y="196">ghsoOrders · ghsoEnabled</text><text x="230" y="212" fill="#59636e">onChanged → re-render</text>
+    <path d="M180 66H218" stroke="#59636e" marker-end="url(#a)"/><path d="M420 66H458" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M640 50H678" stroke="#59636e" marker-end="url(#a)"/><path d="M640 90L678 125" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M320 158V114" stroke="#59636e" marker-end="url(#a)"/><path d="M765 160V200H424" stroke="#59636e" marker-end="url(#a)"/>
+    <text x="470" y="150" fill="#59636e">No network, no token, no background worker</text>
+  </g>
+</svg></div>
+
+<h3>Arrival and the one-navigation guard</h3>
+<div class="scroll"><svg viewBox="0 0 860 170" width="100%" role="img" aria-label="Arrival state machine">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" fill="#1f2328">
+    <rect x="10" y="50" width="150" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="28" y="74">new path is a list</text><text x="28" y="90" fill="#59636e">or full load</text>
+    <rect x="200" y="50" width="160" height="54" rx="27" fill="#ddf4ff" stroke="#0969da"/><text x="216" y="74">arrival pending</text><text x="216" y="90" fill="#59636e">wait for anchors</text>
+    <rect x="400" y="10" width="200" height="54" rx="27" fill="#fff8c5" stroke="#9a6700"/><text x="414" y="34">conditions 1–5 hold</text><text x="414" y="50" fill="#59636e">→ flag + replace (once)</text>
+    <rect x="400" y="96" width="200" height="54" rx="27" fill="#dafbe1" stroke="#1a7f37"/><text x="414" y="120">any condition fails</text><text x="414" y="136" fill="#59636e">→ consumed, strip only</text>
+    <rect x="640" y="10" width="210" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="654" y="34">next load reads the flag</text><text x="654" y="50" fill="#59636e">not an arrival (condition 6)</text>
+    <path d="M160 77H198" stroke="#59636e" marker-end="url(#b)"/><path d="M360 70L398 42" stroke="#59636e" marker-end="url(#b)"/><path d="M360 84L398 118" stroke="#59636e" marker-end="url(#b)"/><path d="M600 37H638" stroke="#59636e" marker-end="url(#b)"/>
+    <text x="640" y="110" fill="#59636e">same-path q change: never an arrival</text><text x="640" y="128" fill="#59636e">flag expires after 15 s, removed on read</text>
+  </g>
+</svg></div>
+<p class="small">Anchors, from the live probe (no CSS-module class is used): the search landmark is <code>[role="search"]</code> whose <code>aria-label</code> is "Pull requests" / "Issues" (the same anchor as My PR triage; the site header's <code>role=search</code> is labelled "Site"); the list is a <code>role="list"</code> element whose <code>aria-labelledby</code> heading reads "Pull requests" / "Issues" (present also on the empty "No pull requests matched" state). Insertion point: the landmark if its parent is block flow (<code>/pulls</code>), else the nearest ancestor whose parent is not a flex row (<code>/issues</code>: after <code>FilterRow</code>, inside the column <code>FilterContainer</code> with its 12px gap), chosen from computed style.</p>
+
+<h2>Changes by file</h2>
+<table>
+  <tr><th>File</th><th>Change</th><th>Why</th></tr>
+  <tr><td><code>features/sort-order/model.js</code> (new)</td><td>Pure rules: route parsing (list, alias, reserved owners), quote-aware <code>q</code> tokenizer, the 6 orders with qualifier / strip wording / short label, effective order, <code>shouldApply</code> (conditions 1–6), strip state (the total table), every copy string, URL builder that keeps other params and the rest of <code>q</code> byte for byte, storage reducers for each action. Exposed as <code>globalThis.GHSO_MODEL</code>.</td><td>All decisions unit-testable without a DOM</td></tr>
+  <tr><td><code>features/sort-order/content.js</code> (new)</td><td>Scan loop (same event set as PR triage plus <code>pageshow</code>), arrival tracking, the one-shot session flag, anchor lookup, strip and menu rendering (menu-button pattern, roving focus, Escape returns focus), anchored-overlay placement.</td><td>Content-script half</td></tr>
+  <tr><td><code>features/sort-order/content.css</code> (new)</td><td>Strip and menu with Primer variables and fallbacks; small (28px) default and invisible buttons; focus ring 2px <code>--focus-outlineColor</code>.</td><td>Native look in light and dark</td></tr>
+  <tr><td><code>manifest.json</code> <span class="tag">shared</span></td><td>Add the three files to the existing <code>https://github.com/*</code> entry (so client-side arrivals from any github.com page are seen). No permission change, no version change.</td><td>Wiring</td></tr>
+  <tr><td><code>options/options.html</code>, <code>options/options.js</code> <span class="tag">shared</span></td><td>One Features row "Remembered list order" with switch <code>ghsoEnabled</code> (default on); added to <code>FEATURE_TOGGLES</code>. No Configure link (nothing to tune).</td><td>Feature can be disabled</td></tr>
+  <tr><td><code>README.md</code>, <code>PRIVACY.md</code>, <code>screenshots/sort-order.svg</code> (new)</td><td>Features section, stored keys (<code>ghsoEnabled</code>, <code>ghsoOrders</code>, the tab's one-shot <code>ghso:nav</code>), mockup SVG.</td><td>Docs in sync</td></tr>
+  <tr><td><code>test/unit/sort-order-model.test.js</code>, <code>test/e2e/sort-order*.spec.js</code>, fixtures <code>repo-pulls-sort.html</code>, <code>repo-issues-sort.html</code> (new)</td><td>See test plan; <code>test/unit/manifest.test.js</code> already checks zip contents.</td><td>Tests first</td></tr>
+</table>
+
+<h2>Data, permissions, privacy</h2>
+<ul>
+  <li><b>Token permissions: none.</b> No token read, no API call, no network request, nothing written to GitHub, no new manifest permission (existing <code>storage</code>).</li>
+  <li><code>chrome.storage.local.ghsoOrders</code> = <code>{ pulls: { global, repos: { "owner/repo": order } }, issues: {…} }</code>, keys lower-cased, values one of <code>created-asc updated-desc updated-asc comments-desc comments-asc newest</code> (<code>newest</code> only as a repository entry, global never <code>newest</code>). Device only, no sync. <code>ghsoEnabled</code> switch. Switching off keeps <code>ghsoOrders</code>.</li>
+  <li>The tab's <code>sessionStorage</code> on github.com holds <code>ghso:nav</code> (target URL and the strip to carry) for one load only; removed when read, ignored after 15 s.</li>
+</ul>
+
+<h2>Test plan</h2>
+<table>
+  <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+  <tr><td>1 /pulls → <code>is:pr state:open sort:updated-desc</code>, Applied, one history entry</td><td>e2e fixture</td><td><code>sort-order.spec.js</code> › applies the repository order on /pulls, replacing the entry</td></tr>
+  <tr><td>2 same on /issues</td><td>e2e fixture</td><td>› applies on /issues</td></tr>
+  <tr><td>3 filter kept byte for byte (incl. the <code>/pulls/&lt;login&gt;</code> redirect shape)</td><td>unit + e2e</td><td><code>buildUrl keeps q and params</code>; › keeps author:alice; › alias /pulls/alice</td></tr>
+  <tr><td>4 client-side arrival from the Code tab</td><td>e2e fixture (pushState + turbo:load) + live</td><td><code>sort-order-arrival.spec.js</code> › applies once on a client-side arrival</td></tr>
+  <tr><td>5 global order fills S, not T; scope copy</td><td>unit + e2e</td><td><code>effectiveOrder</code>; › global order and its scope</td></tr>
+  <tr><td>6 Remember after a native pick</td><td>e2e</td><td>› Offer → Remember stores, next arrival applies</td></tr>
+  <tr><td>7 Reset without global → Cleared, then no strip</td><td>e2e</td><td>› Reset to Newest removes the entry</td></tr>
+  <tr><td>8 placement, wrap, menu in window, light/dark, 1280/390</td><td>e2e layout</td><td><code>sort-order-layout.spec.js</code> (both fixtures, with and without the triage panel)</td></tr>
+  <tr><td>9 any <code>sort:</code> never changed (incl. reactions)</td><td>unit + e2e</td><td><code>shouldApply</code> table; › never touches a URL with sort:</td></tr>
+  <tr><td>10 <code>/issues/views</code> untouched</td><td>unit + e2e</td><td><code>parseRoute</code>; › saved views untouched</td></tr>
+  <tr><td>11 page ≥ 2</td><td>unit + e2e</td><td>› page=2 shows Not applied, no navigation</td></tr>
+  <tr><td>12 native Sort pick → no navigation</td><td>e2e</td><td><code>sort-order-arrival.spec.js</code> › same-path q change never navigates</td></tr>
+  <tr><td>13 no loop, also when GitHub normalises</td><td>e2e</td><td>› at most one navigation (fixture served for every URL, navigation counter)</td></tr>
+  <tr><td>14 hrefs identical</td><td>e2e</td><td>› no link modified</td></tr>
+  <tr><td>15 no network, no token</td><td>e2e</td><td>› no request leaves the page (route log empty for api.github.com)</td></tr>
+  <tr><td>16 no role=search → nothing</td><td>e2e</td><td>› unrecognised page: no strip, no navigation</td></tr>
+  <tr><td>17 Reset with global → Newest entry, Default kept, S still gets G</td><td>unit + e2e</td><td><code>reset reducer</code>; › Reset with a global order</td></tr>
+  <tr><td>18 native Newest → Not applied, Use E</td><td>e2e</td><td>› Not applied then Use &lt;E&gt;</td></tr>
+  <tr><td>19 Differs copy with short labels</td><td>unit + e2e</td><td><code>stripState copy</code>; › Differs buttons</td></tr>
+  <tr><td>20 Offer / Applied on <code>sort:created-asc</code></td><td>unit + e2e</td><td>› explicit sort: Offer and Applied</td></tr>
+  <tr><td>21 case-insensitive key, empty <code>?q=</code></td><td>unit</td><td><code>repoKey</code>, <code>currentQ</code></td></tr>
+  <tr><td>Strip state table is total (every S × E combination → exactly one row)</td><td>unit</td><td><code>stripState covers every combination</code></td></tr>
+  <tr><td>Keyboard / a11y: region name, menu-button pattern, aria-checked, Escape returns focus, no focus moved on arrival</td><td>e2e</td><td><code>sort-order-a11y.spec.js</code></td></tr>
+  <tr><td>Anchors: primary anchor used on current markup; old <code>*-module__*</code> and new <code>Name__hash</code> class namings give the same result (no class is read)</td><td>e2e</td><td><code>sort-order-layout.spec.js</code> › both class namings</td></tr>
+  <tr><td>Coexists with My PR triage (panel above, strip below the search)</td><td>e2e</td><td>› triage panel and strip together</td></tr>
+  <tr><td>Disabled switch: no strip, no navigation, orders kept</td><td>e2e</td><td>› disabled state; <code>options-*.spec.js</code> row</td></tr>
+</table>
+<p><b>Live check (done for this plan):</b> anonymous Playwright probe of a public repository's <code>/pulls</code> and <code>/issues</code> at 1280 and 390, and a signed-in probe of the test repository at 1280 and 390. Found: search landmark labelled "Pull requests" / "Issues" in both; <code>/pulls</code> landmark sits in block flow (1232px anonymous, 976px with the signed-in sidebar); <code>/issues</code> landmark is inside a flex row with GitHub's Save-view icon button; the list is labelled by an <code>h2</code> "Pull requests" / "Issues"; the repository tab, search changes and Back/Forward are client-side (no document load); <code>?q=is:pr is:open author:X</code> is server-redirected to <code>/pulls/X</code> (also <code>assigned</code>, <code>mentioned</code>, <code>review-requested</code>), but not when a <code>sort:</code> is present; <code>/issues</code> is not redirected. In IMPLEMENT: rerun with the extension loaded unpacked against live pages (anonymous and signed-in) for criteria 1, 4, 8, 13, and read the <code>/issues</code> Sort menu's qualifiers including <code>comments-asc</code>.</p>
+
+<h2>Assumptions (product choices the issue left open)</h2>
+<ul>
+  <li><b>Alias routes</b> <code>/pulls/&lt;login&gt;</code>, <code>/pulls/assigned|mentioned|review-requested/&lt;login&gt;</code> count as the list, with GitHub's own expansion as <code>q</code> — rejected: exact path only (criterion 3's own example URL would then never be ordered), reading the search box text (could pick up the user's typing).</li>
+  <li><b><code>sort:created-desc</code>, unknown or duplicate <code>sort:</code></b> are unsupported (untouched, no strip) — rejected: treating created-desc as Newest, which would offer to store a Newest entry that only means something next to a global order.</li>
+  <li><b>Strip look</b> follows the mockup: muted box, small default button for menus, link-coloured invisible buttons for one-shot actions — rejected: plain text links (not native buttons).</li>
+  <li><b>Menu picks apply at once</b>, one navigation per pick, like GitHub's own Sort menu; the "Use for all repositories" checkbox only writes storage — rejected: an Apply button (extra step, not in the mockup).</li>
+  <li><b>Arrival bookkeeping</b> lives in the tab (path change, full load, bfcache restore) with a one-shot <code>sessionStorage</code> flag — rejected: <code>chrome.storage.session</code>, which is shared by all tabs and could suppress an arrival in another tab.</li>
+  <li><b>Settings</b>: one Features switch, on by default, no Advanced group and no "forget all" (Reset to Newest per repository covers it) — rejected: an Advanced list of stored orders (scope growth).</li>
+</ul>
+
+<h2>Risks and open questions</h2>
+<ul>
+  <li>GitHub renames the landmark label or drops <code>aria-labelledby</code> on the list → feature silently off, as My PR triage (default: accept; both anchors covered by tests and the live check).</li>
+  <li>The default order flashes before the replace on full loads (accepted by the issue). Default: <code>location.replace</code>; GitHub's router only if it gives the same observable result with no loop.</li>
+  <li>A client-side arrival renders anchors late → arrival stays pending until anchors appear or the path changes (default: no timeout needed; a later q change on the same path is not an arrival).</li>
+  <li>Two tabs writing <code>ghsoOrders</code> at once → last write wins per list (default: accept, single small object).</li>
+  <li>Refined GitHub's last-updated links already carry <code>sort:</code> → condition 2 makes this feature step aside (by design).</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul>
+  <li>Remembering filters or whole queries; saved views; global <code>/pulls</code> <code>/issues</code> dashboards, search, projects; GitHub Enterprise; sync; Best match and reactions orders; any write to GitHub or token use.</li>
+</ul>
+</main></body></html>
