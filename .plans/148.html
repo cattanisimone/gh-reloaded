@@ -232,12 +232,18 @@
 <tr><td>12</td><td>e2e + live</td><td><code>only rendered frames are touched; hidden columns get no node</code> (fixture variant without them)</td></tr>
 <tr><td>13</td><td>unit + e2e</td><td><code>grouped: empty in all lanes collapses header and lane frames; empty in one lane does not; unreadable header → none</code></td></tr>
 <tr><td>14</td><td>e2e</td><td><code>390px: strip 40px, board scrollWidth > clientWidth, no overlap</code></td></tr>
+<tr><td>4, 14, 15</td><td>e2e</td><td><code>at 1500, 1100 and 800px, Full-width board off and on: strip border box 40±1px, same top and bottom edges as the neighbouring full column, 8px gap on both sides, no overlap</code></td></tr>
+<tr><td>Look (dark)</td><td>e2e on <code>?dark</code></td><td><code>dark theme: strip border, fill, count and chevron colours equal the fixture's Primer token values (none equals the light value), Tab focus ring 2px #0969da at -2px</code></td></tr>
+<tr><td>15, A4</td><td>e2e (standup + full-width)</td><td><code>Standup active and Full-width board on: strip stays 40px, full columns keep their widths; exiting Standup keeps the strip; a resize event fires after a strip opens and after it closes</code></td></tr>
 <tr><td>16</td><td>e2e</td><td><code>Table/Roadmap untouched; Board → Table → Board and back/forward apply and remove strips without reload</code></td></tr>
 <tr><td>17</td><td>e2e</td><td><code>turning off restores every frame at once</code>; <code>no api.github.com request</code> (route counter)</td></tr>
 <tr><td>Anchors</td><td>e2e</td><td><code>current Name__hash and legacy Board-module__ naming both collapse; primary count reader used (no fallback path exists to mask it)</code></td></tr>
 <tr><td>Look</td><td>e2e</td><td><code>strip border, radius, gap equal to native frame; hover fill; Tab focus ring 2px #0969da</code></td></tr>
 </table>
 <p><b>Live check (done for this plan, 2026-11-28):</b> signed in with the factory account on the playground project's Board view (1500px). Found <code>[data-board-column="&lt;name&gt;"]</code> frames with class <code>Box__hash visible ColumnFrame__hash</code> and <code>data-dnd-drag-type=column</code>, 350px wide, an 8px gap and <code>min-width:350px</code> from CSS. The header is <code>ColorDecoratorMain__hash</code> (inline Primer colour vars), <code>h2.Title__hash</code> and <code>span[data-component=CounterLabel].AggregateLabels__hash</code>, plus a VisuallyHidden " (N)". The cards are in <code>.column-drop-zone[data-dnd-drop-type=card]</code>, and each <code>.board-view-column-card</code> has <code>aria-roledescription=draggable</code>. dnd-kit is present (<code>#DndLiveRegion-0</code>). The board is not grouped and has three columns, all non-empty. An empty column, a grouped board and drag behaviour need the G1/G2 session in implementation.</p>
+
+<h2>Revision</h2>
+<p><b>2026-11-29</b>, after the plan review: the test plan gains three e2e rows: strip geometry at 1500, 1100 and 800px with Full-width board off and on; the dark fixture (Primer token colours, focus ring); Standup mode plus Full-width board (strip width wins, exit keeps the strip, a <code>resize</code> fires after open and close). Nothing else changes.</p>
 
 <h2>Risks and open questions</h2>
 <ol class="tight">
