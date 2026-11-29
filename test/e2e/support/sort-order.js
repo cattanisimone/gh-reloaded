@@ -32,7 +32,7 @@ const LEGACY = {
 
 export function transformFor({ signed = false, saveview = false, dark = false, legacy = false, tweak } = {}) {
   return (html) => {
-    let out = html.replace("__VARIANT__", [signed && "data-signed", saveview && "data-saveview"].filter(Boolean).join(" "));
+    let out = html.split("__VARIANT__").join([signed && "data-signed", saveview && "data-saveview"].filter(Boolean).join(" "));
     if (dark) out = out.replace('data-color-mode="light"', 'data-color-mode="dark"');
     if (legacy) for (const [a, b] of Object.entries(LEGACY)) out = out.split(a).join(b);
     return tweak ? tweak(out) : out;

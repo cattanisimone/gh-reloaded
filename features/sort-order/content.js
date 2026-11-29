@@ -312,7 +312,7 @@
     help.id = "ghso-global-help";
     help.textContent = "Only fills repositories that have no order of their own.";
     const resetItem = menuItem("menuitem", "Reset to Newest", { "data-reset": "1" });
-    const sep = () => Object.assign(document.createElement("hr"), { role: "separator" });
+    const sep = () => document.createElement("hr");
     menu.append(
       group("ghso-by", "Sort by", radios("by", by, [["created", "Created on"], ["updated", "Last updated"], ["comments", "Total comments"]])),
       group("ghso-dir", "Order", radios("dir", dir, [["asc", "Oldest"], ["desc", "Newest"]])),
@@ -355,11 +355,13 @@
       save(M.setGlobal(store, route.list, on ? cur : null)).then(schedule);
       return;
     }
+    if (!item.dataset.by && !item.dataset.dir) return;
     const m = M.menuState(cur);
     const next = M.menuOrder(item.dataset.by || m.by, item.dataset.dir || m.dir);
-    if (!item.dataset.by && !item.dataset.dir) return;
+    const anchor = strip.querySelector(`[data-action="${menuAnchor}"]`);
     closeMenu(false);
-    if (next === "newest" && cur === "newest" && !M.effectiveOrder(store, route.list, route.key)) return void strip.querySelector(`[data-action="${menuAnchor || "change"}"]`)?.focus();
+    // Nothing is stored and Newest is showing: there is nothing to pick or to clear.
+    if (next === "newest" && cur === "newest" && !M.effectiveOrder(store, route.list, route.key)) return void anchor?.focus();
     pick(route, next);
   }
 

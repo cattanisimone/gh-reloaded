@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="DejaVu Sans, sans-serif">
+<rect width="1200" height="560" fill="#fff"/>
+<text x="32" y="38" font-size="15" fill="#59636e">acme / web / <tspan font-weight="600" fill="#1f2328">Pull requests</tspan></text>
+<text x="32" y="74" font-size="20" font-weight="600" fill="#1f2328">Pull requests</text>
+<rect x="976" y="52" width="160" height="32" fill="#1f883d" stroke="#1f232826" rx="6"/>
+<text x="1056" y="73" font-size="14" font-weight="500" fill="#fff" text-anchor="middle">New pull request</text>
+<rect x="32" y="100" width="1104" height="32" fill="#fff" stroke="#d1d9e0" rx="6"/>
+<text x="46" y="121" font-size="13" fill="#1f2328">is:pr state:open sort:updated-desc</text>
+<!-- the strip -->
+<rect x="32" y="140" width="1104" height="38" fill="#f6f8fa" stroke="#d1d9e0" rx="6"/>
+<text x="45" y="163" font-size="12" fill="#59636e">Your order for <tspan font-weight="600" fill="#1f2328">pull requests in web</tspan> is applied: <tspan font-weight="600" fill="#1f2328">Last updated, newest first</tspan>.</text>
+<rect x="906" y="145" width="108" height="28" fill="#f6f8fa" stroke="#d1d9e0" rx="6"/>
+<text x="960" y="163" font-size="12" font-weight="500" fill="#1f2328" text-anchor="middle">Change order ▾</text>
+<text x="1075" y="163" font-size="12" font-weight="500" fill="#0969da" text-anchor="middle">Reset to Newest</text>
+<rect x="28" y="136" width="1112" height="46" fill="none" stroke="#54aeff" stroke-dasharray="4 3" rx="8"/>
+<text x="32" y="198" font-size="11" fill="#0969da">New: one line under the search box, the list header and rows stay GitHub's own</text>
+<!-- list -->
+<rect x="32" y="212" width="1104" height="54" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="52" y="244" font-size="14" font-weight="600" fill="#1f2328">○ 27 Open</text>
+<text x="150" y="244" font-size="14" fill="#59636e">✓ 3 Closed</text>
+<text x="920" y="244" font-size="14" fill="#59636e">Author ▾   Label ▾   Sort ▾   …</text>
+<rect x="32" y="266" width="1104" height="62" fill="#fff" stroke="#d1d9e0"/>
+<text x="52" y="292" font-size="16" font-weight="600" fill="#1f2328">Add billing export</text>
+<text x="52" y="313" font-size="12" fill="#59636e">#95 opened 7 hours ago by lee · Updated 3 hours ago</text>
+<rect x="32" y="328" width="1104" height="62" fill="#fff" stroke="#d1d9e0"/>
+<text x="52" y="354" font-size="16" font-weight="600" fill="#1f2328">Fix flaky upload test</text>
+<text x="52" y="375" font-size="12" fill="#59636e">#99 opened 3 hours ago by sam · Updated 3 hours ago</text>
+<!-- the menu -->
+<rect x="838" y="182" width="298" height="326" fill="#fff" stroke="#d1d9e0" rx="12"/>
+<text x="854" y="206" font-size="12" font-weight="600" fill="#59636e">Sort by</text>
+<text x="854" y="230" font-size="14" fill="#1f2328">Created on</text>
+<text x="854" y="254" font-size="14" fill="#1f2328">✓ Last updated</text>
+<text x="854" y="278" font-size="14" fill="#1f2328">Total comments</text>
+<text x="854" y="306" font-size="12" font-weight="600" fill="#59636e">Order</text>
+<text x="854" y="330" font-size="14" fill="#1f2328">Oldest</text>
+<text x="854" y="354" font-size="14" fill="#1f2328">✓ Newest</text>
+<line x1="838" y1="368" x2="1136" y2="368" stroke="#d1d9e0"/>
+<rect x="854" y="380" width="14" height="14" fill="#0969da" rx="3"/><text x="857" y="391" font-size="11" fill="#fff">✓</text>
+<text x="878" y="392" font-size="14" fill="#1f2328">Use for all repositories</text>
+<text x="878" y="414" font-size="12" fill="#59636e">Only fills repositories that have no order</text>
+<text x="878" y="430" font-size="12" fill="#59636e">of their own.</text>
+<line x1="838" y1="446" x2="1136" y2="446" stroke="#d1d9e0"/>
+<text x="854" y="474" font-size="14" fill="#1f2328">Reset to Newest</text>
+<text x="32" y="430" font-size="12" fill="#59636e">Other strips: Not applied (page 2, a native pick of Newest) · Offer (a sort: in the link, nothing stored)</text>
+<text x="32" y="450" font-size="12" fill="#59636e">· Differs · Default kept · Cleared. Only the order is remembered, never the filters.</text>
+<!-- narrow, dark -->
+<rect x="32" y="480" width="360" height="62" fill="#0d1117" stroke="#3d444d" rx="6"/>
+<rect x="40" y="486" width="344" height="50" fill="#151b23" stroke="#3d444d" rx="6"/>
+<text x="52" y="504" font-size="11" fill="#9198a1">Showing GitHub's default order (<tspan font-weight="600" fill="#f0f6fc">Newest</tspan>). Your order …</text>
+<text x="52" y="524" font-size="11" font-weight="500" fill="#4493f8">Use Last updated</text>
+<text x="170" y="524" font-size="11" font-weight="500" fill="#f0f6fc">Change order ▾</text>
+</svg>
