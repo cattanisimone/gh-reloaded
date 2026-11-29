@@ -75,6 +75,23 @@ test("the strip's border, radius and fill are GitHub's own frame, and the title 
   expect(t[2]).toBe("ellipsis");
 });
 
+for (const height of [500, 900]) {
+  test(`the vertical title sits right under the count and the chevron stays at the bottom, at ${height}px height`, async ({ context, page }) => {
+    await open(context, page, { storage: { ghceEnabled: true, ghfwEnabled: false } });
+    await page.setViewportSize({ width: 1500, height });
+    const btn = frame(page, "Triage").locator("button.ghce-button");
+    await expect(btn).toBeVisible();
+    const b = await rect(btn), n = await rect(btn.locator(".ghce-count")), t = await rect(btn.locator(".ghce-title")), c = await rect(btn.locator(".ghce-chevron"));
+    // The painted text, not the box: a box that grows to fill the column would hide a title sitting far from the count.
+    const text = await btn.locator(".ghce-title").evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return { y: q.y, b: q.bottom }; });
+    const evidence = JSON.stringify({ height, button: [b.y, b.b], count: [n.y, n.b], titleBox: [t.y, t.b], titleText: [text.y, text.b], chevron: [c.y, c.b] });
+    expect(text.y - n.b, evidence).toBeGreaterThanOrEqual(0);
+    expect(text.y - n.b, evidence).toBeLessThanOrEqual(12);
+    expect(b.b - c.b, evidence).toBeLessThanOrEqual(12);
+    expect(c.y, evidence).toBeGreaterThanOrEqual(t.b - 1);
+  });
+}
+
 test("a long title ends in an ellipsis; the full title is the tooltip and in the accessible name", async ({ context, page }) => {
   const long = "A very long column name that cannot fit in a strip of a board 680 pixels high at all and not even close";
   await open(context, page, { query: `?cols=Todo:2,${encodeURIComponent(long)}:0,Done:1`, storage: { ghceEnabled: true, ghfwEnabled: false } });

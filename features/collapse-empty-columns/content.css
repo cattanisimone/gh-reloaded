@@ -90,7 +90,8 @@ html body.ghce-active .ghce-button .ghce-count {
   margin: 0;
 }
 html body.ghce-active .ghce-button .ghce-title {
-  flex: 1 1 auto;
+  /* Hugs its text, directly under the count; only shrinks (with an ellipsis) when the strip is too short. */
+  flex: 0 1 auto;
   min-height: 0;
   max-height: 100%;
   overflow: hidden;
@@ -105,5 +106,7 @@ html body.ghce-active .ghce-button .ghce-title {
 }
 html body.ghce-active .ghce-button .ghce-chevron {
   flex: none;
+  /* The title no longer fills the column: the chevron stays at the bottom. */
+  margin-top: auto;
   color: var(--fgColor-muted, #59636e);
 }
