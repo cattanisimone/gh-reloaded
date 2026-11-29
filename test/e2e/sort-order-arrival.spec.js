@@ -87,14 +87,17 @@ test("a page restored from the back/forward cache is a new arrival", async ({ co
   await expect.poll(() => qOf(page)).toBe("is:pr state:open sort:updated-desc");
 });
 
+// The landmark loses its role until the test releases it, so the late anchor does not depend on the host's speed.
+const LATE = (h) =>
+  h.replace('role="search" aria-label="Pull requests"', 'data-late aria-label="Pull requests"')
+    .replace("<script>", '<script>const lateTimer = setInterval(() => { if (window.__release) { document.querySelector("[data-late]").setAttribute("role", "search"); clearInterval(lateTimer); } }, 40);');
+
 test("an anchor that comes late: the arrival stays pending, then applies once", async ({ context, page }) => {
-  const tweak = (h) =>
-    h.replace('role="search" aria-label="Pull requests"', 'data-late aria-label="Pull requests"')
-      .replace("<script>", '<script>setTimeout(() => document.querySelector("[data-late]").setAttribute("role", "search"), 900);');
-  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak } });
-  await page.waitForTimeout(500);
+  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak: LATE } });
+  await page.waitForTimeout(600);
   expect(requests.length).toBe(1);
-  await expect.poll(() => qOf(page), { timeout: 8000 }).toBe("is:pr state:open sort:updated-desc");
+  await page.evaluate(() => { window.__release = true; });
+  await expect.poll(() => qOf(page), { timeout: 15000 }).toBe("is:pr state:open sort:updated-desc");
   expect(requests.length).toBe(2);
 });
 
@@ -107,13 +110,12 @@ test("the strip changes with the list: Pull requests to Issues removes the old s
 });
 
 test("a change of q while the arrival still waits for its anchors ends the arrival: no navigation after the user's search", async ({ context, page }) => {
-  const tweak = (h) =>
-    h.replace('role="search" aria-label="Pull requests"', 'data-late aria-label="Pull requests"')
-      .replace("<script>", '<script>setTimeout(() => document.querySelector("[data-late]").setAttribute("role", "search"), 1500);');
-  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak } });
-  await page.waitForTimeout(500);
+  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak: LATE } });
+  await page.waitForTimeout(600);
   await page.evaluate(() => history.pushState(null, "", "/acme/web/pulls?q=is%3Apr+label%3Abar"));
-  await expect(strip(page)).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { window.__release = true; });
+  await expect(strip(page)).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(800);
   expect(page.url()).toBe(`${PULLS}?q=is%3Apr+label%3Abar`);
   expect(requests.length).toBe(1);
