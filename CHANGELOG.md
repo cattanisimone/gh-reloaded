@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.10.0...v1.11.0) (2026-11-29)
+
+
+### Features
+
+* collapse empty columns on Projects Board views ([#149](https://github.com/cattanisimone/gh-reloaded/issues/149)) ([901034d](https://github.com/cattanisimone/gh-reloaded/commit/901034d75714742ddea04dd45ef9052af52e6da5))
+
 ## [1.10.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.9.0...v1.10.0) (2026-11-25)
 
 
