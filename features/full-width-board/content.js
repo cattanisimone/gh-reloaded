@@ -215,10 +215,30 @@
     }
   }
 
+  // GitHub's page rewrites <body>'s class in some flows (seen live after an
+  // Esc-cancelled card drag), which drops our class and shrinks the board.
+  // While the feature applies, put it back at once.
+  let applying = false;
+  // Turbo can swap <body> for a new element, so it is re-attached when it changes.
+  let bodyObserver = null;
+  let observedBody = null;
+  function watchBody() {
+    if (observedBody === document.body) return;
+    bodyObserver?.disconnect();
+    observedBody = document.body;
+    bodyObserver = new MutationObserver(() => {
+      if (applying && !document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
+    });
+    bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+  watchBody();
+
   async function sync() {
+    watchBody();
     const { [STORAGE_KEY]: enabled } = await chrome.storage.local.get(STORAGE_KEY);
     const shouldApply = enabled !== false && isProjectsPage() && isBoardLayout();
     const changed = document.body.classList.contains(BODY_CLASS) !== shouldApply;
+    applying = shouldApply;
     document.body.classList.toggle(BODY_CLASS, shouldApply);
     if (shouldApply) {
       tagAddColumnButton();
@@ -264,6 +284,7 @@
 
   let lastUrl = location.href;
   setInterval(() => {
+    watchBody();
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       debouncedSync();

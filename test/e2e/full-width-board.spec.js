@@ -320,3 +320,35 @@ test("a non-grouped board gets the same title and edge rules", async ({ context,
   // Container padding no longer adds 8px in front of the board.
   await expect.poll(() => page.$eval('[class*="boardContainer__"]', (c) => getComputedStyle(c).paddingLeft)).toBe("0px");
 });
+
+test("the full-width class comes back when GitHub's page drops it from <body>", async ({ context, page }) => {
+  await routeGithub(context, "board.html");
+  await page.goto(BOARD_URL);
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+  await page.evaluate(() => document.body.classList.remove("ghfw-active"));
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+});
+
+test("a disabled feature does not put the class back", async ({ context, page }) => {
+  await seedStorage(context, { ghfwEnabled: false });
+  await routeGithub(context, "board.html");
+  await page.goto(BOARD_URL);
+  await page.evaluate(() => document.body.classList.add("ghfw-active"));
+  await page.evaluate(() => document.body.classList.remove("ghfw-active"));
+  await page.waitForTimeout(500);
+  await expect(page.locator("body.ghfw-active")).toHaveCount(0);
+});
+
+test("the full-width class is put back after Turbo replaces <body>", async ({ context, page }) => {
+  await routeGithub(context, "board.html");
+  await page.goto(BOARD_URL);
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+  await page.evaluate(() => {
+    const nb = document.body.cloneNode(true);
+    document.documentElement.replaceChild(nb, document.body);
+    document.dispatchEvent(new Event("turbo:render"));
+  });
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+  await page.evaluate(() => document.body.classList.remove("ghfw-active"));
+  await expect(page.locator("body.ghfw-active")).toHaveCount(1);
+});

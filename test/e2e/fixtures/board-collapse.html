@@ -1,0 +1,203 @@
+<!--
+  Fixture: GitHub Projects v2 "Board" view with empty columns, for
+  collapse-empty-columns. Markup probed live on 2026-11-29 (a signed-in
+  playground board, fictional data here): a column is
+  `div[data-board-column="<title>"].Box__hash.visible.ColumnFrame__hash`
+  (`data-dnd-drag-type="column"`, 1px border #d1d9e0, fill #f6f8fa, radius 6px,
+  350px minimum, 8px right margin, flex column, overflow auto hidden) holding the
+  header (`Container__hash` > `Heading__hash` > `ColorDecoratorMain__hash` dot
+  with inline Primer variables, `h2.Title__hash`, `span[data-component="CounterLabel"].AggregateLabels__hash`
+  and a VisuallyHidden " (N)", then `ColumnActions__hash` with two icon buttons),
+  the description span and `.column-drop-zone[data-dnd-drop-type="card"]` with the
+  `.board-view-column-card` cards (`aria-roledescription="draggable"`, tabindex 0)
+  and the "Add item" button. dnd-kit's `#DndLiveRegion-0` and `#DndDescribedBy-0`
+  are present. Columns sit as direct children of `boardView__hash`
+  (`#project-items-region`, flex row, padding 8px 16px, scroller) in
+  `boardContainer__hash`.
+
+  Query switches: ?cols=Name:n,Name:n,... (default: ten columns, five empty),
+  ?grouped (header row plus two lanes), ?limit (counts read "0 / 5"),
+  ?sumOnly (the pill is a field sum, "Effort: 3"), ?nocount (no pill),
+  ?legacy (old `Board-module__` / `column-frame-module__` class naming),
+  ?dark (Primer dark variables), ?allEmpty (every column empty), ?nocount.
+  The inline script is a small stand-in for GitHub's dnd-kit: a pointer drag
+  (pointerdown, move, pointerup) and a keyboard move (Enter or Space on a card,
+  arrows, Enter to drop, Esc to cancel) that announce their steps in the live
+  region with dnd-kit's own texts, move the card between drop zones and update
+  the counts. Drops are recorded in window.__drops, widths of the board
+  columns never change because of it. No request is made.
+-->
+<!doctype html>
+<html lang="en" data-color-mode="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>Board · acme</title>
+    <style>
+      :root { --fgColor-default:#1f2328; --fgColor-muted:#59636e; --bgColor-muted:#f6f8fa; --borderColor-default:#d1d9e0; --bgColor-neutral-muted:rgba(129,139,152,.12); --bgColor-default:#ffffff; --bgColor-success-muted:#dafbe1; --bgColor-success-emphasis:#1f883d; --bgColor-done-muted:#fbefff; --bgColor-done-emphasis:#8250df; --bgColor-attention-muted:#fff8c5; --bgColor-attention-emphasis:#9a6700; }
+      html[data-color-mode="dark"] { --fgColor-default:#f0f6fc; --fgColor-muted:#9198a1; --bgColor-muted:#151b23; --borderColor-default:#3d444d; --bgColor-neutral-muted:rgba(101,108,118,.2); --bgColor-default:#0d1117; --bgColor-success-muted:#2ea04326; --bgColor-success-emphasis:#238636; --bgColor-done-muted:#ab7df826; --bgColor-done-emphasis:#8957e5; --bgColor-attention-muted:#bb800926; --bgColor-attention-emphasis:#9e6a03; }
+      body { font: 14px/21px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; margin: 0; color: var(--fgColor-default); background: var(--bgColor-default); }
+      nav[aria-label="Select view"] { display: flex; align-items: center; padding: 4px 16px; border-bottom: 1px solid var(--borderColor-default); }
+      [role="tab"] { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; }
+      .boardContainer__xD7rX8, .Board-module__boardContainer--b1 { display: flex; flex-direction: column; flex: 1 1 auto; overflow: auto; }
+      .boardView__OFP88J, .Board-module__boardView--b1 { display: flex; flex-direction: row; flex: 1 1 auto; overflow: auto; padding: 8px 16px; height: 620px; box-sizing: border-box; }
+      /* One frame, as measured live: 1px border, fill, radius, 350px minimum, 8px right margin. */
+      .ColumnFrame__j2Hd3L, .column-frame-module__Box__f1 { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 350px; margin: 0 8px 0 0; box-sizing: border-box; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-muted); overflow: auto hidden; }
+      .Container__csTGW7 { display: flex; padding: 8px 8px 4px 16px; align-items: center; }
+      .Heading__CXOPEl { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; }
+      .ColumnTitleWithWorkflowIndicator__epH_lE, .Box__Vpifis { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .ColorDecoratorMain__77qvk4 { width: 16px; height: 16px; border-radius: 50%; border: 2px solid; box-sizing: border-box; flex: none; }
+      .Title__Iqcbdk { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+      .AggregateLabels__jcAiBx { display: inline-flex; align-items: center; box-sizing: border-box; height: 20px; padding: 2px 6px; border-radius: 20px; background: var(--bgColor-neutral-muted); color: var(--fgColor-muted); font-size: 12px; font-weight: 600; line-height: 18px; }
+      .prc-VisuallyHidden-VisuallyHidden-Q0qSB { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .ColumnActions__qozKJz { display: flex; gap: 4px; margin-left: auto; }
+      .ColumnActions__qozKJz button { width: 24px; height: 24px; border: 0; background: transparent; color: var(--fgColor-muted); }
+      .column-desc { padding: 0 16px 4px; color: var(--fgColor-muted); }
+      .column-drop-zone { display: flex; flex-direction: column; flex: 1 1 auto; padding: 4px 8px; min-height: 60px; }
+      .column-drop-zone > button { text-align: left; border: 0; background: transparent; color: var(--fgColor-muted); padding: 6px 8px; }
+      .board-view-column-card { display: block; margin: 4px 0; padding: 8px 12px; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); }
+      .board-view-column-card[aria-pressed="true"] { opacity: .8; }
+      .board-view-column-card h3 { margin: 0; font-size: 14px; font-weight: 400; }
+      .horizontalGroupHeader__m1n2o3 { display: block; min-width: 100%; }
+      .horizontalGroupContainer__j7k8l9 { display: flex; }
+      .horizontalGroupAreaContainer__u1v2w3 { display: block; min-width: 100%; }
+      .styledGroupHeaderWrapper__x4y5z6 { padding: 4px 0; font-weight: 600; }
+      .board-flex { display: flex; flex-direction: column; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="ViewNavigationContainer__GbjBrL"><div class="tabsContainer__UXpA4w"><nav aria-label="Select view" class="tabNav__U5aH7j">
+        <div role="tab" aria-selected="false">
+          <svg class="octicon octicon-table" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="14" height="3" x="1" y="2"></rect><rect width="14" height="9" x="1" y="6"></rect></svg>
+          <span>Table</span>
+        </div>
+        <div role="tab" aria-selected="true" class="selected">
+          <svg class="octicon octicon-project" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="3" height="10" x="1" y="3"></rect><rect width="3" height="7" x="6" y="3"></rect><rect width="3" height="13" x="11" y="3"></rect></svg>
+          <span>Board</span>
+        </div>
+      </nav></div></div>
+      <div role="region" aria-label="View filters"><input type="text" aria-label="Filter by keyword or by field" placeholder="Filter by keyword or by field" /></div>
+      <div id="board-root"></div>
+    </main>
+    <div id="DndDescribedBy-0" style="display: none;">To drag an item: press Enter to grab, arrow keys to move, Enter to drop, or Escape to cancel.</div>
+    <div id="DndLiveRegion-0" role="status" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; border: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(100%); white-space: nowrap;"></div>
+    <script>
+      window.__drops = [];
+      const q = new URLSearchParams(location.search);
+      const legacy = q.has("legacy"), grouped = q.has("grouped");
+      if (q.has("dark")) document.documentElement.setAttribute("data-color-mode", "dark");
+      const DEFAULT = "Backlog:2,Triage:0,Ready:1,Blocked:0,In progress:3,QA:0,Review:0,Done:1,Shipped:0,Ideas:2";
+      const COLORS = ["success", "done", "attention"];
+      let cols = (q.get("cols") || (q.has("allEmpty") ? DEFAULT.replace(/:\d+/g, ":0") : DEFAULT)).split(",").map((s) => { const i = s.lastIndexOf(":"); return { name: s.slice(0, i), n: Number(s.slice(i + 1)) }; });
+      let nextId = 100;
+      const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+      const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const cardHtml = (id, title) => `<div class="CardBaseWithSash__IOrIYz board-view-column-card CardBase__ydczeX" data-board-card-id="${id}" role="button" tabindex="0" aria-disabled="false" aria-roledescription="draggable" aria-describedby="DndDescribedBy-0"><h3 id="board-card-title-${id}">${esc(title)}</h3></div>`;
+      const countHtml = (c, total) => {
+        if (q.has("nocount")) return "";
+        const text = q.has("sumOnly") ? "Effort: " + total : q.has("limit") ? total + " / 5" : String(total);
+        return `<span aria-hidden="true" data-variant="secondary" data-component="CounterLabel" class="AggregateLabels__jcAiBx default__P7CQg1 prc-CounterLabel-CounterLabel-X-kRU">${text}</span><span class="prc-VisuallyHidden-VisuallyHidden-Q0qSB">&nbsp;(${total})</span>`;
+      };
+      function frame(c, i, { header, cards }) {
+        const color = COLORS[i % 3];
+        const cls = legacy ? "column-frame-module__Box__f1 visible" : "Box__64Gexx visible ColumnFrame__j2Hd3L";
+        const head = header ? `<div class="Box_1__IR5zZq"><div class="Container__csTGW7 Draggable__6L8EpJ"><div class="Heading__CXOPEl"><div class="ColumnTitleWithWorkflowIndicator__epH_lE"><div tabindex="-1" class="Box__Vpifis"><div class="ColorDecoratorMain__77qvk4" style="background-color: var(--bgColor-${color}-muted); border-color: var(--bgColor-${color}-emphasis);"></div><h2 class="Title__Iqcbdk"><span class="SanitizedHtml__7LwQ2K prc-Text-Text-9mHv3" data-component="Text">${esc(c.name)}</span></h2>${countHtml(c, c.total)}</div></div></div><div class="ColumnActions__qozKJz"><button type="button" aria-label="Actions for column: ${esc(c.name)}">…</button><button type="button" aria-label="Add item to ${esc(c.name)}">+</button></div></div></div><span class="SanitizedHtml__-NmHhQ prc-Text-Text-9mHv3 column-desc" data-component="Text">${esc(c.name)} description</span>` : "";
+        const zone = `<div class="column-drop-zone Box_4__sOX6-Z" data-dnd-drop-type="card"><div>${cards}</div><button type="button" title="Add item">Add item</button></div>`;
+        return `<div id="col-${i}-${header ? "h" : "l"}" data-dnd-drag-id="col-${i}" data-dnd-drag-type="column" data-board-column-has-outline="false" data-board-column="${esc(c.name)}" class="${cls}">${head}${zone}</div>`;
+      }
+      const cardsFor = (c, n) => Array.from({ length: n }, () => cardHtml(++nextId, c.name + " item " + nextId)).join("");
+      const root = document.getElementById("board-root");
+      cols.forEach((c) => { c.total = c.n; });
+      if (!grouped) {
+        const view = legacy ? "Board-module__boardView--b1" : "boardView__OFP88J";
+        const wrap = legacy ? "Board-module__boardContainer--b1" : "boardContainer__xD7rX8";
+        root.innerHTML = `<div class="${wrap}"><div id="project-items-region" data-dnd-drop-id="board" data-dnd-drop-type="column" class="${view}">${cols.map((c, i) => frame(c, i, { header: true, cards: cardsFor(c, c.n) })).join("")}<button type="button" aria-labelledby="add-col-l" style="flex: none;">+</button><span id="add-col-l" hidden>Add a new column to the board</span></div></div>`;
+      } else {
+        // Two lanes: each column's cards are split between them; the header count is the total.
+        const lane = (c, lane) => Math.floor(c.n / 2) + (lane === 0 ? c.n % 2 : 0);
+        const lanes = [0, 1].map((l) => `<div class="horizontalGroupAreaContainer__u1v2w3"><div class="styledGroupHeaderWrapper__x4y5z6 board sticky"><span>Lane ${"AB"[l]}</span></div><div class="horizontalGroupContainer__j7k8l9">${cols.map((c, i) => frame(c, i, { header: false, cards: cardsFor(c, lane(c, l)) })).join("")}</div></div>`).join("");
+        root.innerHTML = `<div class="boardContainer__xD7rX8"><div id="project-items-region" class="boardView__OFP88J" style="flex-direction: column;"><div class="horizontalGroupHeader__m1n2o3"><div class="horizontalGroupContainer__j7k8l9">${cols.map((c, i) => frame(c, i, { header: true, cards: "" })).join("")}</div></div>${lanes}</div></div>`;
+      }
+
+      // ---- A stand-in for dnd-kit ----
+      const live = document.getElementById("DndLiveRegion-0");
+      const say = (t) => { live.textContent = ""; live.textContent = t; };
+      const headerFrame = (name) => [...document.querySelectorAll("[data-board-column]")].find((f) => f.getAttribute("data-board-column") === name && f.querySelector("h2"));
+      function recount() {
+        const byName = {};
+        document.querySelectorAll("[data-board-column]").forEach((f) => { const n = f.getAttribute("data-board-column"); byName[n] = (byName[n] || 0) + f.querySelectorAll(".board-view-column-card").length; });
+        document.querySelectorAll("[data-board-column]").forEach((f) => {
+          if (!f.querySelector("h2")) return;
+          const total = byName[f.getAttribute("data-board-column")];
+          const pill = f.querySelector('[data-component="CounterLabel"]');
+          if (pill) pill.textContent = q.has("sumOnly") ? "Effort: " + total : q.has("limit") ? total + " / 5" : String(total);
+          const hid = f.querySelector(".prc-VisuallyHidden-VisuallyHidden-Q0qSB");
+          if (hid) hid.textContent = " (" + total + ")";
+        });
+      }
+      const dropZoneOf = (name, laneEl) => (laneEl ? laneEl : headerFrame(name)).querySelector(".column-drop-zone > div");
+      const frameAt = (x, y) => [...document.querySelectorAll("[data-board-column]")].find((f) => { const r = f.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+      let drag = null;
+      function start(card, kind, x, y) {
+        drag = { card, kind, x, y, over: null, id: card.dataset.boardCardId, home: card.closest("[data-board-column]") };
+        card.setAttribute("aria-pressed", "true");
+        say("Picked up draggable item " + drag.id + ".");
+      }
+      function over(f) {
+        const n = f ? f.getAttribute("data-board-column") : null;
+        if (!f || drag.over === f) return;
+        drag.over = f;
+        say("Draggable item " + drag.id + " was moved over droppable area " + n + ".");
+      }
+      function finish(cancel) {
+        if (!drag) return;
+        const { card, over: f, id } = drag;
+        card.removeAttribute("aria-pressed");
+        card.style.transform = "";
+        // Live, GitHub's page rewrites <body>'s class after an Esc cancel and the extensions' classes are gone.
+        if (cancel) document.body.classList.remove("ghce-active", "ghfw-active");
+        const target = f && f.querySelector(".column-drop-zone > div");
+        drag = null;
+        if (!cancel && target && !target.contains(card)) {
+          target.append(card);
+          window.__drops.push([id, f.getAttribute("data-board-column")]);
+          recount();
+        }
+        say(cancel ? "Dragging was cancelled. Draggable item " + id + " was dropped." : "Draggable item " + id + " was dropped over droppable area " + (f ? f.getAttribute("data-board-column") : "none"));
+      }
+      let down = null;
+      document.addEventListener("pointerdown", (e) => { const c = e.target.closest && e.target.closest(".board-view-column-card"); if (c && e.button === 0) down = { c, x: e.clientX, y: e.clientY }; });
+      document.addEventListener("pointermove", (e) => {
+        if (down && !drag && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) start(down.c, "pointer", e.clientX, e.clientY);
+        if (drag && drag.kind === "pointer") over(frameAt(e.clientX, e.clientY));
+      });
+      document.addEventListener("pointerup", () => { down = null; if (drag && drag.kind === "pointer") finish(false); });
+      document.addEventListener("keydown", (e) => {
+        const c = e.target.closest && e.target.closest(".board-view-column-card");
+        if (!drag && c && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          start(c, "keyboard");
+          drag.over = c.closest("[data-board-column]");
+          return;
+        }
+        if (drag && drag.kind === "pointer" && e.key === "Escape") { finish(true); return; }
+        if (!drag || drag.kind !== "keyboard") return;
+        const list = [...document.querySelectorAll("[data-board-column]")].filter((f) => f.querySelector("h2"));
+        const names = list.map((f) => f.getAttribute("data-board-column"));
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const i = names.indexOf(drag.over.getAttribute("data-board-column")) + (e.key === "ArrowRight" ? 1 : -1);
+          if (i < 0 || i >= list.length) return;
+          const f = list[i];
+          over(f);
+          // The card follows the column it is over: its centre is the column's.
+          drag.card.style.transform = "";
+          const fr = f.getBoundingClientRect(), cr = drag.card.getBoundingClientRect();
+          drag.card.style.transform = `translate(${fr.left + fr.width / 2 - (cr.left + cr.width / 2)}px, ${fr.top + 80 - (cr.top + cr.height / 2)}px)`;
+        } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); finish(false); }
+        else if (e.key === "Escape") { e.preventDefault(); finish(true); }
+      }, false);
+      window.__recount = recount;
+    </script>
+  </body>
+</html>
