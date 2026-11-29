@@ -49,14 +49,13 @@
   // The columns that are strips right now.
   //   board       the result of columnsFromFrames
   //   userOpened  Set of keys the user opened (click, Enter, Space)
-  //   dragOpened  Set of keys opened by a drag hover or by a keyboard move
   //   dragging    a drag or a keyboard move is active
   //   pending     Map key -> due (ms timestamp, or null while it is not
   //               known yet) of columns that were open and have just become
   //               empty: they stay open during a drag, under the pointer and
   //               until `due`
   //   now         ms timestamp
-  function decide({ board, userOpened, dragOpened, dragging, pending, now }) {
+  function decide({ board, userOpened, dragging, pending, now }) {
     const out = new Set();
     if (!board || !board.readable) return out;
     const { columns } = board;
@@ -65,7 +64,7 @@
     if (!columns.some((c) => !isEmpty(c))) return out;
     for (const c of columns) {
       if (!isEmpty(c)) continue;
-      if (userOpened?.has(c.key) || dragOpened?.has(c.key)) continue;
+      if (userOpened?.has(c.key)) continue;
       const p = pending?.get(c.key);
       if (p !== undefined && (dragging || p === null || now < p)) continue;
       out.add(c.key);

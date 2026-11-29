@@ -178,6 +178,7 @@
           drag.over = c.closest("[data-board-column]");
           return;
         }
+        if (drag && drag.kind === "pointer" && e.key === "Escape") { finish(true); return; }
         if (!drag || drag.kind !== "keyboard") return;
         const list = [...document.querySelectorAll("[data-board-column]")].filter((f) => f.querySelector("h2"));
         const names = list.map((f) => f.getAttribute("data-board-column"));

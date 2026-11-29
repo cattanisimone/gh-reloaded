@@ -1,7 +1,7 @@
 // E2E: collapse-empty-columns on a Projects Board (fixture built from the live
 // markup): the strips, their button, opening, drag and keyboard moves, turning
 // the setting off, and navigation.
-import { test, expect, routeGithub, seedStorage, routeApi } from "./support/extension.js";
+import { test, expect, routeGithub, seedStorage, backgroundWorker } from "./support/extension.js";
 
 const BOARD_URL = "https://github.com/orgs/acme/projects/7";
 const FIXTURE = "board-collapse.html";
@@ -100,4 +100,142 @@ test("the tab order has one stop per strip and a visible 2px #0969da focus ring"
   await page.keyboard.press("Tab");
   const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return [s.outlineWidth, s.outlineStyle, s.outlineColor, s.outlineOffset]; });
   expect(ring).toEqual(["2px", "solid", "rgb(9, 105, 218)", "-2px"]);
+});
+
+test("every column empty: nothing collapses", async ({ context, page }) => {
+  await open(context, page, { query: "?allEmpty" });
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".ghce-strip, .ghce-button")).toHaveCount(0);
+});
+
+test("a count that cannot be read is not empty: nothing collapses on a field-sum or hidden count", async ({ context, page }) => {
+  await open(context, page, { query: "?sumOnly" });
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".ghce-strip")).toHaveCount(0);
+});
+
+test("without a count pill nothing collapses", async ({ context, page }) => {
+  await open(context, page, { query: "?nocount" });
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".ghce-strip")).toHaveCount(0);
+});
+
+test("a count with a column limit (0 / 5) is read as 0", async ({ context, page }) => {
+  await open(context, page, { query: "?limit" });
+  await expect(page.locator(".ghce-strip")).toHaveCount(5);
+});
+
+test("only the columns GitHub renders are touched (hidden columns have no node)", async ({ context, page }) => {
+  await open(context, page, { query: "?cols=Todo:2,Review:0,Done:1" });
+  await expect(page.locator("[data-board-column]")).toHaveCount(3);
+  await expect(page.locator(".ghce-strip")).toHaveCount(1);
+  await expect(frame(page, "Review")).toHaveClass(/ghce-strip/);
+  // Same board with the empty column hidden by GitHub: nothing is added anywhere.
+  await open(context, page, { query: "?cols=Todo:2,Done:1" });
+  await page.waitForTimeout(800);
+  await expect(page.locator("[data-board-column]")).toHaveCount(2);
+  await expect(page.locator(".ghce-strip, .ghce-button")).toHaveCount(0);
+});
+
+test("grouped board: a column empty in every lane collapses its header and lane frames, with one button per column", async ({ context, page }) => {
+  await open(context, page, { query: "?grouped", storage: { ghceEnabled: true, ghfwEnabled: false } });
+  await expect(page.locator(".ghce-button")).toHaveCount(5);
+  // 5 columns x (1 header + 2 lanes) frames
+  await expect(page.locator(".ghce-strip")).toHaveCount(15);
+  for (const n of EMPTY) {
+    const frames = page.locator(`[data-board-column="${n}"]`);
+    await expect(frames).toHaveCount(3);
+    for (let i = 0; i < 3; i += 1) await expect(frames.nth(i)).toHaveClass(/ghce-strip/);
+    await expect(frames.locator(".ghce-button")).toHaveCount(1);
+    await expect(frames.nth(0).locator(".ghce-button")).toHaveCount(1); // in the header row
+    const w = await frames.evaluateAll((fs) => fs.map((f) => Math.round(f.getBoundingClientRect().width)));
+    expect(w).toEqual([40, 40, 40]);
+  }
+  for (const n of FULL) await expect(page.locator(`[data-board-column="${n}"].ghce-strip`)).toHaveCount(0);
+});
+
+test("grouped board: a column with a card in one lane only is not collapsed", async ({ context, page }) => {
+  await open(context, page, { query: "?grouped" });
+  await expect(page.locator(".ghce-strip")).toHaveCount(15);
+  await page.evaluate(() => {
+    const lane = [...document.querySelectorAll('[data-board-column="Triage"]')].find((f) => !f.querySelector("h2"));
+    lane.querySelector(".column-drop-zone > div").insertAdjacentHTML("beforeend", '<div class="board-view-column-card" role="button" tabindex="0" aria-roledescription="draggable"><h3>One lane</h3></div>');
+  });
+  await expect(page.locator('[data-board-column="Triage"].ghce-strip')).toHaveCount(0, { timeout: 2000 });
+  await expect(page.locator(".ghce-button")).toHaveCount(4);
+});
+
+test("grouped board whose header counts cannot be read: nothing collapses", async ({ context, page }) => {
+  await open(context, page, { query: "?grouped&nocount" });
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".ghce-strip")).toHaveCount(0);
+});
+
+test("turning the setting off restores every frame at once and makes no request", async ({ context, page }) => {
+  const api = [];
+  context.on("request", (r) => { if (/api\.github\.com/.test(r.url())) api.push(r.url()); });
+  await open(context, page, { storage: { ghceEnabled: true, ghfwEnabled: false } });
+  const worker = await backgroundWorker(context);
+  const baseline = await page.evaluate(() => [...document.querySelectorAll("[data-board-column]")].map((f) => f.className.replace(/ ?ghce-[a-z]+/g, "")));
+  await frame(page, "QA").locator("button.ghce-button").click();
+  await expect(page.locator(".ghce-strip")).toHaveCount(4);
+  await worker.evaluate(() => chrome.storage.local.set({ ghceEnabled: false }));
+  await expect(page.locator(".ghce-strip, .ghce-button, .ghce-moving")).toHaveCount(0);
+  await expect(page.locator("body.ghce-active")).toHaveCount(0);
+  const after = await page.evaluate(() => [...document.querySelectorAll("[data-board-column]")].map((f) => [f.className, f.getAttribute("style"), Math.round(f.getBoundingClientRect().width)]));
+  expect(after.map((a) => a[0])).toEqual(baseline);
+  expect(after.every((a) => a[1] === null || a[1] === "")).toBe(true);
+  expect(after.every((a) => a[2] === 350)).toBe(true);
+  expect(api).toEqual([]);
+  // and on again
+  await worker.evaluate(() => chrome.storage.local.set({ ghceEnabled: true }));
+  await expect(page.locator(".ghce-strip")).toHaveCount(5);
+});
+
+test("a Table layout is untouched, and Board -> Table -> Board applies and removes the strips without a reload, also with back and forward", async ({ context, page }) => {
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { window.__orig = document.getElementById("board-root")?.innerHTML; window.__navs = 0; }));
+  await open(context, page);
+  await expect(page.locator(".ghce-strip")).toHaveCount(5);
+  await frame(page, "QA").locator("button.ghce-button").click();
+  await expect(page.locator(".ghce-strip")).toHaveCount(4);
+  const toTable = () => page.evaluate(() => {
+    history.pushState(null, "", "/orgs/acme/projects/7/views/1");
+    const tabs = document.querySelectorAll('nav[aria-label="Select view"] [role="tab"]');
+    tabs[0].setAttribute("aria-selected", "true"); tabs[0].classList.add("selected");
+    tabs[1].setAttribute("aria-selected", "false"); tabs[1].classList.remove("selected");
+    document.getElementById("board-root").innerHTML = "<table><tr><td>row</td></tr></table>";
+  });
+  const toBoard = () => page.evaluate(() => {
+    history.pushState(null, "", "/orgs/acme/projects/7/views/2");
+    const tabs = document.querySelectorAll('nav[aria-label="Select view"] [role="tab"]');
+    tabs[1].setAttribute("aria-selected", "true"); tabs[1].classList.add("selected");
+    tabs[0].setAttribute("aria-selected", "false"); tabs[0].classList.remove("selected");
+    document.getElementById("board-root").innerHTML = window.__orig;
+  });
+  await toTable();
+  await expect(page.locator("body.ghce-active")).toHaveCount(0, { timeout: 3000 });
+  await expect(page.locator(".ghce-strip, .ghce-button")).toHaveCount(0);
+  await toBoard();
+  // A new board load: the strips are back, and the column the user opened is a strip again.
+  await expect(page.locator(".ghce-strip")).toHaveCount(5, { timeout: 4000 });
+  await expect(frame(page, "QA")).toHaveClass(/ghce-strip/);
+  // Back to the table, forward to the board.
+  await toTable();
+  await expect(page.locator("body.ghce-active")).toHaveCount(0, { timeout: 3000 });
+  await page.evaluate(() => { document.getElementById("board-root").innerHTML = window.__orig; history.back(); });
+  await page.evaluate(() => {
+    const tabs = document.querySelectorAll('nav[aria-label="Select view"] [role="tab"]');
+    tabs[1].setAttribute("aria-selected", "true"); tabs[1].classList.add("selected");
+    tabs[0].setAttribute("aria-selected", "false"); tabs[0].classList.remove("selected");
+  });
+  await expect(page.locator(".ghce-strip")).toHaveCount(5, { timeout: 4000 });
+});
+
+test("a Table view on first load gets nothing", async ({ context, page }) => {
+  await seedStorage(context, { ghceEnabled: true });
+  await routeGithub(context, "board-collapse.html", { transform: (h) => h.replace('<div role="tab" aria-selected="false">', '<div role="tab" aria-selected="TMP">').replace('<div role="tab" aria-selected="true" class="selected">', '<div role="tab" aria-selected="false">').replace('aria-selected="TMP"', 'aria-selected="true" class="selected"') });
+  await page.goto(BOARD_URL);
+  await expect(page.locator("[data-board-column]").first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".ghce-strip, body.ghce-active")).toHaveCount(0);
 });

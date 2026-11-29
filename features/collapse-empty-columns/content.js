@@ -1,6 +1,6 @@
 // features/collapse-empty-columns/content.js — on a GitHub Projects Board
 // view, shrinks every empty column to a 40px strip that reopens on click,
-// Enter or Space and while a card is dragged over it. Off by default,
+// Enter or Space. Off by default,
 // switched from Settings only. No request, no write: GitHub's own drag and
 // drop does every move; this script only changes how wide an empty column
 // is. The rules (what is empty, what collapses) live in model.js.
@@ -16,9 +16,8 @@
   const DRAGGING = "ghce-dragging";
   const WIDTH_VAR = "--ghce-w";
   const STRIP_PX = 40;
-  const HOVER_MS = 150;
-  const SETTLE_MS = 300; // a dropped column waits this long for its count to change
-  const OUTSIDE_MS = 600; // a column emptied by a drag closes this long after the pointer left it
+  const SETTLE_MS = 300; // after a drop a column that lost its last card waits this long for its count to settle
+  const OUTSIDE_MS = 600; // a column emptied outside a drag closes this long after the pointer left it
   const MOVE_MS = 150;
   const SELECTED_TAB_SELECTOR = 'nav[aria-label="Select view"] [role="tab"][aria-selected="true"], nav[aria-label="Select view"] [role="tab"].selected';
   const COUNT_SELECTOR = '[data-component="CounterLabel"], [class*="AggregateLabels__"]';
@@ -28,15 +27,11 @@
   let applied = false;
   let boardPath = "";
   let userOpened = new Set();
-  let dragOpened = new Set();
   let pending = new Map(); // key -> due timestamp (or null) of a column that was open and became empty
   let wasEmpty = new Map(); // key -> was empty at the previous scan
   let dragging = false;
-  let dragKind = null; // "pointer" | "keyboard"
-  let overKey = null; // the strip or column under the dragged card
-  let hoverKey = null;
-  let hoverTimer = 0;
-  let settleTimer = 0;
+  let lastDragEnd = 0;
+  let settled = false; // the board has had its first scan
   let dueTimer = 0;
   let pointer = { x: -1, y: -1 };
   let scanQueued = false;
@@ -176,16 +171,18 @@
     notifyLayout();
   }
 
-  function moveTo(frame, toStrip) {
+  function moveTo(frame, toStrip, instant) {
     const isStrip = frame.classList.contains(STRIP);
     const moving = animations.has(frame);
-    if (toStrip === isStrip && !moving) return;
-    if (toStrip && isStrip && moving && animations.get(frame).toStrip) return;
-    if (!toStrip && !isStrip) return;
+    if (moving) {
+      if (animations.get(frame).toStrip === toStrip) return; // already on its way there
+    } else if (toStrip === isStrip) {
+      return;
+    }
     cancelMove(frame);
     frame.classList.remove("ghce-opening");
     const rect = frame.getBoundingClientRect();
-    if (reduceMotion() || !rect.width || !document.body.contains(frame)) {
+    if (instant || reduceMotion() || !rect.width || !document.body.contains(frame)) {
       frame.classList.toggle(STRIP, toStrip);
       frame.classList.remove("ghce-moving");
       frame.style.removeProperty(WIDTH_VAR);
@@ -218,20 +215,31 @@
 
   // ---- Applying the decision ----
 
-  function applyStrips(frames, strips) {
+  function applyStrips(frames, strips, instant) {
     for (const f of frames) {
       const key = f.getAttribute("data-board-column");
       const want = strips.has(key);
-      moveTo(f, want);
+      moveTo(f, want, instant);
       const btn = f.querySelector(`:scope > .${BUTTON}`);
       if (want && headingOf(f) && !btn) f.append(buildButton(f, key));
       else if (!want && btn && !f.classList.contains(STRIP)) btn.remove();
     }
   }
 
+  // Anything that measured the columns before a width change (board arrows,
+  // for one) re-measures on a synthetic resize. Never during a drag: dnd-kit
+  // cancels a drag on a window resize. It is sent once the drag has ended.
+  let notifyAfterDrag = false;
   function notifyLayout() {
+    if (dragging) {
+      notifyAfterDrag = true;
+      return;
+    }
     clearTimeout(notifyTimer);
-    notifyTimer = setTimeout(() => requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))), 0);
+    notifyTimer = setTimeout(() => {
+      if (!dragging) requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      else notifyAfterDrag = true;
+    }, 0);
   }
 
   function scan() {
@@ -241,9 +249,9 @@
     if (path !== boardPath) {
       boardPath = path;
       userOpened = new Set();
-      dragOpened = new Set();
       pending = new Map();
       wasEmpty = new Map();
+      settled = false;
     }
     const { frames, board } = readBoard();
     const now = Date.now();
@@ -257,8 +265,11 @@
       wasEmpty.set(c.key, empty);
     }
     armDue(board, now);
-    const strips = M.decide({ board, userOpened, dragOpened, dragging, pending, now });
-    applyStrips(frames, strips);
+    const strips = M.decide({ board, userOpened, dragging, pending, now });
+    // The first scan of a board (page load, a new view) sets the strips with no
+    // transition; only later changes animate.
+    applyStrips(frames, strips, !settled);
+    if (frames.length) settled = true;
     document.body.classList.toggle(DRAGGING, dragging);
   }
 
@@ -270,7 +281,7 @@
       if (!board.columns.some((c) => c.key === key)) { pending.delete(key); continue; }
       if (dragging) continue;
       if (columnUnderPointer() === key) { pending.set(key, null); continue; }
-      if (due === null) pending.set(key, now + OUTSIDE_MS);
+      if (due === null) pending.set(key, now + (now - lastDragEnd < 1000 ? 0 : OUTSIDE_MS));
       next = Math.min(next, pending.get(key));
     }
     clearTimeout(dueTimer);
@@ -285,161 +296,100 @@
 
   // ---- Pointer position and drag tracking ----
 
-  function frameKeyAt(x, y, onlyStrips) {
+  function frameKeyAt(x, y) {
     for (const f of document.querySelectorAll("[data-board-column]")) {
       if (f.closest(".board-view-column-card")) continue;
-      if (onlyStrips && !f.classList.contains(STRIP)) continue;
       const r = f.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return f.getAttribute("data-board-column");
     }
     return null;
   }
 
-  const columnUnderPointer = () => (pointer.x < 0 ? null : frameKeyAt(pointer.x, pointer.y, false));
-
-  function startHover(key) {
-    if (key === hoverKey) return;
-    clearTimeout(hoverTimer);
-    hoverKey = key;
-    if (!key) return;
-    const frame = document.querySelector(`[data-board-column="${CSS.escape(key)}"].${STRIP}`);
-    if (!frame) return;
-    hoverTimer = setTimeout(() => {
-      hoverTimer = 0;
-      if (dragging && hoverKey === key) {
-        dragOpened.add(key);
-        scan();
-      }
-    }, HOVER_MS);
-  }
+  const columnUnderPointer = () => (pointer.x < 0 ? null : frameKeyAt(pointer.x, pointer.y));
 
   function onPointerMove(e) {
     pointer = { x: e.clientX, y: e.clientY };
-    if (!applied) return;
-    if (dragging) {
-      overKey = frameKeyAt(pointer.x, pointer.y, false);
-      if (dragKind === "pointer") startHover(frameKeyAt(pointer.x, pointer.y, true));
-    } else if (pending.size) {
-      queueScan();
-    }
+    if (!applied || dragging) return;
+    if (pending.size) queueScan();
   }
 
-  function beginDrag(kind) {
+  // The strips never change width while a card is dragged: gate G2 of the plan
+  // found no way to widen a column during, or at the start of, a GitHub drag
+  // that keeps its drop targets right (see the pull request). The drag is only
+  // tracked, so that nothing moves under it and the resize event waits.
+  function beginDrag() {
     if (dragging) return;
     dragging = true;
-    dragKind = kind;
-    overKey = columnUnderPointer();
-    clearTimeout(settleTimer);
-    queueScan();
+    scan();
   }
 
-  // A drop leaves the target column to GitHub: it gets SETTLE_MS to show
-  // its card before it may close again. A cancelled drag closes at once.
+  // A column that has lost its last card closes at once when the drag is
+  // cancelled, SETTLE_MS after a drop, and never while the pointer is in it.
   function endDrag(cancelled) {
     if (!dragging) return;
-    const target = cancelled ? null : (dragKind === "pointer" ? columnUnderPointer() : overKey);
     dragging = false;
-    clearTimeout(hoverTimer);
-    hoverKey = null;
-    for (const key of [...dragOpened]) if (key !== target) dragOpened.delete(key);
-    // Columns emptied by this drag close now unless the pointer is inside.
-    for (const [key] of pending) pending.set(key, columnUnderPointer() === key ? null : Date.now());
-    dragKind = null;
+    lastDragEnd = Date.now();
+    for (const [key] of pending) pending.set(key, columnUnderPointer() === key ? null : lastDragEnd + (cancelled ? 0 : SETTLE_MS));
     scan();
-    if (dragOpened.size) {
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(() => {
-        dragOpened.clear();
-        scan();
-      }, SETTLE_MS);
+    if (notifyAfterDrag) {
+      notifyAfterDrag = false;
+      notifyLayout();
     }
   }
-
-  // Keyboard drag: the strip under the moved card's centre is the one that opens.
-  function followKeyboardCard() {
-    if (!dragging || dragKind !== "keyboard") return;
-    const card = document.querySelector(`${DRAGGABLE_SELECTOR}[aria-pressed="true"]`);
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    const key = frameKeyAt(r.left + r.width / 2, r.top + r.height / 2, false);
-    if (key && key !== overKey) {
-      overKey = key;
-      const frame = document.querySelector(`[data-board-column="${CSS.escape(key)}"]`);
-      if (frame?.classList.contains(STRIP)) {
-        dragOpened.add(key);
-        scan();
-      }
-    } else if (key) {
-      overKey = key;
-    }
-  }
-  setInterval(followKeyboardCard, 100);
 
   function onKeyDown(e) {
-    if (!applied) return;
-    if (dragging) {
-      if (e.key === "Escape") endDrag(true);
-      else if (e.key === "Enter" || e.key === " " || e.key === "Tab") endDrag(false);
-      return;
-    }
-    if ((e.key === "Enter" || e.key === " ") && e.target instanceof Element && e.target.closest(DRAGGABLE_SELECTOR)) {
-      pendingKeyboardStart = Date.now();
-    }
+    if (!applied || !dragging) return;
+    if (e.key === "Escape") endDrag(true);
+    else if (e.key === "Enter" || e.key === " " || e.key === "Tab") endDrag(false);
   }
-  let pendingKeyboardStart = 0;
 
-
-  // GitHub's drag and drop (dnd-kit) announces its steps in a live region:
-  // "Picked up…", "…was dropped…", "Dragging was cancelled…".
-  function onAnnouncement(text) {
-    if (!applied) return;
-    if (/^\s*picked up/i.test(text)) {
-      const kind = Date.now() - pendingKeyboardStart < 1500 ? "keyboard" : "pointer";
-      pendingKeyboardStart = 0;
-      beginDrag(kind);
-    } else if (/cancel/i.test(text)) {
-      endDrag(true);
-    } else if (/was dropped/i.test(text)) {
+  // GitHub's drag and drop (dnd-kit) marks the card being moved with
+  // aria-pressed="true", for a pointer drag and a keyboard move alike. Its
+  // appearance is the start of a drag, its removal the end (a drop or a
+  // cancel; Esc and pointercancel are handled earlier, on the event).
+  function syncDragState() {
+    const active = document.querySelector(`${DRAGGABLE_SELECTOR}[aria-pressed="true"]`);
+    if (active && !dragging) {
+      beginDrag();
+    } else if (!active && dragging) {
       endDrag(false);
     }
-  }
-
-  let regionObserver = null;
-  let observedRegion = null;
-  function watchLiveRegion() {
-    const region = document.querySelector('[id^="DndLiveRegion"]');
-    if (region === observedRegion) return;
-    regionObserver?.disconnect();
-    observedRegion = region;
-    if (!region) return;
-    regionObserver = new MutationObserver(() => onAnnouncement(region.textContent || ""));
-    regionObserver.observe(region, { childList: true, characterData: true, subtree: true });
   }
 
   // ---- Observing the board ----
 
   let boardObserver = null;
   let observedBoard = null;
+
+  // The lowest element that holds every column frame (the board's scroller,
+  // whatever GitHub calls it today), so one observer sees header frames, lane
+  // frames and the cards being dragged.
+  function boardRoot() {
+    const frames = [...document.querySelectorAll("[data-board-column]")];
+    if (!frames.length) return null;
+    let node = frames[0].parentElement;
+    while (node && !frames.every((f) => node.contains(f))) node = node.parentElement;
+    return node;
+  }
+
   function watchBoard() {
-    const board = document.querySelector("[data-board-column]")?.parentElement || null;
+    const board = boardRoot();
     if (board === observedBoard) return;
     boardObserver?.disconnect();
     observedBoard = board;
     if (!board) return;
-    boardObserver = new MutationObserver(queueScan);
-    boardObserver.observe(board, { childList: true, subtree: true, characterData: true });
+    boardObserver = new MutationObserver((records) => {
+      if (records.some((r) => r.type === "attributes")) syncDragState();
+      queueScan();
+    });
+    boardObserver.observe(board, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-pressed"] });
   }
 
   function restoreAll() {
-    clearTimeout(hoverTimer);
-    clearTimeout(settleTimer);
     clearTimeout(dueTimer);
     boardObserver?.disconnect();
     boardObserver = null;
     observedBoard = null;
-    regionObserver?.disconnect();
-    regionObserver = null;
-    observedRegion = null;
     for (const f of document.querySelectorAll(`.${STRIP}, .ghce-moving`)) {
       cancelMove(f);
       f.classList.remove(STRIP, "ghce-moving", "ghce-still", "ghce-opening");
@@ -448,11 +398,10 @@
     for (const b of document.querySelectorAll(`.${BUTTON}`)) b.remove();
     document.body.classList.remove(BODY_CLASS, DRAGGING);
     userOpened = new Set();
-    dragOpened = new Set();
     pending = new Map();
     wasEmpty = new Map();
     dragging = false;
-    dragKind = null;
+    settled = false;
     boardPath = "";
   }
 
@@ -465,7 +414,6 @@
     if (should) {
       document.body.classList.add(BODY_CLASS);
       watchBoard();
-      watchLiveRegion();
       scan();
     } else {
       restoreAll();
@@ -502,7 +450,6 @@
       debouncedSync();
     } else if (applied) {
       watchBoard();
-      watchLiveRegion();
       scan();
     } else if (enabled && isProjectsPage() && isBoardLayout()) {
       debouncedSync();

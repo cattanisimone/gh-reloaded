@@ -45,6 +45,19 @@
 <h1>#148 · Collapse empty board columns</h1>
 <p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/148">cattanisimone/gh-reloaded#148</a> · Size: <b>normal</b> (new UI surface, new setting, drag interplay) · Goal: on a Projects v2 Board view, an opt-in setting shrinks every empty column to a 40px strip that reopens on click, keyboard or a card dragged over it.</p>
 
+<h2>Gate G2 result (2026-11-29): a decision is needed</h2>
+<p>The first implementation task ran gates G1–G3 on the playground project's Board with the extension loaded (signed in, 1500px, a pointer driven by Playwright). <b>G1 and G3 hold. G2 does not hold on either path</b>, so by the issue's own rule the drag behaviour (AC6, AC7 and the "opens" half of AC8) cannot ship as written. Everything that does not depend on a drag is built and tested on the branch.</p>
+<table>
+  <tr><th>Gate</th><th>What was measured</th><th>Result</th></tr>
+  <tr><td>G1</td><td>Frames, header, count pill, empty-column markup (count <code>0</code>, drop zone with an empty <code>div</code> and "Add item"), stable across reloads. Cards are rendered for every column.</td><td>holds</td></tr>
+  <tr><td>G2a, pointer</td><td>A card held 150ms over a strip: the strip opens, and a drop that lands persists after a reload (9 drops landed, 3 did not). But GitHub saw the opened column as the target in only <b>4 of 10</b> fresh-load tries (6 of 8 with pointer jiggle, 5 of 8 after a slow hover); when it did not, the card was "dropped over" itself and nothing moved.</td><td><b>fails</b> (needs 5 of 5)</td></tr>
+  <tr><td>G2b, pointer</td><td>Every strip opens at once when the drag starts, or when the pointer has moved 3px with a card held (before GitHub activates the drag): GitHub saw the opened column as the target in <b>1 of 10</b> and <b>0 of 10</b> tries. A drop straight onto the 40px strip, made droppable over its whole height: 0 of 8.</td><td><b>fails</b></td></tr>
+  <tr><td>G2, keyboard</td><td>On this board Enter or Space on a focused card opens the item side panel; no drag started, no live-region announcement, no <code>aria-pressed</code>. A native keyboard move could not be exercised, so neither mode can be judged.</td><td>not verifiable</td></tr>
+  <tr><td>G3</td><td>The column menu has no collapse; GitHub still has no native collapse of empty columns.</td><td>holds</td></tr>
+</table>
+<p>Also learned: a <code>resize</code> event sent to the window <b>cancels a GitHub drag</b>. The plan's "dispatch <code>resize</code> after a strip opens or closes" is therefore never done while a card is held; it is sent once the drag ends. GitHub marks the card being moved with <code>aria-pressed="true"</code> for the whole drag, so that is how a drag is detected (it announces "Picked up" only in some cases).</p>
+<p><b>Proposed contract change (needs a fresh approval):</b> a strip opens only on click, Enter or Space, or when its count becomes 1 or more by another path; a strip <b>never changes width while a card is dragged</b>, and to drop a card into an empty column the user opens its strip first. AC6 and AC7 (hover and keyboard opening) are dropped; AC8 stays (an emptied column becomes a strip after the drag, never under the pointer); everything else is unchanged. The branch already implements this and its tests pass. Rejected: shipping the hover-open that fails 6 of 10 times (a drop that silently does nothing), and any further drag trick, because none was found that changes a column's width during or at the start of a GitHub drag without breaking its drop target.</p>
+
 <h2>What changes for users</h2>
 <ul class="tight">
   <li>Settings → Features gets <b>Collapse empty board columns</b>, right after Full-width board, <b>off by default</b>.</li>
@@ -256,6 +269,8 @@
 <h2>Revision</h2>
 <p><b>2026-11-29</b>, after the plan review: the test plan gains three e2e rows: strip geometry at 1500, 1100 and 800px with Full-width board off and on; the dark fixture (Primer token colours, focus ring); Standup mode plus Full-width board (strip width wins, exit keeps the strip, a <code>resize</code> fires after open and close). Nothing else changes.</p>
 <p><b>2026-11-29</b>, second plan review: "Key mechanics" now says how G2b differs from G2a (trigger, frozen widths during the drag, close rule) and that the mode is chosen per path by G2; the test plan gains a conditional e2e row for the G2b path (all strips open at drag start, no width change while moving, re-collapse on drop and Esc, GitHub's own move). New assumption A7.</p>
+
+<p><b>2026-11-29</b>, implementation: gate G2 failed on both drag paths (see the first section). The plan returns for approval with the proposed contract change; the sections below still describe the original hover and keyboard opening (A7, Key mechanics "Drags", the G2a and G2b test rows) and would be rewritten once the change is approved.</p>
 
 <h2>Risks and open questions</h2>
 <ol class="tight">

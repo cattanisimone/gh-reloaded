@@ -1,7 +1,7 @@
 // Unit tests for features/collapse-empty-columns/model.js: the count reader,
 // the grouping of frames into columns (plain and grouped boards), the rules
 // that decide which columns are strips (all-empty, unreadable, user-opened,
-// drag-opened, deferred re-collapse) and the button name.
+// deferred re-collapse) and the button name.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadGlobals } from "../support/load-global.js";
@@ -10,7 +10,7 @@ const { GHCE_MODEL: M } = loadGlobals(["features/collapse-empty-columns/model.js
 
 const frame = (key, countText, cards = 0, heading = true) => ({ key, heading, countText, cards });
 const board = (...frames) => M.columnsFromFrames(frames);
-const strips = (b, o = {}) => [...M.decide({ board: b, userOpened: new Set(), dragOpened: new Set(), dragging: false, pending: new Map(), now: 0, ...o })].sort();
+const strips = (b, o = {}) => [...M.decide({ board: b, userOpened: new Set(), dragging: false, pending: new Map(), now: 0, ...o })].sort();
 
 test("parseCount reads a plain count, a thousands separator and a column limit", () => {
   assert.equal(M.parseCount("0"), 0);
@@ -78,10 +78,10 @@ test("decide: an unreadable grouped board collapses nothing", () => {
   assert.deepEqual(strips(board(frame("a", ""), frame("b", "Effort: 1"), frame("a", null, 0, false), frame("b", null, 0, false))), []);
 });
 
-test("decide: a user-opened or drag-opened column stays open", () => {
+test("decide: a user-opened column stays open", () => {
   const b = board(frame("a", "0"), frame("b", "0"), frame("c", "0"), frame("d", "3", 3));
   assert.deepEqual(strips(b, { userOpened: new Set(["a"]) }), ["b", "c"]);
-  assert.deepEqual(strips(b, { dragOpened: new Set(["b"]), userOpened: new Set(["a"]) }), ["c"]);
+  assert.deepEqual(strips(b, { userOpened: new Set(["a", "b", "c"]) }), []);
 });
 
 test("decide: a column that has just been emptied stays open during a drag, until its due time, and while the pointer is inside", () => {
