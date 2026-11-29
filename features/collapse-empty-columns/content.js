@@ -405,6 +405,13 @@
     boardPath = "";
   }
 
+  // GitHub's page rewrites <body>'s class in some flows (seen live after an
+  // Esc-cancelled card drag) and our class is gone: strips would widen to
+  // 350px. While the feature applies, put it back at once.
+  new MutationObserver(() => {
+    if (applied && !document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
   let lastApplied = false;
   async function sync() {
     const stored = await chrome.storage.local.get(STORAGE_KEY);

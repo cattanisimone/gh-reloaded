@@ -143,3 +143,16 @@ test("a keyboard move leaves the strips as they are, Esc cancels, Enter drops", 
   await expect(frame(page, "Triage")).not.toHaveClass(/ghce-strip/);
   expect(await drops(page)).toEqual([[expect.any(String), "Triage"]]);
 });
+
+test("the body class comes back at once after GitHub's page drops it (Esc cancel), strips stay 40px", async ({ context, page }) => {
+  await open(context, page);
+  await dragOver(page, "Backlog", "QA", { hold: 300 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(page.locator("body.ghce-active")).toHaveCount(1);
+  expect(Math.abs((await box(frame(page, "QA"))).width - 40)).toBeLessThanOrEqual(1);
+  // Any other flow that drops it is covered too.
+  await page.evaluate(() => document.body.classList.remove("ghce-active"));
+  await expect(page.locator("body.ghce-active")).toHaveCount(1);
+  expect(Math.abs((await box(frame(page, "QA"))).width - 40)).toBeLessThanOrEqual(1);
+});

@@ -154,6 +154,8 @@
         const { card, over: f, id } = drag;
         card.removeAttribute("aria-pressed");
         card.style.transform = "";
+        // Live, GitHub's page rewrites <body>'s class after an Esc cancel and the extensions' classes are gone.
+        if (cancel) document.body.classList.remove("ghce-active", "ghfw-active");
         const target = f && f.querySelector(".column-drop-zone > div");
         drag = null;
         if (!cancel && target && !target.contains(card)) {
