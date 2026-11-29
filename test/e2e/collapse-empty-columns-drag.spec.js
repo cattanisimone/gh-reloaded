@@ -15,7 +15,16 @@ async function open(context, page, query = "") {
   await page.goto(BOARD_URL + query);
   await expect(page.locator(".ghce-strip")).toHaveCount(5);
   // Count the resize events a drag must not cause (dnd-kit cancels a drag on one).
-  await page.evaluate(() => { window.__resizes = 0; window.addEventListener("resize", () => { window.__resizes += 1; }); });
+  // The load itself sends synthetic resizes (Full-width board, the collapse
+  // notify) a few hundred ms after the strips appear: wait for a quiet window
+  // before resetting the counter, so only drag-time resizes are counted.
+  await page.evaluate(() => {
+    window.__resizes = 0;
+    window.__lastResize = Date.now();
+    window.addEventListener("resize", () => { window.__resizes += 1; window.__lastResize = Date.now(); });
+  });
+  await page.waitForFunction(() => Date.now() - window.__lastResize > 700, null, { polling: 100, timeout: 10000 });
+  await page.evaluate(() => { window.__resizes = 0; });
 }
 
 const frame = (page, name) => page.locator(`[data-board-column="${name}"]`).first();
