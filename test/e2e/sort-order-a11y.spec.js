@@ -161,3 +161,29 @@ for (const dark of [false, true]) {
     for (const [k, v] of Object.entries(ratios)) expect(v, k).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+test("Enter on the order already showing stores nothing: no repository entry shadows the global order", async ({ context, page }) => {
+  await open(context, page, PULLS, { stored: { pulls: { global: "updated-desc", repos: {} } } });
+  await expect(strip(page)).toBeVisible();
+  await expect(strip(page).locator(".ghso-text")).toContainText("pull requests in all repositories");
+  await changeBtn(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(menu(page)).toBeVisible();
+  await page.keyboard.press("Enter"); // the focused item is the checked Last updated
+  await expect(menu(page)).toHaveCount(0);
+  await expect(changeBtn(page)).toBeFocused();
+  expect((await read(context)).pulls.repos).toEqual({});
+});
+
+test("unchecking Use for all repositories can change the strip: the menu closes and focus lands on a strip button, not on the page", async ({ context, page }) => {
+  await open(context, page, PULLS, { stored: { pulls: { global: "updated-desc", repos: {} } } });
+  await expect(strip(page)).toBeVisible();
+  await changeBtn(page).focus();
+  await page.keyboard.press("Enter");
+  const box = menu(page).getByRole("menuitemcheckbox", { name: "Use for all repositories" });
+  await box.focus();
+  await page.keyboard.press("Enter");
+  await expect(strip(page).locator(".ghso-text")).toHaveText("Sorted by Last updated, newest first for this visit.");
+  await expect(menu(page)).toHaveCount(0);
+  expect(await page.evaluate(() => !!document.activeElement.closest("#ghso-strip"))).toBe(true);
+});

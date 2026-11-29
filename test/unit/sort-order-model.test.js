@@ -270,3 +270,14 @@ test("storage reducers: remember, global, reset (criteria 5, 7, 17)", () => {
   const bad = plain(M.normalizeStore({ pulls: { global: "newest", repos: { A: "nope", "Acme/Web": "created-asc", b: 5 } }, issues: "x" }));
   assert.deepEqual(bad, { pulls: { global: null, repos: { "acme/web": "created-asc" } }, issues: { global: null, repos: {} } });
 });
+
+test("buildUrl: replacing or removing a sort: keeps every other byte of q (raw :, %20, quotes, a stray %)", () => {
+  assert.equal(build("/a/b/pulls?q=is:pr+author:lee+sort:created-asc", "updated-desc"), "/a/b/pulls?q=is:pr+author:lee+sort%3Aupdated-desc");
+  assert.equal(build("/a/b/pulls?q=is:pr%20sort:created-asc%20author:lee", "newest"), "/a/b/pulls?q=is:pr%20author:lee");
+  assert.equal(build("/a/b/pulls?q=sort:created-asc+is:pr", "newest"), "/a/b/pulls?q=is:pr");
+  assert.equal(build("/a/b/pulls?q=is:pr+sort:created-asc", "newest"), "/a/b/pulls?q=is:pr");
+  assert.equal(build("/a/b/pulls?q=50%+off+sort:created-asc", "comments-asc"), "/a/b/pulls?q=50%+off+sort%3Acomments-asc");
+  assert.equal(build("/a/b/pulls?q=label:%22help+wanted%22+sort:created-asc&page=2", "updated-asc", { dropPage: true }), "/a/b/pulls?q=label:%22help+wanted%22+sort%3Aupdated-asc");
+  // A quoted phrase with spaces does not line up with the raw pieces one to one: q is rebuilt, not mangled.
+  assert.equal(qOf(build('/a/b/pulls?q=%22a+b%22+sort%3Acreated-asc', "newest")), '"a b"');
+});

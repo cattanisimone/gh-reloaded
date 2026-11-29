@@ -161,6 +161,41 @@
 
   // --- URLs -------------------------------------------------------------------
 
+
+  // The raw q with the sort: token replaced by `token` (or dropped with one neighbouring separator when it is
+  // null), every other byte untouched; null when the raw pieces do not match the decoded tokens one to one.
+  function replaceRawToken(rawQ, decoded, found, token) {
+    const parts = rawQ.split(/((?:\+|%20)+)/i); // even: pieces, odd: separators
+    // Group the raw pieces into tokens the way tokenize() does: a double quote (raw or %22) opens a phrase that keeps
+    // its separators.
+    const groups = [];
+    let open = null;
+    let quoted = false;
+    parts.forEach((p, i) => {
+      if (i % 2 === 1) {
+        if (quoted && open) open.to = i;
+        return;
+      }
+      if (p === "" && !quoted) return;
+      if (!open) { open = { from: i, to: i }; groups.push(open); } else open.to = i;
+      if ((p.match(/"|%22/gi) || []).length % 2 === 1) quoted = !quoted;
+      if (!quoted) open = null;
+    });
+    const tokens = tokenize(decoded);
+    if (groups.length !== tokens.length) return null;
+    const k = tokens.findIndex((x) => x.start === found.start);
+    if (k < 0 || tokens.some((x, n) => decodeQ(parts.slice(groups[n].from, groups[n].to + 1).join("")) !== x.text)) return null;
+    if (groups[k].from !== groups[k].to) return null;
+    const i = groups[k].from;
+    if (token) parts[i] = encodeQ(token);
+    else {
+      parts[i] = "";
+      if (parts[i + 1]) parts[i + 1] = "";
+      else if (parts[i - 1]) parts[i - 1] = "";
+    }
+    return parts.join("");
+  }
+
   // The URL for `order` ("newest" removes the sort), keeping the fragment, every other parameter and the rest
   // of q as they are. An alias route ends on the list with GitHub's own expansion as q.
   function buildUrl(loc, route, order, opts = {}) {
@@ -180,13 +215,19 @@
     } else {
       const existing = sortTokens(decoded);
       if (existing.length === 1) {
-        const t = existing[0];
-        let start = t.start;
-        let end = t.end;
-        while (end < decoded.length && /\s/.test(decoded[end])) end++;
-        if (end === t.end) while (start > 0 && /\s/.test(decoded[start - 1])) start--;
-        const rest = decoded.slice(0, start) + decoded.slice(end);
-        newPair = `q=${encodeQ(token ? `${rest.replace(/\s+$/, "")} ${token}`.trim() : rest.trim())}`;
+        // Replace or remove only the bytes of the sort: token; the rest of q stays as it was served. If the raw
+        // text and the decoded tokens do not line up (a quoted phrase with spaces, a stray %), q is rebuilt instead.
+        const rawResult = replaceRawToken(rawQ, decoded, existing[0], token);
+        if (rawResult !== null) newPair = `q=${rawResult}`;
+        else {
+          const t = existing[0];
+          let start = t.start;
+          let end = t.end;
+          while (end < decoded.length && /\s/.test(decoded[end])) end++;
+          if (end === t.end) while (start > 0 && /\s/.test(decoded[start - 1])) start--;
+          const rest = decoded.slice(0, start) + decoded.slice(end);
+          newPair = `q=${encodeQ(token ? `${rest.replace(/\s+$/, "")} ${token}`.trim() : rest.trim())}`;
+        }
       } else if (token) {
         newPair = `q=${rawQ}${/(\+|%20)$/i.test(rawQ) ? "" : "+"}${encodeQ(token)}`;
       }

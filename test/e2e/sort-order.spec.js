@@ -153,7 +153,7 @@ test("16: with no element of role search, nothing is added and nothing navigates
 });
 
 test("16: with no list labelled by its heading, nothing is added and nothing navigates", async ({ context, page }) => {
-  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak: (h) => h.replace(/aria-labelledby="[^"]*"/, "") } });
+  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak: (h) => h.replace(/aria-labelledby="[^"]*"/, "").replace(/<h2 id="_R_pl5m5_-list-view-container-title"[^>]*>[^<]*<\/h2>/, "") } });
   await page.waitForTimeout(600);
   expect(page.url()).toBe(PULLS);
   expect(requests.length).toBe(1);
@@ -237,4 +237,11 @@ test("13: the extension navigates at most once, also when GitHub normalises the 
   await page.waitForTimeout(1200);
   expect(requests.length).toBe(2);
   await expect(strip(page).locator(".ghso-text")).toContainText("is applied");
+});
+
+test("an empty Issues result (the list loses its label, the heading stays) is still the list: the order applies and the strip shows", async ({ context, page }) => {
+  const tweak = (h) => h.replace(/aria-labelledby="[^"]*"/, "");
+  await open(context, page, `${ISSUES}?q=is%3Aissue+label%3Afoo`, { stored: UPDATED, variant: { tweak } });
+  await expect(strip(page)).toBeVisible();
+  expect(qOf(page)).toBe("is:issue label:foo sort:updated-desc");
 });

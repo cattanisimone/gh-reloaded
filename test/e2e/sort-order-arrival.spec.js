@@ -105,3 +105,16 @@ test("the strip changes with the list: Pull requests to Issues removes the old s
   await expect(strip(page)).toHaveCount(0);
   expect(await read(context)).toBeTruthy();
 });
+
+test("a change of q while the arrival still waits for its anchors ends the arrival: no navigation after the user's search", async ({ context, page }) => {
+  const tweak = (h) =>
+    h.replace('role="search" aria-label="Pull requests"', 'data-late aria-label="Pull requests"')
+      .replace("<script>", '<script>setTimeout(() => document.querySelector("[data-late]").setAttribute("role", "search"), 1500);');
+  const { requests } = await open(context, page, PULLS, { stored: UPDATED, variant: { tweak } });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => history.pushState(null, "", "/acme/web/pulls?q=is%3Apr+label%3Abar"));
+  await expect(strip(page)).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(800);
+  expect(page.url()).toBe(`${PULLS}?q=is%3Apr+label%3Abar`);
+  expect(requests.length).toBe(1);
+});

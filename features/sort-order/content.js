@@ -52,8 +52,11 @@
     const label = LABEL[list].toLowerCase();
     const search = [...document.querySelectorAll('[role="search"]')].find((el) => (el.getAttribute("aria-label") || "").trim().toLowerCase() === label);
     if (!search) return null;
-    const listEl = [...document.querySelectorAll('[role="list"]')].find((el) =>
-      (el.getAttribute("aria-labelledby") || "").split(/\s+/).some((id) => id && (document.getElementById(id)?.textContent || "").trim().toLowerCase() === label));
+    // The list is labelled by its heading; on an empty Issues result GitHub drops the label from the list but keeps
+    // the heading, so the heading itself is the second anchor.
+    const heading = (id) => id && (document.getElementById(id)?.textContent || "").trim().toLowerCase() === label;
+    const listEl = [...document.querySelectorAll('[role="list"]')].find((el) => (el.getAttribute("aria-labelledby") || "").split(/\s+/).some(heading))
+      || [...document.querySelectorAll('[id$="list-view-container-title"]')].find((h) => heading(h.id));
     return listEl ? { search, list: listEl } : null;
   }
 
@@ -125,6 +128,7 @@
     } else if (location.search !== lastSearch) {
       // A change of q on the same list (search box, native Sort, filters): never an arrival.
       lastSearch = location.search;
+      arrival.done = true; // an arrival still waiting for its anchors ends here: this change is the user's
       arrival.applied = false;
       arrival.cleared = false;
     }
@@ -239,7 +243,11 @@
     else text.removeAttribute("role");
     const actions = strip.querySelector(".ghso-actions");
     actions.replaceChildren(...state.actions.map((a) => buildButton(a, route)));
-    if (menuAnchor && !actions.querySelector(`[data-action="${menuAnchor}"]`)) closeMenu(false);
+    if (menuAnchor && !actions.querySelector(`[data-action="${menuAnchor}"]`)) {
+      const inMenu = strip.querySelector(".ghso-menu")?.contains(document.activeElement);
+      closeMenu(false);
+      if (inMenu) actions.querySelector("button")?.focus();
+    }
     if (hadFocus) (actions.querySelector(`[data-action="${focused}"]`) || actions.querySelector("button"))?.focus();
   }
 
@@ -360,6 +368,8 @@
     const next = M.menuOrder(item.dataset.by || m.by, item.dataset.dir || m.dir);
     const anchor = strip.querySelector(`[data-action="${menuAnchor}"]`);
     closeMenu(false);
+    // The order already showing: nothing to store, so no repository entry shadows a global order.
+    if (next === cur) return void anchor?.focus();
     // Nothing is stored and Newest is showing: there is nothing to pick or to clear.
     if (next === "newest" && cur === "newest" && !M.effectiveOrder(store, route.list, route.key)) return void anchor?.focus();
     pick(route, next);
