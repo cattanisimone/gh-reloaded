@@ -195,6 +195,16 @@
   <li><b>Strip rendering:</b> the frame gets <code>.ghce-strip</code> and one <code>button.ghce-button</code> is appended to it (<code>position:absolute; inset:0</code>). The dot is a clone of GitHub's own dot, so its colours come from GitHub's inline style. GitHub's children get <code>visibility:hidden</code> and the frame <code>overflow:hidden</code>, so nothing is removed and React's tree stays intact. During a drag the button has <code>pointer-events:none</code>, so GitHub's hit testing sees its own drop zone.</li>
   <li><b>Width override:</b> <code>body.ghce-active [data-board-column].ghce-strip { flex:0 0 40px; width/min-width/max-width:40px !important }</code>. Its specificity beats Full-width board's and Standup's <code>[class*="ColumnFrame__"]</code> rules. Animation: the column's natural width is measured into <code>--ghce-w</code> and <code>max-width</code> moves between 40px and that value in 150ms, then the override is released. <code>prefers-reduced-motion: reduce</code> means no transition.</li>
   <li><b>Drags:</b> a pointer drag starts on <code>pointerdown</code> on a card plus movement, confirmed by DnD live-region text. A keyboard move starts on Enter or Space on a focused <code>[aria-roledescription="draggable"]</code> card. A drag ends on <code>pointerup</code>, <code>pointercancel</code>, Esc, Enter, Space or Tab, or on the live region's drop or cancel text. During a keyboard move, the strip under the moved card's centre opens. At the end, a drag-opened column that is not the drop target closes at once. The drop target waits up to 300ms for its count to change, so it does not flicker.</li>
+  <li><b>Drag mode per path (from gate G2):</b> one constant per path, <code>DRAG_MODE = { pointer, keyboard }</code>, each <code>"hover"</code> (G2a, the mechanics above) or <code>"openAll"</code> (G2b). G2 is judged per path, so the pointer and the keyboard can ship different modes. Only the shipped mode's code and tests are added; there is no runtime switch and no test hook.</li>
+  <li><b>G2b, how it differs from G2a:</b>
+    <table>
+    <tr><th></th><th>G2a <code>hover</code></th><th>G2b <code>openAll</code></th></tr>
+    <tr><td>Trigger</td><td>pointer held 150ms over one strip; keyboard move enters one strip column</td><td>drag start itself (same start signals as above): every strip opens in one batch, then one <code>resize</code> so dnd-kit re-measures</td></tr>
+    <tr><td>During the drag</td><td>the strip under the pointer or card opens; the rest stay strips</td><td>frozen: no column opens or closes, count changes are queued, no hover timer, no 600ms timer</td></tr>
+    <tr><td>Close rule</td><td>a drag-opened column that is not the drop target closes at once</td><td>at drag end or cancel (Esc, <code>pointercancel</code>, live-region cancel), one batch: every column that is empty after the 300ms count settle becomes a strip again, the emptied source column included. Columns the user opened by click before the drag stay open</td></tr>
+    <tr><td>AC8 (column emptied)</td><td>strip at drag end, or after 600ms outside it</td><td>strip at drag end only (the 600ms branch never fires, since nothing changes width during a drag)</td></tr>
+    </table>
+  </li>
 </ul>
 
 <h2>Changes by file</h2>
@@ -217,7 +227,7 @@
 <h2>Test plan</h2>
 <table>
 <tr><th>AC</th><th>Test</th><th>Name</th></tr>
-<tr><td>Gates G1–G3 (issue)</td><td class="gate">manual, live, first implementation task</td><td>G1: selectors stable across 2 reloads. G2a: hover-open drop, pointer and keyboard, 5/5 each, persists after reload. G2b fallback only if G2a fails. If G2b fails too, <b>stop and report on #148</b>. G3: no native collapse. Results go in the PR body.</td></tr>
+<tr><td>Gates G1–G3 (issue)</td><td class="gate">manual, live, first implementation task</td><td>G1: selectors stable across 2 reloads. G2a: hover-open drop, pointer and keyboard, 5/5 each, persists after reload. G2b fallback only for the path where G2a fails (see Drag mode). If G2b fails too, <b>stop and report on #148</b>. G3: no native collapse. Results go in the PR body.</td></tr>
 <tr><td>1</td><td>e2e options</td><td><code>row sits after Full-width board, off on a fresh profile, toggles ghceEnabled</code></td></tr>
 <tr><td>2</td><td>e2e</td><td><code>setting off: frames' rects and outerHTML identical to a run without the feature</code></td></tr>
 <tr><td>3</td><td>e2e</td><td><code>5 empty + 5 non-empty → 5 strips, 5 unchanged widths</code></td></tr>
@@ -225,6 +235,7 @@
 <tr><td>5</td><td>e2e</td><td><code>strip button name and aria-expanded; click, Enter and Space open it; stays open on rescans; resets after view change</code></td></tr>
 <tr><td>6</td><td>e2e (DnD stub) + live G2</td><td><code>hover 150ms opens; drop lands; Esc / drop elsewhere re-collapses at once; under 150ms does not open</code></td></tr>
 <tr><td>7</td><td>e2e (keyboard stub) + live G2</td><td><code>keyboard move opens the target strip, Esc closes it, Enter keeps the card</code></td></tr>
+<tr><td>6, 7, 8 (only if G2b ships for a path)</td><td>e2e (DnD + keyboard stub), conditional</td><td><code>openAll: a pointer drag start and a keyboard move start each open every strip in one batch; no frame's width changes while the pointer moves across strips or the arrows move the card; drop on a formerly empty column lands via the stub (GitHub's move, no api.github.com request, no extension write); on drop and on Esc cancel every empty column, the emptied source included, is a strip again; a click-opened column stays open</code>. Written for the path(s) G2 sends to G2b, replacing the hover rows 6 / 7 for that path</td></tr>
 <tr><td>8</td><td>e2e</td><td><code>emptied column stays open during the drag and under the pointer; becomes a strip at drag end or after 600ms outside</code></td></tr>
 <tr><td>9</td><td>e2e</td><td><code>count set to 1 by a DOM update (no drag) opens the strip at once</code></td></tr>
 <tr><td>10</td><td>e2e</td><td><code>transition 150ms; reducedMotion: reduce → transition none</code></td></tr>
@@ -244,6 +255,7 @@
 
 <h2>Revision</h2>
 <p><b>2026-11-29</b>, after the plan review: the test plan gains three e2e rows: strip geometry at 1500, 1100 and 800px with Full-width board off and on; the dark fixture (Primer token colours, focus ring); Standup mode plus Full-width board (strip width wins, exit keeps the strip, a <code>resize</code> fires after open and close). Nothing else changes.</p>
+<p><b>2026-11-29</b>, second plan review: "Key mechanics" now says how G2b differs from G2a (trigger, frozen widths during the drag, close rule) and that the mode is chosen per path by G2; the test plan gains a conditional e2e row for the G2b path (all strips open at drag start, no width change while moving, re-collapse on drop and Esc, GitHub's own move). New assumption A7.</p>
 
 <h2>Risks and open questions</h2>
 <ol class="tight">
@@ -262,6 +274,7 @@
   <li><b>A4</b> Strips stay while Standup mode presents, because they help fit the board, which is Standup's own goal.</li>
   <li><b>A5</b> On a grouped board there is one button per column, in the header row. The lane frames become plain 40px bands.</li>
   <li><b>A6</b> A strip is not a column drag handle. To reorder a column, open it first.</li>
+  <li><b>A7</b> If G2b ships, a column emptied by the drag becomes a strip only at drag end, never after 600ms outside it, because G2b allows no width change during a drag.</li>
 </ul>
 
 <h2>Out of scope</h2>
