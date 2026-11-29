@@ -224,7 +224,7 @@ test("Collapse empty board columns row sits right after Full-width board, is off
   expect(titles[at + 1].trim()).toBe("Collapse empty board columns");
   const sw = page.locator("#feature-ghce");
   const row = page.locator(".row", { has: sw });
-  await expect(row.locator(".row-desc")).toHaveText("On Projects Board views, columns with no items shrink to a narrow strip. Drop a card on one to expand it. Off by default.");
+  await expect(row.locator(".row-desc")).toHaveText("On Projects Board views, columns with no items shrink to a narrow strip. Click a strip to expand it. Off by default.");
   await expect(sw).toHaveAttribute("aria-label", "Collapse empty board columns");
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({});

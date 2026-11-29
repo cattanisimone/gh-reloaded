@@ -43,26 +43,43 @@
 </style></head><body><main>
 
 <h1>#148 · Collapse empty board columns</h1>
-<p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/148">cattanisimone/gh-reloaded#148</a> · Size: <b>normal</b> (new UI surface, new setting, drag interplay) · Goal: on a Projects v2 Board view, an opt-in setting shrinks every empty column to a 40px strip that reopens on click, keyboard or a card dragged over it.</p>
+<p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/148">cattanisimone/gh-reloaded#148</a> · Size: <b>normal</b> (new UI surface, new setting, drag interplay) · Goal: on a Projects v2 Board view, an opt-in setting shrinks every empty column to a 40px strip that reopens on click, Enter or Space, or when it gets an item. <b>Revised contract</b> after gate G2 (below): no strip opens or changes width during a drag.</p>
 
-<h2>Gate G2 result (2026-11-29): a decision is needed</h2>
-<p>The first implementation task ran gates G1–G3 on the playground project's Board with the extension loaded (signed in, 1500px, a pointer driven by Playwright). <b>G1 and G3 hold. G2 does not hold on either path</b>, so by the issue's own rule the drag behaviour (AC6, AC7 and the "opens" half of AC8) cannot ship as written. Everything that does not depend on a drag is built and tested on the branch.</p>
+<h2>Gates and the revised contract (2026-11-29)</h2>
+<p>The first implementation task ran gates G1–G3 on the playground project's Board with the extension loaded (signed in, 1500px, a pointer driven by Playwright). <b>G1 and G3 hold. G2 does not hold on either drag path</b>, so, by the issue's rule, no drag opening ships. The replacement path (G2c) was then measured on the same board with the same sample size, and it holds.</p>
 <table>
   <tr><th>Gate</th><th>What was measured</th><th>Result</th></tr>
   <tr><td>G1</td><td>Frames, header, count pill, empty-column markup (count <code>0</code>, drop zone with an empty <code>div</code> and "Add item"), stable across reloads. Cards are rendered for every column.</td><td>holds</td></tr>
-  <tr><td>G2a, pointer</td><td>A card held 150ms over a strip: the strip opens, and a drop that lands persists after a reload (9 drops landed, 3 did not). But GitHub saw the opened column as the target in only <b>4 of 10</b> fresh-load tries (6 of 8 with pointer jiggle, 5 of 8 after a slow hover); when it did not, the card was "dropped over" itself and nothing moved.</td><td><b>fails</b> (needs 5 of 5)</td></tr>
-  <tr><td>G2b, pointer</td><td>Every strip opens at once when the drag starts, or when the pointer has moved 3px with a card held (before GitHub activates the drag): GitHub saw the opened column as the target in <b>1 of 10</b> and <b>0 of 10</b> tries. A drop straight onto the 40px strip, made droppable over its whole height: 0 of 8.</td><td><b>fails</b></td></tr>
-  <tr><td>G2, keyboard</td><td>On this board Enter or Space on a focused card opens the item side panel; no drag started, no live-region announcement, no <code>aria-pressed</code>. A native keyboard move could not be exercised, so neither mode can be judged.</td><td>not verifiable</td></tr>
+  <tr><td>G2a, pointer</td><td>A card held 150ms over a strip: the strip opens, but GitHub saw the opened column as the drop target in only <b>4 of 10</b> fresh-load tries (6 of 8 with pointer jiggle, 5 of 8 after a slow hover); when it did not, the card was "dropped over" itself and nothing moved.</td><td><b>fails</b> (needs 5 of 5)</td></tr>
+  <tr><td>G2b, pointer</td><td>Every strip opens at once when the drag starts, or when the pointer has moved 3px with a card held: <b>1 of 10</b> and <b>0 of 10</b>. A drop straight onto the 40px strip: 0 of 8.</td><td><b>fails</b></td></tr>
+  <tr><td>G2, keyboard</td><td>On this board Enter or Space on a focused card opens the item side panel; no drag, no announcement, no <code>aria-pressed</code>. A native keyboard move could not be started.</td><td>not verifiable</td></tr>
+  <tr><td><b>G2c</b>, replacement path, pointer</td><td>Fresh load, click the empty column's strip (40px → full width), then drag a card from a full column into it and drop; reload. Then drag the card back, so the column empties again. Same board and sample as G2: <b>10 of 10</b> drops landed and persisted after reload; in 10 of 10 no column changed width while the card was held (sampled at drag start, halfway and over the target); in 10 of 10 the emptied column became a strip again after the drop back.</td><td><b>holds</b></td></tr>
+  <tr><td>G2c, Esc</td><td>A card held over a strip, then Esc: in 5 of 5 nothing moved and the strip stayed 40px while the card was held. <b>Defect found:</b> after the Esc cancel, GitHub's page removes the extension's <code>ghce-active</code> class from <code>&lt;body&gt;</code>, so the strip widens to 350px (its button stays). Full-width board on <code>main</code> loses <code>ghfw-active</code> in the same way, with this feature off. Fixed in implementation (Key mechanics, "Body class"), with a test.</td><td>defect, to fix</td></tr>
   <tr><td>G3</td><td>The column menu has no collapse; GitHub still has no native collapse of empty columns.</td><td>holds</td></tr>
 </table>
-<p>Also learned: a <code>resize</code> event sent to the window <b>cancels a GitHub drag</b>. The plan's "dispatch <code>resize</code> after a strip opens or closes" is therefore never done while a card is held; it is sent once the drag ends. GitHub marks the card being moved with <code>aria-pressed="true"</code> for the whole drag, so that is how a drag is detected (it announces "Picked up" only in some cases).</p>
-<p><b>Proposed contract change (needs a fresh approval):</b> a strip opens only on click, Enter or Space, or when its count becomes 1 or more by another path; a strip <b>never changes width while a card is dragged</b>, and to drop a card into an empty column the user opens its strip first. AC6 and AC7 (hover and keyboard opening) are dropped; AC8 stays (an emptied column becomes a strip after the drag, never under the pointer); everything else is unchanged. The branch already implements this and its tests pass. Rejected: shipping the hover-open that fails 6 of 10 times (a drop that silently does nothing), and any further drag trick, because none was found that changes a column's width during or at the start of a GitHub drag without breaking its drop target.</p>
+<p>Also learned: a <code>resize</code> event sent to the window <b>cancels a GitHub drag</b>, so the synthetic <code>resize</code> is never sent while a card is held; it waits for the drag to end. GitHub marks the card being moved with <code>aria-pressed="true"</code> for the whole drag, which is how a drag is detected.</p>
+<p><b>Revised contract</b> (assumption A8, posted on the issue): a strip opens only on click, Enter or Space, or when its count becomes 1 or more by another path. A strip <b>never changes width while a card is dragged</b>. To drop a card into an empty column, the user opens its strip first. Rejected: shipping the hover opening that fails 6 times in 10 (a drop that silently does nothing), and dropping the feature, because the rest of the issue's value (a compact board) does not depend on a drag and G2c shows the click-first path works.</p>
+
+<h3>Acceptance criteria that change</h3>
+<table>
+<tr><th>AC</th><th>Issue text</th><th>Revised text</th></tr>
+<tr><td>1</td><td>Row with the issue's description ("… Drop a card on one to expand it. …")</td><td>Same row, place and default (off). Description: "On Projects Board views, columns with no items shrink to a narrow strip. Click a strip to expand it. Off by default."</td></tr>
+<tr><td>6</td><td>A card held over a strip for about 150ms opens it, and the drop lands</td><td><b>Removed</b> (G2a and G2b fail). Replaced by R1–R4</td></tr>
+<tr><td>7</td><td>A keyboard move into a strip column opens it</td><td><b>Removed</b> (G2 keyboard not verifiable, and no width may change during a move). Covered by R1 and R2 for a keyboard move</td></tr>
+<tr><td>8</td><td>The emptied column becomes a strip at the end of the drag, or after 600ms outside it; never during a drag or under the pointer</td><td>A column emptied <b>by a drag</b> becomes a strip at the end of that drag (after the 300ms count settle, and not while the pointer is in it). The 600ms-outside branch applies only to a column emptied <b>outside a drag</b> (another user, the side panel). Never during a drag, never under the pointer</td></tr>
+<tr><td>R1 (new)</td><td>–</td><td>No strip, and no other column, changes width while a card is held, by pointer or keyboard</td></tr>
+<tr><td>R2 (new)</td><td>–</td><td>A drag cancelled with Esc, or dropped in another column, leaves every strip as it was: still 40px after the drag, the feature's body class still in place</td></tr>
+<tr><td>R3 (new)</td><td>–</td><td>No <code>resize</code> event is sent while a card is held; the one owed by a width change is sent after the drag ends</td></tr>
+<tr><td>R4 (new)</td><td>–</td><td>After a strip is opened by click, a pointer drop of a card into it moves the card (GitHub's own move, the item's column field changes) and the move persists after a reload</td></tr>
+</table>
+<p class="cap">Every other criterion (2–5, 9–17) is unchanged.</p>
 
 <h2>What changes for users</h2>
 <ul class="tight">
   <li>Settings → Features gets <b>Collapse empty board columns</b>, right after Full-width board, <b>off by default</b>.</li>
   <li>When it is on, every column with count <code>0</code> on a Board view becomes a strip: status dot, <code>0</code>, the vertical title and a chevron. Columns with items are not changed.</li>
-  <li>A strip is one button. Click, Enter or Space opens it until the next board load. A card held over it for about 150ms opens it, and GitHub's own drop and keyboard move do the actual move.</li>
+  <li>A strip is one button. Click, Enter or Space opens it until the next board load, and a strip whose column gets an item opens at once. To drop a card into an empty column, open its strip first: GitHub's own drag and drop then does the move.</li>
+  <li>While a card is dragged, nothing changes width: a strip stays a strip, and the board does not shift under the card.</li>
   <li>The extension writes nothing and sends no request. Columns GitHub hides stay hidden. If every column is empty, nothing collapses.</li>
 </ul>
 
@@ -89,11 +106,11 @@
 </div></div>
 <p class="cap">On: the three empty columns are strips and the others are unchanged. A strip is a <code>&lt;button aria-expanded="false" aria-label="QA, 0 items. Expand column"&gt;</code> drawn over GitHub's own column frame. The frame keeps its border, fill, radius and the gap to its neighbours.</p>
 
-<h3>2 · Dragging a card over a strip, and after the drop</h3>
+<h3>2 · Moving a card into an empty column: open the strip, then drag</h3>
 <div class="grid2">
 <div class="scroll"><div class="bd">
   <div class="col"><div class="hd"><span class="dot" style="--c:#9a6700"></span>Ready <span class="cnt">1</span></div><div class="card" style="opacity:.35"><i>acme/web #103</i><b>Totals ignore the discount</b></div></div>
-  <div class="col hl new"><div class="hd"><span class="dot" style="--c:#0969da"></span>QA <span class="cnt">0</span><span class="menu">···</span></div><div class="drop">GitHub's drop placeholder</div><div class="card ghost"><i>acme/web #103</i><b>Totals ignore the discount</b></div></div>
+  <div class="col hl"><div class="hd"><span class="dot" style="--c:#0969da"></span>QA <span class="cnt">0</span><span class="menu">···</span></div><div class="drop">GitHub's drop placeholder</div><div class="card ghost"><i>acme/web #103</i><b>Totals ignore the discount</b></div></div>
   <div class="col strip"><span class="dot" style="--c:#8250df"></span><span class="cnt">0</span><span class="vt">Staging</span><span class="chev">›</span></div>
 </div></div>
 <div class="scroll"><div class="bd">
@@ -102,7 +119,7 @@
   <div class="col strip"><span class="dot" style="--c:#8250df"></span><span class="cnt">0</span><span class="vt">Staging</span><span class="chev">›</span></div>
 </div></div>
 </div>
-<p class="cap">Left: the pointer has been over the QA strip for 150ms, so QA opens to its normal width and GitHub draws its own placeholder. Right, after the drop: QA now holds the card and is a normal column. Ready lost its last card, so it becomes a strip once the drag ends and the pointer is outside it. A drag cancelled with Esc closes QA again at once.</p>
+<p class="cap">Left: the user clicked the QA strip, so QA is a normal column again, then dragged the card into it; GitHub draws its own placeholder. Staging is still a strip and does not change while the card is held: a card held over a strip does nothing. Right, after the drop: QA holds the card. Ready lost its last card, so it becomes a strip once the drag has ended and the pointer is outside it. A drag cancelled with Esc changes nothing.</p>
 
 <h3>3 · Grouped board, 390px, Settings</h3>
 <div class="grid2">
@@ -138,7 +155,7 @@
 <p class="cap">At 390px the strip is unchanged and the board still scrolls sideways, as GitHub's does.</p>
 <div class="set">
   <div class="row"><div><span class="rt">Full-width board</span><span class="rd">Stretches Board views to the full window.</span></div><span class="sw on"></span></div>
-  <div class="row new"><div><span class="rt">Collapse empty board columns</span><span class="rd">On Projects Board views, columns with no items shrink to a narrow strip. Drop a card on one to expand it. Off by default.</span></div><span class="sw"></span></div>
+  <div class="row new"><div><span class="rt">Collapse empty board columns</span><span class="rd">On Projects Board views, columns with no items shrink to a narrow strip. Click a strip to expand it. Off by default.</span></div><span class="sw"></span></div>
   <div class="row"><div><span class="rt">Standup mode</span><span class="rd">A compact board with attention signals.</span></div><span class="sw on"></span></div>
 </div>
 <p class="cap">Settings → Features, using the existing <code>.row</code> and <code>.switch</code> markup.</p>
@@ -172,7 +189,7 @@
   <g font-size="12" font-family="-apple-system,Segoe UI,sans-serif" fill="#1f2328">
     <rect x="10" y="10" width="190" height="44" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="30">chrome.storage.local</text><text x="22" y="46" fill="#59636e">ghceEnabled (default false)</text>
     <rect x="10" y="74" width="190" height="56" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="94">Page signals</text><text x="22" y="110" fill="#59636e" font-size="11">URL change, turbo, 800ms scan,</text><text x="22" y="124" fill="#59636e" font-size="11">MutationObserver on boardView</text>
-    <rect x="10" y="150" width="190" height="52" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="170">Drag tracker</text><text x="22" y="186" fill="#59636e" font-size="11">pointer + keyboard on cards,</text><text x="22" y="198" fill="#59636e" font-size="11">DndLiveRegion-0 text</text>
+    <rect x="10" y="150" width="190" height="52" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="170">Drag tracker</text><text x="22" y="186" fill="#59636e" font-size="11">aria-pressed on the held card,</text><text x="22" y="198" fill="#59636e" font-size="11">Esc, pointercancel</text>
     <rect x="270" y="60" width="230" height="96" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="282" y="80" font-weight="600" font-size="11">features/collapse-empty-columns/</text><text x="282" y="98">content.js: scan → decide → apply</text><text x="282" y="116" fill="#59636e">model.js (pure, unit-tested):</text><text x="282" y="132" fill="#59636e">parseCount, columnsFromFrames,</text><text x="282" y="148" fill="#59636e">decide(columns, state)</text>
     <rect x="570" y="40" width="280" height="56" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="582" y="60">GitHub DOM (read)</text><text x="582" y="76" fill="#59636e" font-size="11">[data-board-column], h2, CounterLabel,</text><text x="582" y="90" fill="#59636e" font-size="11">.column-drop-zone, card elements</text>
     <rect x="570" y="120" width="280" height="56" rx="6" fill="#f6f8fa" stroke="#1a7f37"/><text x="582" y="140">GitHub DOM (mark, reversible)</text><text x="582" y="156" fill="#59636e" font-size="11">.ghce-strip on the frame, one appended</text><text x="582" y="170" fill="#59636e" font-size="11">button.ghce-button, body.ghce-active</text>
@@ -183,20 +200,18 @@
 <p class="cap">No background half, no API call and no write. GitHub's DnD (dnd-kit, confirmed live by <code>#DndLiveRegion-0</code> and the "press Enter to grab…" description) does every move.</p>
 
 <h3>Column state machine (one per column key = <code>data-board-column</code> value)</h3>
-<div class="scroll"><svg viewBox="0 0 860 250" width="100%" style="min-width:600px" role="img" aria-label="column states: normal, strip, open by user, open by drag">
+<div class="scroll"><svg viewBox="0 0 860 230" width="100%" style="min-width:600px" role="img" aria-label="column states: normal, strip, open by user; during a drag no transition fires">
   <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
   <g font-size="12" font-family="-apple-system,Segoe UI,sans-serif" fill="#1f2328">
     <rect x="20" y="95" width="130" height="44" rx="22" fill="#f6f8fa" stroke="#1f2328"/><text x="58" y="122" font-weight="600">Normal</text>
     <rect x="360" y="95" width="130" height="44" rx="22" fill="#ddf4ff" stroke="#0969da"/><text x="405" y="122" font-weight="600">Strip</text>
-    <rect x="690" y="20" width="150" height="44" rx="22" fill="#f6f8fa" stroke="#1a7f37"/><text x="710" y="47" font-weight="600">Open · by user</text>
-    <rect x="690" y="170" width="150" height="44" rx="22" fill="#f6f8fa" stroke="#9a6700"/><text x="708" y="197" font-weight="600">Open · by drag</text>
-    <path d="M150 108L360 108" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="160" y="74">count 0, not all empty, lanes readable;</text><text x="160" y="88" fill="#59636e">deferred: no drag, pointer outside ≥600ms</text>
-    <path d="M360 128L150 128" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="190" y="148">count ≥1 by any path: at once</text>
-    <path d="M490 104L690 46" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="525" y="62">click / Enter / Space</text>
-    <path d="M490 130L690 186" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="520" y="150">pointer drag held 150ms,</text><text x="520" y="164">or keyboard move into it</text>
-    <path d="M700 214C560 250 450 200 430 140" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="480" y="238">drag ends elsewhere / Esc: at once</text>
-    <path d="M690 200C400 240 120 220 85 140" stroke="#59636e" fill="none" marker-end="url(#b)" stroke-dasharray="4 3"/><text x="180" y="208">dropped here → count 1</text>
-    <text x="690" y="84" fill="#59636e" font-size="11">stays open until the</text><text x="690" y="98" fill="#59636e" font-size="11">next board load</text>
+    <rect x="690" y="95" width="150" height="44" rx="22" fill="#f6f8fa" stroke="#1a7f37"/><text x="710" y="122" font-weight="600">Open · by user</text>
+    <path d="M150 108L360 108" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="160" y="60">count 0, not all empty, lanes readable;</text><text x="160" y="74" fill="#59636e">emptied by a drag: at drag end (+300ms settle)</text><text x="160" y="88" fill="#59636e">emptied otherwise: pointer outside ≥600ms</text>
+    <path d="M360 128L150 128" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="160" y="150">count ≥1 by another path: at once</text>
+    <path d="M490 117L690 117" stroke="#59636e" fill="none" marker-end="url(#b)"/><text x="525" y="108">click / Enter / Space</text>
+    <path d="M760 139C700 190 180 200 85 140" stroke="#59636e" fill="none" marker-end="url(#b)" stroke-dasharray="4 3"/><text x="330" y="196">a card dropped in it → count 1 → Normal</text>
+    <text x="690" y="160" fill="#59636e" font-size="11">stays open until the next board load</text>
+    <rect x="20" y="10" width="820" height="26" rx="4" fill="#fff8c5" stroke="#9a6700"/><text x="32" y="28">While a card is held (<tspan font-family="monospace">aria-pressed="true"</tspan>): no transition fires, count changes are queued, no <tspan font-family="monospace">resize</tspan> is sent.</text>
   </g>
 </svg></div>
 
@@ -207,30 +222,23 @@
   <li><b>Empty</b> = header count 0 and no rendered <code>.board-view-column-card</code> in any frame of that key. Grouped board: if lane frames exist but no header frame has a readable count, nothing collapses on that board.</li>
   <li><b>Strip rendering:</b> the frame gets <code>.ghce-strip</code> and one <code>button.ghce-button</code> is appended to it (<code>position:absolute; inset:0</code>). The dot is a clone of GitHub's own dot, so its colours come from GitHub's inline style. GitHub's children get <code>visibility:hidden</code> and the frame <code>overflow:hidden</code>, so nothing is removed and React's tree stays intact. During a drag the button has <code>pointer-events:none</code>, so GitHub's hit testing sees its own drop zone.</li>
   <li><b>Width override:</b> <code>body.ghce-active [data-board-column].ghce-strip { flex:0 0 40px; width/min-width/max-width:40px !important }</code>. Its specificity beats Full-width board's and Standup's <code>[class*="ColumnFrame__"]</code> rules. Animation: the column's natural width is measured into <code>--ghce-w</code> and <code>max-width</code> moves between 40px and that value in 150ms, then the override is released. <code>prefers-reduced-motion: reduce</code> means no transition.</li>
-  <li><b>Drags:</b> a pointer drag starts on <code>pointerdown</code> on a card plus movement, confirmed by DnD live-region text. A keyboard move starts on Enter or Space on a focused <code>[aria-roledescription="draggable"]</code> card. A drag ends on <code>pointerup</code>, <code>pointercancel</code>, Esc, Enter, Space or Tab, or on the live region's drop or cancel text. During a keyboard move, the strip under the moved card's centre opens. At the end, a drag-opened column that is not the drop target closes at once. The drop target waits up to 300ms for its count to change, so it does not flicker.</li>
-  <li><b>Drag mode per path (from gate G2):</b> one constant per path, <code>DRAG_MODE = { pointer, keyboard }</code>, each <code>"hover"</code> (G2a, the mechanics above) or <code>"openAll"</code> (G2b). G2 is judged per path, so the pointer and the keyboard can ship different modes. Only the shipped mode's code and tests are added; there is no runtime switch and no test hook.</li>
-  <li><b>G2b, how it differs from G2a:</b>
-    <table>
-    <tr><th></th><th>G2a <code>hover</code></th><th>G2b <code>openAll</code></th></tr>
-    <tr><td>Trigger</td><td>pointer held 150ms over one strip; keyboard move enters one strip column</td><td>drag start itself (same start signals as above): every strip opens in one batch, then one <code>resize</code> so dnd-kit re-measures</td></tr>
-    <tr><td>During the drag</td><td>the strip under the pointer or card opens; the rest stay strips</td><td>frozen: no column opens or closes, count changes are queued, no hover timer, no 600ms timer</td></tr>
-    <tr><td>Close rule</td><td>a drag-opened column that is not the drop target closes at once</td><td>at drag end or cancel (Esc, <code>pointercancel</code>, live-region cancel), one batch: every column that is empty after the 300ms count settle becomes a strip again, the emptied source column included. Columns the user opened by click before the drag stay open</td></tr>
-    <tr><td>AC8 (column emptied)</td><td>strip at drag end, or after 600ms outside it</td><td>strip at drag end only (the 600ms branch never fires, since nothing changes width during a drag)</td></tr>
-    </table>
-  </li>
+  <li><b>Drags (tracked, never acted on):</b> a drag starts when a card gets <code>aria-pressed="true"</code> (GitHub sets it for a pointer drag and a keyboard move alike) and ends when no card has it, or on Esc, <code>pointercancel</code>, Enter, Space or Tab during the move. While a drag is active the decision is frozen: no strip opens or closes, a count change is queued, the 600ms timer does not run, and the strip button has <code>pointer-events:none</code> so GitHub's hit testing sees its own frame. A card held over a strip does nothing. At the end, a column emptied by the drag becomes a strip after the 300ms count settle (at once on a cancel), unless the pointer is in it; queued count changes apply.</li>
+  <li><b>No <code>resize</code> during a drag:</b> a synthetic <code>resize</code> cancels a GitHub drag (measured live). A width change made while no drag is active sends one <code>resize</code> on the next frame, as Full-width board does; one owed when a drag starts is sent after it ends.</li>
+  <li><b>Body class:</b> live, after an Esc cancel GitHub's page drops the extension's classes from <code>&lt;body&gt;</code> (it happens to Full-width board's <code>ghfw-active</code> on <code>main</code> too). The content script watches <code>&lt;body&gt;</code>'s <code>class</code> attribute while the feature applies and adds <code>ghce-active</code> back at once, and the drag-end scan checks it as well. The fixture's DnD stand-in reproduces the reset on Esc so a test covers it. The same small fix goes into Full-width board as its own commit (sweep rule).</li>
 </ul>
 
 <h2>Changes by file</h2>
 <table>
 <tr><th>File</th><th>Change</th><th>Why</th></tr>
 <tr><td><code>features/collapse-empty-columns/model.js</code> (new)</td><td>Pure logic: <code>parseCount</code>, <code>columnsFromFrames</code> (header and lane grouping), <code>decide</code> (all-empty rule, lane readability, user-opened, drag-opened, deferred re-collapse). Exposed as <code>globalThis.GHCE_MODEL</code></td><td>Unit-testable without a DOM, the same pattern as <code>board-dependencies/geometry.js</code></td></tr>
-<tr><td><code>features/collapse-empty-columns/content.js</code> (new)</td><td>Detection, scan, strip buttons, drag tracker, navigation, full restore when off</td><td>Content-script half; no background half is needed</td></tr>
+<tr><td><code>features/collapse-empty-columns/content.js</code> (new)</td><td>Detection, scan, strip buttons, drag tracker (freezes the decision, never opens a strip), body class watch, navigation, full restore when off</td><td>Content-script half; no background half is needed</td></tr>
 <tr><td><code>features/collapse-empty-columns/content.css</code> (new)</td><td>Strip layout, hover, focus ring (2px <code>#0969da</code>, -2px offset), Primer tokens for dark mode, reduced motion</td><td>Look native in light and dark</td></tr>
 <tr><td><code>features/collapse-empty-columns/README.md</code> (new)</td><td>What it does and its limits</td><td>Same as the other features</td></tr>
 <tr><td><b>shared</b> <code>manifest.json</code></td><td>Add <code>model.js</code>, <code>content.js</code> and <code>content.css</code> to the existing Projects entry, after <code>full-width-board</code> (no new <code>matches</code>, no permission). Version untouched</td><td>Same pages as Full-width board</td></tr>
-<tr><td><b>shared</b> <code>options/options.html</code>, <code>options/options.js</code></td><td>New row after Full-width board; <code>{ key: "ghceEnabled", id: "feature-ghce", defaultOn: false }</code></td><td>AC1</td></tr>
+<tr><td><b>shared</b> <code>options/options.html</code>, <code>options/options.js</code>, <code>test/e2e/options-advanced.spec.js</code></td><td>New row after Full-width board; <code>{ key: "ghceEnabled", id: "feature-ghce", defaultOn: false }</code>; description "… Click a strip to expand it. Off by default." in the page and its spec</td><td>AC1 (revised)</td></tr>
+<tr><td><code>features/full-width-board/content.js</code> + its spec</td><td>Own commit: while the feature applies, add <code>ghfw-active</code> back when GitHub’s page drops it from <code>&lt;body&gt;</code> (seen live after an Esc-cancelled drag)</td><td>Sweep for the same defect; AC15 is measured with Full-width board on</td></tr>
 <tr><td><code>README.md</code>, <code>PRIVACY.md</code>, <code>screenshots/collapse-empty-columns.svg</code> (new)</td><td>Features entry; add <code>ghceEnabled</code> to the stored preferences list (no request, nothing else stored); SVG mockup</td><td>Definition of done</td></tr>
-<tr><td><code>test/e2e/fixtures/board-collapse.html</code> (new) + fixtures README</td><td>Ten columns built from the live markup (<code>ColumnFrame__hash</code>, <code>CounterLabel</code>, <code>.column-drop-zone</code>, <code>DndLiveRegion-0</code>). Query switches: <code>?grouped</code>, <code>?allEmpty</code>, <code>?limit</code>, <code>?sumOnly</code>, <code>?legacy</code> (<code>Board-module__</code> naming), <code>?dark</code>. A small pointer and keyboard DnD stub moves a card between drop zones and updates the counts, as GitHub does</td><td>Deterministic e2e on real class names</td></tr>
+<tr><td><code>test/e2e/fixtures/board-collapse.html</code> (new) + fixtures README</td><td>Ten columns built from the live markup (<code>ColumnFrame__hash</code>, <code>CounterLabel</code>, <code>.column-drop-zone</code>, <code>DndLiveRegion-0</code>). Query switches: <code>?grouped</code>, <code>?allEmpty</code>, <code>?limit</code>, <code>?sumOnly</code>, <code>?legacy</code> (<code>Board-module__</code> naming), <code>?dark</code>. A small pointer and keyboard DnD stand-in marks the held card <code>aria-pressed</code>, moves it between drop zones, updates the counts, and on an Esc cancel drops the extension classes from <code>&lt;body&gt;</code>, as GitHub does live</td><td>Deterministic e2e on real class names</td></tr>
 <tr><td><code>test/unit/collapse-empty-columns-model.test.js</code>, <code>test/e2e/collapse-empty-columns*.spec.js</code>, <code>test/e2e/options-layout.spec.js</code></td><td>New tests; add <code>ghce</code> to the <code>SWITCHES</code> list</td><td>Test plan below</td></tr>
 </table>
 
@@ -240,16 +248,17 @@
 <h2>Test plan</h2>
 <table>
 <tr><th>AC</th><th>Test</th><th>Name</th></tr>
-<tr><td>Gates G1–G3 (issue)</td><td class="gate">manual, live, first implementation task</td><td>G1: selectors stable across 2 reloads. G2a: hover-open drop, pointer and keyboard, 5/5 each, persists after reload. G2b fallback only for the path where G2a fails (see Drag mode). If G2b fails too, <b>stop and report on #148</b>. G3: no native collapse. Results go in the PR body.</td></tr>
-<tr><td>1</td><td>e2e options</td><td><code>row sits after Full-width board, off on a fresh profile, toggles ghceEnabled</code></td></tr>
+<tr><td>Gates G1–G3, G2c</td><td class="gate">manual, live (done, see the first section)</td><td>G1, G3 hold; G2a, G2b fail; G2c (click open, then pointer drop) 10 of 10 landed and persisted. Re-run G2c and the Esc check on the live board after the fix, results in the PR body.</td></tr>
+<tr><td>1 (revised)</td><td>e2e options</td><td><code>row sits after Full-width board, off on a fresh profile, toggles ghceEnabled, description "… Click a strip to expand it. Off by default."</code></td></tr>
 <tr><td>2</td><td>e2e</td><td><code>setting off: frames' rects and outerHTML identical to a run without the feature</code></td></tr>
 <tr><td>3</td><td>e2e</td><td><code>5 empty + 5 non-empty → 5 strips, 5 unchanged widths</code></td></tr>
 <tr><td>4, 15</td><td>e2e</td><td><code>strip is 40±1px, full height, has dot/0/vertical title/chevron; also with ghfwEnabled on</code></td></tr>
 <tr><td>5</td><td>e2e</td><td><code>strip button name and aria-expanded; click, Enter and Space open it; stays open on rescans; resets after view change</code></td></tr>
-<tr><td>6</td><td>e2e (DnD stub) + live G2</td><td><code>hover 150ms opens; drop lands; Esc / drop elsewhere re-collapses at once; under 150ms does not open</code></td></tr>
-<tr><td>7</td><td>e2e (keyboard stub) + live G2</td><td><code>keyboard move opens the target strip, Esc closes it, Enter keeps the card</code></td></tr>
-<tr><td>6, 7, 8 (only if G2b ships for a path)</td><td>e2e (DnD + keyboard stub), conditional</td><td><code>openAll: a pointer drag start and a keyboard move start each open every strip in one batch; no frame's width changes while the pointer moves across strips or the arrows move the card; drop on a formerly empty column lands via the stub (GitHub's move, no api.github.com request, no extension write); on drop and on Esc cancel every empty column, the emptied source included, is a strip again; a click-opened column stays open</code>. Written for the path(s) G2 sends to G2b, replacing the hover rows 6 / 7 for that path</td></tr>
-<tr><td>8</td><td>e2e</td><td><code>emptied column stays open during the drag and under the pointer; becomes a strip at drag end or after 600ms outside</code></td></tr>
+<tr><td>R1</td><td>e2e (DnD stand-in)</td><td><code>a strip never opens or changes width while a card is held over it (sampled at start, over the strip for 500ms, before the drop); no frame changes width; a keyboard move leaves the strips as they are</code></td></tr>
+<tr><td>R2</td><td>e2e (DnD stand-in)</td><td><code>Esc over a strip: every strip still 40px after the drag and body still has ghce-active even after the page drops it; a drop in another column: the same</code></td></tr>
+<tr><td>R3</td><td>e2e</td><td><code>no resize event while a card is held; the owed one fires after the drag ends</code></td></tr>
+<tr><td>R4</td><td>e2e (DnD stand-in) + live G2c</td><td><code>click a strip open, pointer-drop a card into it: the card is in that column, its count is 1, no api.github.com request and no extension write</code>; persistence after reload is the live G2c run</td></tr>
+<tr><td>8 (revised)</td><td>e2e</td><td><code>column emptied by a drop becomes a strip after the drag, once the pointer is outside it, never during it; column emptied by another path stays open under the pointer and closes about 600ms after the pointer leaves</code></td></tr>
 <tr><td>9</td><td>e2e</td><td><code>count set to 1 by a DOM update (no drag) opens the strip at once</code></td></tr>
 <tr><td>10</td><td>e2e</td><td><code>transition 150ms; reducedMotion: reduce → transition none</code></td></tr>
 <tr><td>11</td><td>unit + e2e</td><td><code>parseCount: "0", "12", "0 / 5", "", "Effort: 3", "1k", missing</code>; <code>all columns empty → no strip</code></td></tr>
@@ -258,11 +267,12 @@
 <tr><td>14</td><td>e2e</td><td><code>390px: strip 40px, board scrollWidth > clientWidth, no overlap</code></td></tr>
 <tr><td>4, 14, 15</td><td>e2e</td><td><code>at 1500, 1100 and 800px, Full-width board off and on: strip border box 40±1px, same top and bottom edges as the neighbouring full column, 8px gap on both sides, no overlap</code></td></tr>
 <tr><td>Look (dark)</td><td>e2e on <code>?dark</code></td><td><code>dark theme: strip border, fill, count and chevron colours equal the fixture's Primer token values (none equals the light value), Tab focus ring 2px #0969da at -2px</code></td></tr>
-<tr><td>15, A4</td><td>e2e (standup + full-width)</td><td><code>Standup active and Full-width board on: strip stays 40px, full columns keep their widths; exiting Standup keeps the strip; a resize event fires after a strip opens and after it closes</code></td></tr>
+<tr><td>15, A4</td><td>e2e (standup + full-width)</td><td><code>Standup active and Full-width board on: strip stays 40px, full columns keep their widths; exiting Standup keeps the strip; a resize event fires after a strip opens and after it closes (never while a card is held)</code></td></tr>
 <tr><td>16</td><td>e2e</td><td><code>Table/Roadmap untouched; Board → Table → Board and back/forward apply and remove strips without reload</code></td></tr>
 <tr><td>17</td><td>e2e</td><td><code>turning off restores every frame at once</code>; <code>no api.github.com request</code> (route counter)</td></tr>
 <tr><td>Anchors</td><td>e2e</td><td><code>current Name__hash and legacy Board-module__ naming both collapse; primary count reader used (no fallback path exists to mask it)</code></td></tr>
 <tr><td>Look</td><td>e2e</td><td><code>strip border, radius, gap equal to native frame; hover fill; Tab focus ring 2px #0969da</code></td></tr>
+<tr><td>Sweep</td><td>e2e (full-width board spec)</td><td><code>Full-width board: when the page drops ghfw-active from body, it comes back at once while the board is shown</code></td></tr>
 </table>
 <p><b>Live check (done for this plan, 2026-11-28):</b> signed in with the factory account on the playground project's Board view (1500px). Found <code>[data-board-column="&lt;name&gt;"]</code> frames with class <code>Box__hash visible ColumnFrame__hash</code> and <code>data-dnd-drag-type=column</code>, 350px wide, an 8px gap and <code>min-width:350px</code> from CSS. The header is <code>ColorDecoratorMain__hash</code> (inline Primer colour vars), <code>h2.Title__hash</code> and <code>span[data-component=CounterLabel].AggregateLabels__hash</code>, plus a VisuallyHidden " (N)". The cards are in <code>.column-drop-zone[data-dnd-drop-type=card]</code>, and each <code>.board-view-column-card</code> has <code>aria-roledescription=draggable</code>. dnd-kit is present (<code>#DndLiveRegion-0</code>). The board is not grouped and has three columns, all non-empty. An empty column, a grouped board and drag behaviour need the G1/G2 session in implementation.</p>
 
@@ -270,11 +280,14 @@
 <p><b>2026-11-29</b>, after the plan review: the test plan gains three e2e rows: strip geometry at 1500, 1100 and 800px with Full-width board off and on; the dark fixture (Primer token colours, focus ring); Standup mode plus Full-width board (strip width wins, exit keeps the strip, a <code>resize</code> fires after open and close). Nothing else changes.</p>
 <p><b>2026-11-29</b>, second plan review: "Key mechanics" now says how G2b differs from G2a (trigger, frozen widths during the drag, close rule) and that the mode is chosen per path by G2; the test plan gains a conditional e2e row for the G2b path (all strips open at drag start, no width change while moving, re-collapse on drop and Esc, GitHub's own move). New assumption A7.</p>
 
-<p><b>2026-11-29</b>, implementation: gate G2 failed on both drag paths (see the first section). The plan returns for approval with the proposed contract change; the sections below still describe the original hover and keyboard opening (A7, Key mechanics "Drags", the G2a and G2b test rows) and would be rewritten once the change is approved.</p>
+<p><b>2026-11-29</b>, implementation: gate G2 failed on both drag paths (see the first section). The plan returns for approval with the proposed contract change.</p>
+<p><b>2026-11-29</b>, third plan review: the whole plan now describes the revised contract (summary, mockup 2, state machine, Key mechanics, test plan, risks, A7 removed, A8 added); hover opening, <code>openAll</code> and the drag-mode switch are gone. New table of the criteria that change (AC1, AC6, AC7, AC8, R1–R4). New live gate G2c for the click-first path: 10 of 10 drops landed and persisted. It also found that an Esc cancel strips the extension’s body class (Full-width board on <code>main</code> too), now handled by "Body class" and tested. The Settings copy now reads "Click a strip to expand it."</p>
 
 <h2>Risks and open questions</h2>
 <ol class="tight">
-  <li><b>dnd-kit may not re-measure a column that opens during a drag</b> (G2a). Default: use the issue's G2b fallback, which opens every strip at drag start and closes the empty ones at the end. If that fails as well, stop and report on #148, as the issue requires.</li>
+  <li><b>Dropping into an empty column takes one more step</b> (open its strip first). Mitigation: the strip is a large, labelled button ("QA, 0 items. Expand column") and the Settings text says "Click a strip to expand it." The setting is off by default.</li>
+  <li><b>A native keyboard move could not be started on the playground</b> (Enter opens the side panel). The keyboard path is covered on the fixture only (R1, R2); listed as <code>Not verified on live github.com</code> in the PR.</li>
+  <li><b>GitHub may drop extension classes from <code>&lt;body&gt;</code> in other flows than Esc.</b> The body class watch covers any of them, not only the Esc case.</li>
   <li><b>Is a grouped board's header count the total across lanes?</b> This is not verified live. Default: also require zero rendered cards in every lane frame. If the header count cannot be read, nothing collapses.</li>
   <li><b>Views that hide the count or show only a field sum</b> are treated as not empty, so the setting looks inert there. Default: keep the safe rule and mention it in the README's limitations.</li>
   <li><b>Interplay with Full-width board, Standup and Board arrows.</b> Default: our selector wins on width. After every change we dispatch the same synthetic <code>resize</code> Full-width board uses, so the arrows re-measure.</li>
@@ -289,7 +302,7 @@
   <li><b>A4</b> Strips stay while Standup mode presents, because they help fit the board, which is Standup's own goal.</li>
   <li><b>A5</b> On a grouped board there is one button per column, in the header row. The lane frames become plain 40px bands.</li>
   <li><b>A6</b> A strip is not a column drag handle. To reorder a column, open it first.</li>
-  <li><b>A7</b> If G2b ships, a column emptied by the drag becomes a strip only at drag end, never after 600ms outside it, because G2b allows no width change during a drag.</li>
+  <li><b>A8</b> Revised contract: strips open on click, Enter, Space or a count change, never during a drag; the user opens a strip before dropping into it. Rejected: hover opening that fails 6 of 10 times, and dropping the feature. (A7, about a G2b drag, no longer applies.)</li>
 </ul>
 
 <h2>Out of scope</h2>
@@ -297,6 +310,7 @@
   <li>Repository boards (public preview), classic projects, Table and Roadmap layouts.</li>
   <li>Remembering open or closed columns, and a per-column "collapse again" button.</li>
   <li>Hiding columns, or changing GitHub's column visibility settings.</li>
+  <li>Opening a strip while a card is dragged over it (removed after gate G2).</li>
   <li>Any GitHub API call or write.</li>
 </ul>
 
