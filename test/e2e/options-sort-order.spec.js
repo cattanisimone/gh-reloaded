@@ -42,3 +42,15 @@ test("switching it off on an open list removes the strip, switching it on brings
   await worker.evaluate(() => chrome.storage.local.set({ ghsoEnabled: true }));
   await expect(strip(page)).toBeVisible();
 });
+
+test("switching it on while a list is open is not an arrival: no navigation, the strip says Not applied", async ({ context, page }) => {
+  const stored = { pulls: { repos: { "acme/web": "updated-desc" } } };
+  const { requests } = await open(context, page, PULLS, { stored, storage: { ghsoEnabled: false } });
+  await page.waitForTimeout(500);
+  await expect(strip(page)).toHaveCount(0);
+  await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.set({ ghsoEnabled: true }));
+  await expect(strip(page)).toBeVisible();
+  await expect(strip(page).locator(".ghso-text")).toContainText("Showing GitHub's default order (Newest).");
+  expect(page.url()).toBe(PULLS);
+  expect(requests.length).toBe(1);
+});

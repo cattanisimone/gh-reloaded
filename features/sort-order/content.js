@@ -391,9 +391,13 @@
   async function sync() {
     if (!extensionAlive()) return;
     await ready;
-    if (!enabled) return teardown();
     const route = M.parseRoute(location.pathname);
     trackArrival();
+    if (!enabled) {
+      // Switching the feature on later is not an arrival: it must never navigate an open list.
+      arrival.done = true;
+      return teardown();
+    }
     if (!route) return teardown();
     if (strip && strip.dataset.list && strip.dataset.list !== `${route.key}|${route.list}`) teardown();
     const anchors = findAnchors(route.list);
