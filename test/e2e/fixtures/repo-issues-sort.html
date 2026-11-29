@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Fixture: a repository's Issues list (React list view), fictional repository acme/web.
+     Structure and class names probed live on 2026-11-29 (public repository, anonymous and signed in): the left navigation (256px from
+     768px, also anonymous), then `div.FilterContainer__<hash>` (flex column, gap 12px) holding the title block and
+     `div.FilterRow__<hash>` (flex row, gap 8px) with `div.FilterField__<hash>[role=search][aria-label="Issues"]` (block, 32px) and,
+     signed in, GitHub's 32px Save view icon button. The list is `ul[role=list][aria-labelledby=<h2 id>]` in a block below
+     with 16px vertical margins. Hashed classes are kept as served; the feature matches none of them.
+     Served through `__VARIANT__` (support/sort-order.js): data-saveview (the Save view button), data-dark, data-legacy (prefixed class naming).
+     `window.__nativeSort(token)`, `window.__go(path)` as in repo-pulls-sort.html. -->
+<html lang="en" data-color-mode="light" __VARIANT__><head><meta charset="utf-8"><title>Issues · acme/web</title>
+<style>
+  :root, [data-color-mode=light] { --bgColor-default:#fff; --bgColor-muted:#f6f8fa; --bgColor-neutral-muted:rgba(129,139,152,.12); --borderColor-default:#d1d9e0; --fgColor-default:#1f2328; --fgColor-muted:#59636e; --fgColor-accent:#0969da; --focus-outlineColor:#0969da; --shadow-floating-small:0 0 0 1px #d1d9e0,0 6px 12px -3px rgba(37,41,46,.04),0 6px 18px 0 rgba(37,41,46,.12); --overlay-bgColor:#fff; color-scheme:light; }
+  [data-color-mode=dark] { --bgColor-default:#0d1117; --bgColor-muted:#151b23; --bgColor-neutral-muted:rgba(101,108,118,.2); --borderColor-default:#3d444d; --fgColor-default:#f0f6fc; --fgColor-muted:#9198a1; --fgColor-accent:#4493f8; --focus-outlineColor:#1f6feb; --shadow-floating-small:0 0 0 1px #3d444d,0 8px 16px -4px rgba(1,4,9,.4); --overlay-bgColor:#151b23; color-scheme:dark; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; color: var(--fgColor-default); background: var(--bgColor-default); }
+  .AppHeader { height: 64px; border-bottom: 1px solid var(--borderColor-default); padding: 16px 24px; }
+  .prc-PageLayout-PageLayoutWrapper-2BhU2 { display: flex; }
+  .sidebar { width: 256px; flex: none; border-right: 1px solid var(--borderColor-default); padding: 16px; }
+  @media (max-width: 767px) { .sidebar { display: none; } }
+  .prc-PageLayout-Content-xWL-A { flex: 1 1 0; min-width: 0; padding: 24px; }
+  .prc-Stack-Stack-UQ9k6 { display: flex; flex-direction: column; gap: 0; }
+  .d-flex { display: flex; } .flex-wrap { flex-wrap: wrap; } .gap-2 { gap: 8px; } .flex-items-center { align-items: center; }
+  h2 { font-size: 20px; margin: 0; flex: 1; }
+  .btn { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-muted); color: var(--fgColor-default); text-decoration: none; }
+  .FilterContainer__efqRO4 { display: flex; flex-direction: column; gap: 12px; }
+  .FilterRow__n0f_hW { display: flex; flex-direction: row; gap: 8px; }
+  .FilterField__Nx5IKu { flex: 1 1 0; min-width: 0; height: 32px; border: 1px solid var(--borderColor-default); border-radius: 6px; padding: 0 12px; display: block; }
+  .FilterField__Nx5IKu input { border: 0; width: 100%; height: 30px; background: transparent; color: inherit; font: inherit; }
+  .saveview { display: none; width: 32px; height: 32px; flex: none; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-muted); }
+  html[data-saveview] .saveview { display: block; }
+  .listWrap { margin: 16px 0; }
+  .listHeader { display: flex; gap: 8px; align-items: center; padding: 16px; border: 1px solid var(--borderColor-default); border-radius: 6px 6px 0 0; background: var(--bgColor-muted); }
+  ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borderColor-default); border-top: 0; }
+  li { padding: 8px 16px; border-top: 1px solid var(--borderColor-default); } li:first-child { border-top: 0; }
+  a { color: inherit; text-decoration: none; }
+</style></head>
+<body>
+  <header class="AppHeader"><form role="search" aria-label="Site"><input type="search" aria-label="Search GitHub"></form></header>
+  <div class="prc-PageLayout-PageLayoutRoot--KH-d"><div class="prc-PageLayout-PageLayoutWrapper-2BhU2">
+    <nav class="sidebar" aria-label="Repositories"><a href="/acme/web">acme/web</a></nav>
+    <div class="prc-PageLayout-ContentWrapper-gR9eG" style="flex:1;min-width:0"><div class="prc-PageLayout-Content-xWL-A"><div class="prc-Stack-Stack-UQ9k6">
+      <div>
+        <div class="d-flex flex-wrap gap-2 flex-items-center" style="margin-bottom:16px"><h2>Issues</h2><a class="btn" href="/acme/web/issues/new/choose">New issue</a></div>
+        <div class="FilterContainer__efqRO4">
+          <div><span style="font-size:12px;color:var(--fgColor-muted)">Filter by label, assignee, milestone…</span></div>
+          <div class="FilterRow__n0f_hW"><div class="FilterField__Nx5IKu" role="search" aria-label="Issues"><input aria-label="Search all issues" value="is:issue state:open"></div><button type="button" class="saveview" aria-label="Save view">☆</button></div>
+        </div>
+      </div>
+      <div class="listWrap">
+        <div class="listHeader" data-testid="list-header"><span>○ 12 Open</span><span>✓ 40 Closed</span><button type="button">Author ▾</button><button type="button" aria-label="Sort">Sort ▾</button><button type="button" aria-label="More items">…</button></div>
+        <h2 id="_R_6jqkqm5_-list-view-container-title" style="position:absolute;left:-9999px">Issues</h2>
+        <ul class="ul__5IxUHb withMetadata__klorrw" role="list" aria-labelledby="_R_6jqkqm5_-list-view-container-title">
+          <li><a data-testid="issue-pr-title-link" href="/acme/web/issues/21">Crash when the export has no rows</a></li>
+          <li><a data-testid="issue-pr-title-link" href="/acme/web/issues/20">Dark mode flicker on first paint</a></li>
+          <li><a data-testid="issue-pr-title-link" href="/acme/web/issues/19">Docs: explain the retry policy</a></li>
+        </ul>
+      </div>
+    </div></div></div>
+  </div></div>
+<script>
+  window.__nativeSort = (token) => { const u = new URL(location.href); const q = u.searchParams.get("q") || "is:issue state:open"; u.searchParams.set("q", token ? q + " " + token : q.replace(/\s*sort:\S+/, "")); history.pushState(null, "", u); document.querySelector("[role=search] input").value = u.searchParams.get("q"); };
+  window.__go = (path) => { history.pushState(null, "", path); };
+  window.__back = () => history.back();
+</script>
+</body></html>

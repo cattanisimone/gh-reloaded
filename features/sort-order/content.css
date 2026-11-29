@@ -1,0 +1,97 @@
+/* features/sort-order/content.css — the "List order" strip and its menu. Primer variables with light fallbacks,
+   so it follows GitHub's light and dark themes. One wrap rule at every width: the sentence grows to fill its line,
+   the action group never grows, so the actions sit at the right end of the sentence's line when they fit and
+   otherwise move as a whole to their own line, left-aligned under the sentence. No auto margin, no breakpoint. */
+.ghso-strip {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 4px 8px 4px 12px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-muted, #f6f8fa);
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  line-height: 18px;
+}
+/* Inside a flex column the parent's own gap spaces it: a margin would double it. */
+.ghso-strip.ghso-in-gap { margin: 0; }
+.ghso-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ghso-text strong { font-weight: 600; color: var(--fgColor-default, #1f2328); }
+.ghso-actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+
+.ghso-btn {
+  box-sizing: border-box;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-accent, #0969da);
+  font: inherit;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.ghso-btn:hover { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12)); }
+.ghso-btn:active { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.2)); }
+.ghso-btn.ghso-default {
+  border-color: var(--borderColor-default, #d1d9e0);
+  background: var(--button-default-bgColor-rest, #f6f8fa);
+  color: var(--fgColor-default, #1f2328);
+  box-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+}
+.ghso-btn.ghso-default:hover { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12)); }
+.ghso-btn:focus-visible,
+.ghso-menu button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+
+.ghso-menu {
+  position: absolute;
+  z-index: 100;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 256px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--overlay-bgColor, #fff);
+  box-shadow: var(--shadow-floating-small, 0 0 0 1px #d1d9e0, 0 6px 18px rgba(37, 41, 46, 0.12));
+  color: var(--fgColor-default, #1f2328);
+  font-size: 14px;
+  line-height: 20px;
+}
+.ghso-menu[hidden] { display: none; }
+.ghso-menu-h { padding: 4px 16px; color: var(--fgColor-muted, #59636e); font-size: 12px; font-weight: 600; }
+.ghso-menu hr { margin: 8px 0; border: 0; border-top: 1px solid var(--borderColor-default, #d1d9e0); }
+.ghso-menu button {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding: 6px 8px 6px 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  position: relative;
+  cursor: pointer;
+}
+.ghso-menu button:hover { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12)); }
+.ghso-menu button[aria-checked="true"]::before { content: "✓"; position: absolute; left: 8px; }
+.ghso-menu button[aria-disabled="true"] { color: var(--fgColor-muted, #59636e); cursor: not-allowed; opacity: 0.7; }
+.ghso-help { margin: 0 16px 0 36px; color: var(--fgColor-muted, #59636e); font-size: 12px; line-height: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ghso-btn { transition: background-color 80ms; }
+}
