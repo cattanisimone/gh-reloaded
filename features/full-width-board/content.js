@@ -215,10 +215,19 @@
     }
   }
 
+  // GitHub's page rewrites <body>'s class in some flows (seen live after an
+  // Esc-cancelled card drag), which drops our class and shrinks the board.
+  // While the feature applies, put it back at once.
+  let applying = false;
+  new MutationObserver(() => {
+    if (applying && !document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
   async function sync() {
     const { [STORAGE_KEY]: enabled } = await chrome.storage.local.get(STORAGE_KEY);
     const shouldApply = enabled !== false && isProjectsPage() && isBoardLayout();
     const changed = document.body.classList.contains(BODY_CLASS) !== shouldApply;
+    applying = shouldApply;
     document.body.classList.toggle(BODY_CLASS, shouldApply);
     if (shouldApply) {
       tagAddColumnButton();
