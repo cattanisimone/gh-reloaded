@@ -259,8 +259,9 @@
   function stripState({ list, repo, S, E, global, applied, cleared }) {
     if (S.kind === "unsupported") return null;
     const where = `${listLabel(list)} in ${repo}`;
-    const change = { id: "change", label: "Change order ▾", menu: true };
-    const reset = { id: "reset", label: "Reset to Newest" };
+    // Actions that store something or open the menu are default buttons, actions that only navigate are links.
+    const change = { id: "change", label: "Change order ▾", menu: true, style: "default" };
+    const reset = { id: "reset", label: "Reset to Newest", style: "link" };
 
     if (S.kind === "none") {
       const eNewest = E && E.order === "newest";
@@ -269,7 +270,7 @@
         if (global) {
           parts.push(seg(" Your order for all repositories ("), seg(wording(global), true), seg(") no longer applies here."));
         }
-        return { kind: "cleared", parts, actions: [{ id: "remember-menu", label: "Remember an order ▾", menu: true }] };
+        return { kind: "cleared", parts, actions: [{ id: "remember-menu", label: "Remember an order ▾", menu: true, style: "default" }] };
       }
       if (!E) return null;
       if (eNewest) {
@@ -281,13 +282,13 @@
       }
       return {
         kind: "not-applied",
-        parts: [seg("Showing GitHub's default order ("), seg("Newest", true), seg("). Your order for "), seg(scope, true), seg(" is "), seg(wording(E.order), true), seg(".")],
-        actions: [{ id: "use", label: `Use ${shortLabel(E.order)}`, order: E.order }, change],
+        parts: [seg("Showing GitHub's default order ("), seg("Newest", true), seg("). Your order for "), seg(scope), seg(" is "), seg(wording(E.order), true), seg(".")],
+        actions: [{ id: "use", label: `Use ${shortLabel(E.order)}`, order: E.order, style: "link" }, change],
       };
     }
 
     if (!E) {
-      return { kind: "offer", parts: [seg("Sorted by "), seg(wording(S.order), true), seg(" for this visit.")], actions: [{ id: "remember", label: `Remember for ${where}`, order: S.order }] };
+      return { kind: "offer", parts: [seg("Sorted by "), seg(wording(S.order), true), seg(" for this visit.")], actions: [{ id: "remember", label: `Remember for ${where}`, order: S.order, style: "default" }] };
     }
     if (E.order === S.order) {
       const scope = scopeText(list, repo, E.scope);
@@ -296,10 +297,10 @@
     const scope = scopeText(list, repo, E.scope);
     return {
       kind: "differs",
-      parts: [seg("Showing "), seg(wording(S.order), true), seg(". Your order for "), seg(scope, true), seg(" is "), seg(wording(E.order), true), seg(".")],
+      parts: [seg("Showing "), seg(wording(S.order), true), seg(". Your order for "), seg(scope), seg(" is "), seg(wording(E.order), true), seg(".")],
       actions: [
-        { id: "make", label: `Make ${shortLabel(S.order)} my order`, order: S.order },
-        { id: "use", label: `Use ${shortLabel(E.order)}`, order: E.order },
+        { id: "make", label: `Make ${shortLabel(S.order)} my order`, order: S.order, style: "default" },
+        { id: "use", label: `Use ${shortLabel(E.order)}`, order: E.order, style: "link" },
       ],
     };
   }
@@ -308,6 +309,27 @@
 
   const menuState = (order) => ({ by: INFO[order].by, dir: INFO[order].dir });
   const menuOrder = (by, dir) => ORDER_KEYS.find((k) => INFO[k].by === by && INFO[k].dir === dir);
+
+  // The rows of the menu, in the order they are drawn (the element inventory of the plan): the renderer has one branch per
+  // kind. `showing` is the order of the page, `global` whether an order for all repositories is stored.
+  const GLOBAL_HELP_ID = "ghso-global-help";
+  function menuView({ list, repo, showing, global }) {
+    const { by, dir } = menuState(showing);
+    const radios = (group, current, rows) => rows.map(([value, text]) => ({ kind: "radio", group, value, text, checked: value === current }));
+    return [
+      { kind: "title", text: `Order for ${listLabel(list)} in ${repo}` },
+      { kind: "heading", id: "ghso-by", text: "Sort by" },
+      ...radios("by", by, [["created", "Created on"], ["updated", "Last updated"], ["comments", "Total comments"]]),
+      { kind: "separator" },
+      { kind: "heading", id: "ghso-dir", text: "Order" },
+      ...radios("dir", dir, [["asc", "Oldest"], ["desc", "Newest"]]),
+      { kind: "separator" },
+      { kind: "checkbox", text: "Use for all repositories", checked: !!global, disabled: showing === "newest", describedBy: GLOBAL_HELP_ID },
+      { kind: "help", id: GLOBAL_HELP_ID, text: "Only fills repositories that have no order of their own." },
+      { kind: "separator" },
+      { kind: "item", text: "Reset to Newest", id: "reset" },
+    ];
+  }
 
   // --- storage -------------------------------------------------------------------
 
@@ -343,6 +365,6 @@
 
   globalThis.GHSO_MODEL = {
     ORDER_KEYS, DEFAULT_Q, qualifier, wording, shortLabel, repoKey, parseRoute, tokenize, sortOf, currentQ, pageOk, baseQ,
-    effectiveOrder, shouldApply, buildUrl, sameUrl, stripState, menuState, menuOrder, normalizeStore, rememberOrder, setGlobal, resetRepo, listLabel,
+    effectiveOrder, shouldApply, buildUrl, sameUrl, stripState, menuState, menuOrder, menuView, normalizeStore, rememberOrder, setGlobal, resetRepo, listLabel,
   };
 })();

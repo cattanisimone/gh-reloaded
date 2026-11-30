@@ -192,7 +192,7 @@
   function buildButton(a, route) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = `ghso-btn${a.menu ? " ghso-default" : ""}`;
+    b.className = `ghso-btn ghso-${a.style === "link" ? "link" : "default"}`;
     b.dataset.action = a.id;
     if (a.order) b.dataset.order = a.order;
     if (a.menu) {
@@ -279,14 +279,91 @@
     return s.kind === "order" ? s.order : "newest";
   }
 
-  function menuItem(role, label, attrs = {}) {
-    const b = document.createElement("button");
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  // Octicon "check" (16px), drawn here so nothing is fetched.
+  const CHECK_PATH = "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
+
+  function icon(cls, size) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", cls);
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("fill", "currentColor");
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", CHECK_PATH);
+    svg.append(path);
+    return svg;
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // A menu row: a 16px slot (the check icon of a radio, the box of the checkbox, empty for an item) and the label.
+  function menuRow(role, label, attrs, lead) {
+    const b = el("button", "ghso-row");
     b.type = "button";
     b.setAttribute("role", role);
     b.tabIndex = -1;
-    b.textContent = label;
     for (const [k, v] of Object.entries(attrs)) b.setAttribute(k, v);
+    const slot = el("span", "ghso-lead");
+    slot.setAttribute("aria-hidden", "true");
+    if (lead) slot.append(lead);
+    b.append(slot, el("span", "ghso-label", label));
     return b;
+  }
+
+  // The checkbox's square: the tick exists only while it is checked, never the radio's check icon.
+  function setBox(box, checked) {
+    box.querySelector(".ghso-tick")?.remove();
+    if (checked) box.append(icon("ghso-tick", 12));
+  }
+
+  // One branch per row kind of M.menuView(): the menu is exactly that list.
+  function renderMenu(rows, label) {
+    const menu = el("div", "ghso-menu");
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", label);
+    let group = null;
+    for (const r of rows) {
+      if (r.kind !== "radio") group = null;
+      if (r.kind === "title") {
+        const t = el("div", "ghso-title", r.text);
+        t.setAttribute("role", "none");
+        t.setAttribute("aria-hidden", "true");
+        menu.append(t);
+      } else if (r.kind === "heading") {
+        group = el("div");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-labelledby", r.id);
+        const h = el("div", "ghso-menu-h", r.text);
+        h.id = r.id;
+        group.append(h);
+        menu.append(group);
+      } else if (r.kind === "radio") {
+        (group || menu).append(menuRow("menuitemradio", r.text, { [`data-${r.group}`]: r.value, "aria-checked": String(r.checked) }, r.checked ? icon("ghso-check", 16) : null));
+      } else if (r.kind === "separator") {
+        menu.append(document.createElement("hr"));
+      } else if (r.kind === "checkbox") {
+        const box = el("span", "ghso-box");
+        setBox(box, r.checked);
+        const attrs = { "aria-checked": String(r.checked), "aria-describedby": r.describedBy, "data-global": "1" };
+        if (r.disabled) attrs["aria-disabled"] = "true";
+        menu.append(menuRow("menuitemcheckbox", r.text, attrs, box));
+      } else if (r.kind === "help") {
+        const h = el("div", "ghso-help", r.text);
+        h.id = r.id;
+        menu.append(h);
+      } else if (r.kind === "item") {
+        menu.append(menuRow("menuitem", r.text, { [`data-${r.id}`]: "1" }));
+      }
+    }
+    return menu;
   }
 
   function toggleMenu(route, button, action) {
@@ -294,39 +371,10 @@
     closeMenu(false);
     menuAnchor = action;
     button.setAttribute("aria-expanded", "true");
-    const menu = document.createElement("div");
-    menu.className = "ghso-menu";
-    menu.setAttribute("role", "menu");
-    menu.setAttribute("aria-label", `Order for ${M.listLabel(route.list)} in ${route.repo}`);
     const cur = showingOrder();
-    const { by, dir } = M.menuState(cur);
-    const group = (id, title, items) => {
-      const g = document.createElement("div");
-      g.setAttribute("role", "group");
-      g.setAttribute("aria-labelledby", id);
-      const h = document.createElement("div");
-      h.className = "ghso-menu-h";
-      h.id = id;
-      h.textContent = title;
-      g.append(h, ...items);
-      return g;
-    };
-    const radios = (attr, current, rows) => rows.map(([value, label]) => menuItem("menuitemradio", label, { [`data-${attr}`]: value, "aria-checked": String(value === current) }));
-    const globalOn = !!store[route.list].global;
-    const globalItem = menuItem("menuitemcheckbox", "Use for all repositories", { "aria-checked": String(globalOn), "aria-describedby": "ghso-global-help", "data-global": "1" });
-    if (cur === "newest") globalItem.setAttribute("aria-disabled", "true");
-    const help = document.createElement("div");
-    help.className = "ghso-help";
-    help.id = "ghso-global-help";
-    help.textContent = "Only fills repositories that have no order of their own.";
-    const resetItem = menuItem("menuitem", "Reset to Newest", { "data-reset": "1" });
-    const sep = () => document.createElement("hr");
-    menu.append(
-      group("ghso-by", "Sort by", radios("by", by, [["created", "Created on"], ["updated", "Last updated"], ["comments", "Total comments"]])),
-      group("ghso-dir", "Order", radios("dir", dir, [["asc", "Oldest"], ["desc", "Newest"]])),
-      sep(), globalItem, help, sep(), resetItem,
-    );
-    menu.addEventListener("click", (e) => onMenuClick(e, route, cur, globalItem));
+    const rows = M.menuView({ list: route.list, repo: route.repo, showing: cur, global: !!store[route.list].global });
+    const menu = renderMenu(rows, rows[0].text);
+    menu.addEventListener("click", (e) => onMenuClick(e, route, cur));
     menu.addEventListener("keydown", (e) => onMenuKey(e));
     strip.append(menu);
     place(menu, button);
@@ -349,7 +397,7 @@
     menu.style.top = `${br.bottom - sr.top - strip.clientTop + 4}px`;
   }
 
-  function onMenuClick(e, route, cur, globalItem) {
+  function onMenuClick(e, route, cur) {
     const item = e.target.closest("button");
     if (!item) return;
     if (item.dataset.reset) {
@@ -360,6 +408,7 @@
       if (item.getAttribute("aria-disabled") === "true") return;
       const on = item.getAttribute("aria-checked") !== "true";
       item.setAttribute("aria-checked", String(on));
+      setBox(item.querySelector(".ghso-box"), on);
       save(M.setGlobal(store, route.list, on ? cur : null)).then(schedule);
       return;
     }
@@ -376,7 +425,8 @@
   }
 
   function onMenuKey(e) {
-    const items = [...menuEl().querySelectorAll("button")].filter((b) => b.getAttribute("aria-disabled") !== "true");
+    // A disabled row stays in the arrow order (it is announced as unavailable); a click on it does nothing.
+    const items = [...menuEl().querySelectorAll("button")];
     const at = items.indexOf(document.activeElement);
     const move = (i) => { e.preventDefault(); items[(i + items.length) % items.length]?.focus(); };
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenu(true); }

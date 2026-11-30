@@ -1,7 +1,10 @@
 /* features/sort-order/content.css — the "List order" strip and its menu. Primer variables with light fallbacks,
    so it follows GitHub's light and dark themes. One wrap rule at every width: the sentence grows to fill its line,
    the action group never grows, so the actions sit at the right end of the sentence's line when they fit and
-   otherwise move as a whole to their own line, left-aligned under the sentence. No auto margin, no breakpoint. */
+   otherwise move as a whole to their own line, left-aligned under the sentence. No auto margin, no breakpoint.
+   Text and actions share one 13px inset (1px border + 12px) on both sides: a default button's visible edge is its border
+   box, a link has no horizontal padding so its first and last glyph are its edges. Every state below is the Primer
+   variable GitHub defines, with the value measured on github.com in light as the fallback. */
 .ghso-strip {
   position: relative;
   box-sizing: border-box;
@@ -11,7 +14,7 @@
   gap: 4px 8px;
   max-width: 100%;
   margin: 8px 0 0;
-  padding: 4px 8px 4px 12px;
+  padding: 4px 12px;
   border: 1px solid var(--borderColor-default, #d1d9e0);
   border-radius: 6px;
   background: var(--bgColor-muted, #f6f8fa);
@@ -25,15 +28,11 @@
 .ghso-text strong { font-weight: 600; color: var(--fgColor-default, #1f2328); }
 .ghso-actions { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 
+/* Strip buttons: a default button (actions that store something or open the menu) and a link (actions that only navigate). */
 .ghso-btn {
   box-sizing: border-box;
   min-height: 28px;
   max-width: 100%;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--fgColor-accent, #0969da);
   font: inherit;
   font-weight: 500;
   line-height: 18px;
@@ -41,18 +40,27 @@
   white-space: normal;
   cursor: pointer;
 }
-.ghso-btn:hover { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12)); }
-.ghso-btn:active { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.2)); }
-.ghso-btn.ghso-default {
-  border-color: var(--borderColor-default, #d1d9e0);
+.ghso-default {
+  padding: 4px 8px;
+  border: 1px solid var(--button-default-borderColor-rest, #d1d9e0);
+  border-radius: 6px;
   background: var(--button-default-bgColor-rest, #f6f8fa);
-  color: var(--fgColor-default, #1f2328);
-  box-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+  color: var(--button-default-fgColor-rest, #25292e);
+  box-shadow: var(--button-default-shadow-resting, 0 1px 0 #1f23280a);
 }
-.ghso-btn.ghso-default:hover { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12)); }
-.ghso-btn:focus-visible,
-.ghso-menu button:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+.ghso-default:hover { background: var(--button-default-bgColor-hover, #eff2f5); }
+.ghso-default:active { background: var(--button-default-bgColor-active, #e6eaef); box-shadow: none; transition: none; }
+.ghso-link {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--fgColor-accent, #0969da);
+}
+.ghso-link:hover,
+.ghso-link:active { text-decoration: underline; }
+.ghso-btn:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
 
+/* The menu: GitHub's own Sort menu container (radius, padding, shadow, background), 320px wide (Primer medium overlay). */
 .ghso-menu {
   position: absolute;
   z-index: 100;
@@ -60,37 +68,71 @@
   width: 320px;
   max-width: calc(100vw - 16px);
   padding: 8px 0;
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--borderRadius-large, 12px);
   background: var(--overlay-bgColor, #fff);
-  box-shadow: var(--shadow-floating-small, 0 0 0 1px #d1d9e0, 0 6px 18px rgba(37, 41, 46, 0.12));
+  box-shadow: var(--shadow-floating-small, 0 0 0 1px #d1d9e040, 0 6px 12px -3px #25292e0a, 0 6px 18px #25292e1f);
   color: var(--fgColor-default, #1f2328);
   font-size: 14px;
-  line-height: 20px;
+  line-height: 21px;
 }
 .ghso-menu[hidden] { display: none; }
-.ghso-menu-h { padding: 4px 16px; color: var(--fgColor-muted, #59636e); font-size: 12px; font-weight: 600; }
-.ghso-menu hr { margin: 8px 0; border: 0; border-top: 1px solid var(--borderColor-default, #d1d9e0); }
-.ghso-menu button {
+.ghso-title { padding: 6px 16px; font-size: 14px; font-weight: 600; line-height: 21px; overflow-wrap: anywhere; }
+.ghso-menu-h { padding: 6px 16px; color: var(--fgColor-muted, #59636e); font-size: 12px; font-weight: 600; line-height: 18px; }
+.ghso-menu hr { height: 0; margin: 8px 0; border: 0; border-top: 1px solid var(--borderColor-muted, var(--borderColor-default, #d1d9e0)); }
+.ghso-row {
   display: flex;
   align-items: center;
+  gap: 8px;
   box-sizing: border-box;
   width: calc(100% - 16px);
+  min-height: 32px;
   margin: 0 8px;
-  padding: 6px 8px 6px 28px;
+  padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
+  line-height: 21px;
   text-align: left;
-  position: relative;
   cursor: pointer;
 }
-.ghso-menu button:hover { background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12)); }
-.ghso-menu button[aria-checked="true"]::before { content: "✓"; position: absolute; left: 8px; }
-.ghso-menu button[aria-disabled="true"] { color: var(--fgColor-muted, #59636e); cursor: not-allowed; opacity: 0.7; }
-.ghso-help { margin: 0 16px 0 36px; color: var(--fgColor-muted, #59636e); font-size: 12px; line-height: 18px; }
+.ghso-row:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.ghso-row:active { background: var(--control-transparent-bgColor-active, #818b9826); }
+.ghso-row:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 0; background: transparent; }
+/* The slot: the check icon of a checked radio, the box of the checkbox, empty for the Reset item. */
+.ghso-lead { display: flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.ghso-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ghso-check { display: block; }
+.ghso-box {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--control-borderColor-emphasis, #818b98);
+  border-radius: 3px;
+  background: var(--overlay-bgColor, #fff);
+}
+.ghso-row[aria-checked="true"] .ghso-box {
+  border-color: var(--control-checked-bgColor-rest, #0969da);
+  background: var(--control-checked-bgColor-rest, #0969da);
+  color: var(--control-checked-fgColor-rest, #fff);
+}
+.ghso-tick { display: block; }
+.ghso-row[aria-disabled="true"] { color: var(--fgColor-disabled, #818b98); cursor: not-allowed; }
+.ghso-row[aria-disabled="true"]:hover,
+.ghso-row[aria-disabled="true"]:active { background: transparent; }
+.ghso-row[aria-disabled="true"] .ghso-box { border-color: var(--control-borderColor-disabled, #818b981a); background: var(--control-bgColor-disabled, #eff2f5); }
+.ghso-row[aria-disabled="true"][aria-checked="true"] .ghso-box {
+  border-color: var(--control-checked-bgColor-disabled, #818b98);
+  background: var(--control-checked-bgColor-disabled, #818b98);
+  color: var(--control-checked-fgColor-disabled, #fff);
+}
+.ghso-help { margin: 0; padding: 0 16px 4px 40px; color: var(--fgColor-muted, #59636e); font-size: 12px; line-height: 18px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ghso-btn { transition: background-color 80ms; }
+  .ghso-default { transition: color 80ms cubic-bezier(0.65, 0, 0.35, 1), background-color 80ms cubic-bezier(0.65, 0, 0.35, 1), border-color 80ms cubic-bezier(0.65, 0, 0.35, 1); }
 }

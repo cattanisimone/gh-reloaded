@@ -221,6 +221,57 @@ test("stripState: global scope, issues wording, Cleared", () => {
   assert.equal(state({ S: S.none, E: E("updated-desc"), cleared: true }).kind, "not-applied", "Cleared needs no order of the repository left");
 });
 
+test("stripState matches the strip inventory: copy, bold, action order and style, for every state", () => {
+  const rows = [
+    ["applied", { S: S.none, E: E("updated-desc"), applied: true }, "Your order for pull requests in web is applied: Last updated, newest first.", ["pull requests in web", "Last updated, newest first"], [["Change order ▾", "default"], ["Reset to Newest", "link"]]],
+    ["applied", { S: S.of("updated-desc"), E: E("updated-desc") }, "Your order for pull requests in web is applied: Last updated, newest first.", ["pull requests in web", "Last updated, newest first"], [["Change order ▾", "default"], ["Reset to Newest", "link"]]],
+    ["not-applied", { S: S.none, E: E("updated-desc") }, "Showing GitHub's default order (Newest). Your order for pull requests in web is Last updated, newest first.", ["Newest", "Last updated, newest first"], [["Use Last updated", "link"], ["Change order ▾", "default"]]],
+    ["not-applied", { S: S.none, E: E("updated-desc", "global") }, "Showing GitHub's default order (Newest). Your order for pull requests in all repositories is Last updated, newest first.", ["Newest", "Last updated, newest first"], [["Use Last updated", "link"], ["Change order ▾", "default"]]],
+    ["offer", { S: S.of("created-asc"), E: null }, "Sorted by Oldest first for this visit.", ["Oldest first"], [["Remember for pull requests in web", "default"]]],
+    ["differs", { S: S.of("created-asc"), E: E("updated-desc") }, "Showing Oldest first. Your order for pull requests in web is Last updated, newest first.", ["Oldest first", "Last updated, newest first"], [["Make Oldest my order", "default"], ["Use Last updated", "link"]]],
+    ["differs", { S: S.of("created-asc"), E: E("newest") }, "Showing Oldest first. Your order for pull requests in web is Newest.", ["Oldest first", "Newest"], [["Make Oldest my order", "default"], ["Use Newest", "link"]]],
+    ["default-kept", { S: S.none, E: E("newest") }, "GitHub's default order (Newest) is kept for pull requests in web.", ["Newest"], [["Change order ▾", "default"]]],
+    ["cleared", { S: S.none, E: null, cleared: true }, "Back to GitHub's default order (Newest) for pull requests in web.", ["Newest"], [["Remember an order ▾", "default"]]],
+    ["cleared", { S: S.none, E: E("newest"), cleared: true, global: "updated-desc" }, "Back to GitHub's default order (Newest) for pull requests in web. Your order for all repositories (Last updated, newest first) no longer applies here.", ["Newest", "Last updated, newest first"], [["Remember an order ▾", "default"]]],
+  ];
+  for (const [kind, input, copy, boldParts, actions] of rows) {
+    const st = state(input);
+    assert.equal(st.kind, kind, copy);
+    assert.equal(text(st), copy);
+    assert.deepEqual(plain(bold(st)), boldParts, `bold in: ${copy}`);
+    assert.deepEqual(plain(st.actions.map((a) => [a.label, a.style])), actions, `actions of: ${copy}`);
+  }
+  const issues = state({ list: "issues", S: S.none, E: E("updated-desc", "global") });
+  assert.deepEqual(plain(bold(issues)), ["Newest", "Last updated, newest first"], "the scope is plain in Not applied");
+});
+
+test("menuView matches the menu inventory: rows in order, checked radios, the checkbox and its disabled state", () => {
+  const rows = (o) => plain(M.menuView({ list: "pulls", repo: "web", showing: "updated-desc", global: false, ...o }));
+  const kinds = (r) => r.map((x) => x.kind).join(" ");
+  const r = rows({});
+  assert.equal(kinds(r), "title heading radio radio radio separator heading radio radio separator checkbox help separator item");
+  assert.equal(r[0].text, "Order for pull requests in web");
+  assert.deepEqual(r.filter((x) => x.kind === "heading").map((x) => x.text), ["Sort by", "Order"]);
+  assert.deepEqual(r.filter((x) => x.kind === "radio").map((x) => [x.group, x.value, x.text, x.checked]), [
+    ["by", "created", "Created on", false], ["by", "updated", "Last updated", true], ["by", "comments", "Total comments", false],
+    ["dir", "asc", "Oldest", false], ["dir", "desc", "Newest", true],
+  ]);
+  const box = r.find((x) => x.kind === "checkbox");
+  assert.deepEqual(box, { kind: "checkbox", text: "Use for all repositories", checked: false, disabled: false, describedBy: "ghso-global-help" });
+  assert.deepEqual(r.find((x) => x.kind === "help"), { kind: "help", id: "ghso-global-help", text: "Only fills repositories that have no order of their own." });
+  assert.deepEqual(r.find((x) => x.kind === "item"), { kind: "item", text: "Reset to Newest", id: "reset" });
+  // Exactly one checked radio per group; the checkbox follows the global order; it is disabled while Newest is showing.
+  for (const showing of ORDERS) {
+    const v = rows({ showing, global: showing !== "newest" });
+    for (const g of ["by", "dir"]) assert.equal(v.filter((x) => x.kind === "radio" && x.group === g && x.checked).length, 1, `${showing} ${g}`);
+    const cb = v.find((x) => x.kind === "checkbox");
+    assert.equal(cb.disabled, showing === "newest", showing);
+    assert.equal(cb.checked, showing !== "newest");
+  }
+  assert.equal(rows({ list: "issues", repo: "Web2" })[0].text, "Order for issues in Web2");
+  assert.deepEqual(rows({ showing: "created-asc" }).filter((x) => x.kind === "radio" && x.checked).map((x) => x.text), ["Created on", "Oldest"]);
+});
+
 test("stripState is total: every sort x effective combination gives exactly one known row", () => {
   const known = new Set([null, "default-kept", "applied", "not-applied", "offer", "differs", "cleared"]);
   const seen = new Set();
