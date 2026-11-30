@@ -247,6 +247,9 @@
       const inMenu = strip.querySelector(".ghso-menu")?.contains(document.activeElement);
       closeMenu(false);
       if (inMenu) actions.querySelector("button")?.focus();
+    } else if (menuAnchor && menuEl()) {
+      // The buttons were rebuilt under an open menu: its button must keep saying so.
+      actions.querySelector(`[data-action="${menuAnchor}"]`).setAttribute("aria-expanded", "true");
     }
     if (hadFocus) (actions.querySelector(`[data-action="${focused}"]`) || actions.querySelector("button"))?.focus();
   }

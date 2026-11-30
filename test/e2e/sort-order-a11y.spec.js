@@ -187,3 +187,17 @@ test("unchecking Use for all repositories can change the strip: the menu closes 
   await expect(menu(page)).toHaveCount(0);
   expect(await page.evaluate(() => !!document.activeElement.closest("#ghso-strip"))).toBe(true);
 });
+
+test("the strip re-rendering under an open menu keeps its button expanded", async ({ context, page }) => {
+  await open(context, page, PULLS, { stored: { pulls: { global: "updated-desc", repos: { "acme/web": "comments-desc" } } } });
+  await expect(strip(page)).toBeVisible();
+  await strip(page).getByRole("button", { name: "Reset to Newest" }).click();
+  await expect(strip(page).locator(".ghso-text")).toContainText("no longer applies here");
+  await strip(page).getByRole("button", { name: "Remember an order" }).click();
+  await expect(menu(page)).toBeVisible();
+  // The global order changes elsewhere (another tab, Settings): the sentence, and so every strip button, is rebuilt.
+  await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.set({ ghsoOrders: { pulls: { global: "comments-desc", repos: { "acme/web": "newest" } }, issues: { global: null, repos: {} } } }));
+  await expect(strip(page).locator(".ghso-text")).toContainText("Most comments first");
+  await expect(menu(page)).toBeVisible();
+  await expect(strip(page).getByRole("button", { name: "Remember an order" })).toHaveAttribute("aria-expanded", "true");
+});
