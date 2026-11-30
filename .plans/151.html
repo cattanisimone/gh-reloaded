@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #151 Remember the sort order (re-plan)</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--warn:#9a6700}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:14px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12.5px}
+  .scroll{overflow-x:auto} .small{font-size:12.5px;color:var(--muted)}
+  .ok{color:var(--ok);font-weight:600} .bad{color:var(--bad);font-weight:600} .warn{color:var(--warn);font-weight:600}
+  .rt td,.rt th{text-align:center;white-space:nowrap} .rt td:first-child,.rt th:first-child{text-align:left;white-space:normal}
+  .src{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:0 6px;border:1px solid var(--line);color:var(--muted);margin:1px 2px 1px 0;white-space:nowrap}
+  .new{outline:2px dashed var(--accent);outline-offset:2px}
+  /* page mockup */
+  .gh{border:1px solid var(--line);border-radius:6px;background:#fff;padding:14px;margin:8px 0;font-size:14px}
+  .gh.dark{background:#0d1117;border-color:#3d444d;color:#f0f6fc}
+  .search{border:1px solid var(--line);border-radius:6px;height:32px;display:flex;align-items:center;padding:0 10px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+  .gh.dark .search{border-color:#3d444d}
+  .strip{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px 4px 12px;min-height:38px;border:1px solid #d1d9e0;border-radius:6px;background:#f6f8fa;font-size:12px;line-height:18px;color:#59636e}
+  .gh.dark .strip{background:#151b23;border-color:#3d444d;color:#9198a1}
+  .strip b{color:#1f2328;font-weight:600} .gh.dark .strip b{color:#f0f6fc}
+  .strip .txt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere} .strip .acts{flex:0 1 auto;display:flex;flex-wrap:wrap;gap:4px}
+  .sb{min-height:28px;display:inline-flex;align-items:center;padding:4px 8px;line-height:18px;border-radius:6px;font-size:12px;font-weight:500;border:1px solid #d1d9e0;background:#f6f8fa;color:#25292e;box-shadow:0 1px 0 0 #1f23280a}
+  .sb.link{border-color:transparent;background:transparent;box-shadow:none;color:#0969da}
+  .gh.dark .sb{background:#212830;border-color:#3d444d;color:#f0f6fc} .gh.dark .sb.link{background:transparent;border-color:transparent;color:#4493f8}
+  /* menu mockup: GitHub's own Sort menu metrics (measured) */
+  .menus{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .menu{width:320px;max-width:100%;border-radius:12px;background:#fff;box-shadow:0 0 0 1px #d1d9e0,0 6px 18px #25292e1f;padding:8px 0;font-size:14px;line-height:21px;color:#1f2328}
+  .menu.dark{background:#151b23;box-shadow:0 0 0 1px #3d444d;color:#f0f6fc}
+  .menu .t{padding:6px 16px;font-weight:600}
+  .menu .h{padding:6px 16px;font-size:12px;line-height:18px;font-weight:600;color:#59636e} .menu.dark .h{color:#9198a1}
+  .menu .i{display:flex;align-items:center;gap:8px;height:32px;margin:0 8px;padding:0 8px;border-radius:6px}
+  .menu .i.focus{background:#818b981f}
+  .menu .lead{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+  .menu .box{border:1px solid #818b98;border-radius:3px;background:#fff} .menu.dark .box{background:#0d1117}
+  .menu .box.on{background:#0969da;border-color:#0969da} .menu.dark .box.on{background:#1f6feb;border-color:#1f6feb}
+  .menu .help{margin:0 16px 4px 40px;font-size:12px;line-height:18px;color:#59636e} .menu.dark .help{color:#9198a1}
+  .menu hr{border:0;border-top:1px solid #d1d9e0;margin:8px 0} .menu.dark hr{border-color:#3d444d}
+  .menu .dis{color:#818b98}
+  .anno{font-size:11px;color:var(--accent);font-weight:600}
+  svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+</style></head><body><main>
+<h1>#151 · Remember the sort order on repository pull request and issue lists — re-plan</h1>
+<p class="meta">Issue <a href="https://github.com/cattanisimone/gh-reloaded/issues/151">cattanisimone/gh-reloaded#151</a> · PR #152 · Size: normal · Goal: keep the product contract approved at <code>24c83c3</code> and the behaviour already confirmed live, and rebuild only the strip's and the menu's <b>rendering</b> from one declarative element inventory, so every visible detail of the issue's boards is written down, rendered from data and tested once, instead of being found one review round at a time.</p>
+
+<h2>What changes for users</h2>
+<ul>
+<li>Nothing in the behaviour approved at <code>24c83c3</code>: same arrival rules, one navigation per arrival, same strip states and copy, same storage, same Settings switch.</li>
+<li>The <b>Change order</b> menu gets a visible title (“Order for pull requests in web”), a divider between <i>Sort by</i> and <i>Order</i>, and a real checkbox (16px square) for <i>Use for all repositories</i>; the ✓ stays only on the two radio groups.</li>
+<li>The strip's buttons follow the boards: actions that store or open the menu (<i>Change order ▾</i>, <i>Remember an order ▾</i>, <i>Remember for …</i>, <i>Make &lt;S&gt; my order</i>) are small default buttons; actions that only navigate (<i>Use &lt;E&gt;</i>, <i>Reset to Newest</i>) are link-coloured.</li>
+<li>The strip's bold follows the issue's binding copy: the scope is bold only in <i>Applied</i>; in <i>Not applied</i> and <i>Differs</i> it is plain.</li>
+</ul>
+
+<h2>Why the previous attempts did not converge</h2>
+<table>
+<tr><th>Round (head)</th><th>What the reviewer found</th><th>Why that attempt failed</th></tr>
+<tr><td>Plan review 1 (<code>29eef2b</code>)</td><td>Responsive rule wrong (<code>margin-left:auto</code>, “one line at 800”); strip sized to the <i>/issues</i> FilterRow instead of the search box; alias routes ambiguous.</td><td>A layout rule and a width were <b>chosen</b>, not measured with the longest copy and not read from the issue's text. Fixed at <code>24c83c3</code> with the measured table below (approved).</td></tr>
+<tr><td>Implementation review (<code>e9e17b6</code>)</td><td>Menu title only in <code>aria-label</code>; <i>Use for all repositories</i> has no visible checkbox and shows the radio ✓ when checked.</td><td>The approved visual contract covered the <b>strip's geometry only</b>; the menu had no contract row. The code built the menu imperatively and styled every <code>[aria-checked=true]</code> with one ✓ rule, so the ARIA roles differed but the pixels did not.</td></tr>
+<tr><td>Not yet reported (found for this re-plan by comparing <code>e9e17b6</code> on fixtures with the boards and the issue)</td><td>No divider between <i>Sort by</i> and <i>Order</i>; <i>Make Oldest my order</i> and <i>Remember for …</i> are link-coloured (the Differs board draws a default button); the scope is bold in <i>Not applied</i> and <i>Differs</i> (the issue's copy has it plain).</td><td>Same cause: visible details are re-derived while coding, with no inventory to compare against. Patching each one would have cost one more round each.</td></tr>
+</table>
+<p class="small">Root cause: the boards and the issue's copy table were never transcribed into one checkable list of elements. The behaviour and the strip geometry, which <i>were</i> written down as tables, converged in one round and were confirmed live by the reviewer (“everything else matches”).</p>
+
+<h2>Constraints shown so far</h2>
+<p class="small">Sources: <span class="src">I</span> issue #151 · <span class="src">B</span> issue boards · <span class="src">R1</span> plan review 1 · <span class="src">R2</span> plan approval · <span class="src">R3</span> implementation review · <span class="src">N</span> GitHub's own Sort and Label menus, measured anonymously on a public repository on 2026-11-30. Status is at head <code>e9e17b6</code>.</p>
+<div class="scroll"><table>
+<tr><th>#</th><th>Constraint</th><th>Source</th><th>At e9e17b6</th></tr>
+<tr><td>C1</td><td>Strip between the search box and the list header; never above the search box, never inside its flex row, never attached to GitHub's Sort.</td><td><span class="src">I</span><span class="src">R1</span></td><td class="ok">met</td></tr>
+<tr><td>C2</td><td>Strip left border edge = search box left border edge, 0 ±1px, both lists.</td><td><span class="src">I</span><span class="src">R2</span></td><td class="ok">met (live)</td></tr>
+<tr><td>C3</td><td>Strip width = search box width: <i>/pulls</i> 1196 / 796 / 512 / 358 signed in, 1232 / 1052 / 768 / 358 anonymous; <i>/issues</i> 1156 / 756 / 456 / 302 signed in (40px short of the Save-view row, declared), 1196 / 796 / 496 / 342 anonymous (1500 / 1100 / 800 / 390).</td><td><span class="src">I</span><span class="src">R1</span><span class="src">R2</span></td><td class="ok">met (live)</td></tr>
+<tr><td>C4</td><td>One wrap rule at every width, no breakpoint, no <code>margin-left:auto</code>: actions on the sentence's line when they fit, else left-aligned below at 13px.</td><td><span class="src">R1</span></td><td class="ok">met</td></tr>
+<tr><td>C5</td><td>Per-case lines and heights (width × 4 page variants × 7 states, longest copy) asserted at all four widths.</td><td><span class="src">R1</span><span class="src">R2</span></td><td class="ok">met</td></tr>
+<tr><td>C6</td><td>Never: clipped or ellipsised text, actions over the sentence, horizontal page scroll, the triage panel or the list header overlapped.</td><td><span class="src">R1</span></td><td class="ok">met</td></tr>
+<tr><td>C7</td><td>Gap search → strip 8px on <i>/pulls</i>, 12px on <i>/issues</i> (parent's gap, no margin); search box unchanged before vs after.</td><td><span class="src">R2</span></td><td class="ok">met (live)</td></tr>
+<tr><td>C8</td><td>Light and dark from Primer variables; text contrast ≥ 4.5.</td><td><span class="src">I</span><span class="src">R3</span></td><td class="ok">met</td></tr>
+<tr><td>C9</td><td>Binding copy: strip wording in sentences, short label on buttons, no mention of a link.</td><td><span class="src">I</span></td><td class="ok">met</td></tr>
+<tr><td>C10</td><td>Bold exactly as the issue's table: Applied “Your order for <b>&lt;scope&gt;</b> is applied: <b>E</b>.”; Not applied “… (<b>Newest</b>). Your order for &lt;scope&gt; is <b>E</b>.”; Differs “Showing <b>S</b>. Your order for &lt;scope&gt; is <b>E</b>.”</td><td><span class="src">I</span></td><td class="bad">not met (scope bold everywhere)</td></tr>
+<tr><td>C11</td><td>Button style per board: Change order ▾ and Make &lt;S&gt; my order are default buttons; Reset to Newest and Use &lt;E&gt; are link-coloured.</td><td><span class="src">B</span></td><td class="bad">not met (only menu buttons are default)</td></tr>
+<tr><td>C12</td><td>Menu title visible as first row: “Order for &lt;list&gt; in &lt;repo&gt;”, bold 14px, 16px side padding; <code>aria-label</code> kept.</td><td><span class="src">R3</span><span class="src">B</span></td><td class="bad">not met</td></tr>
+<tr><td>C13</td><td>Group headings “Sort by”, “Order”: 12px / 600 / 18px, muted, text at +16px, row 30px.</td><td><span class="src">N</span><span class="src">B</span></td><td class="warn">close (28px row)</td></tr>
+<tr><td>C14</td><td>Full-width dividers: between Sort by and Order, before the checkbox, before Reset to Newest.</td><td><span class="src">B</span><span class="src">N</span></td><td class="bad">first one missing</td></tr>
+<tr><td>C15</td><td>Items: 32px rows, 8px side margin, 6px radius, 14px / 21px; a 16px leading slot at +16px; text at +40px on every item.</td><td><span class="src">N</span></td><td class="warn">text at +36</td></tr>
+<tr><td>C16</td><td>Radio rows: a 16px check icon in the slot only when checked; exactly one per group.</td><td><span class="src">N</span><span class="src">R3</span></td><td class="ok">met (glyph ✓)</td></tr>
+<tr><td>C17</td><td>Checkbox row: 16×16 box in the same slot, 1px border, radius 3px, empty when unchecked, accent fill with a white tick when checked, never the radio ✓; muted when disabled.</td><td><span class="src">R3</span><span class="src">N</span><span class="src">B</span></td><td class="bad">not met</td></tr>
+<tr><td>C18</td><td>Help text under the checkbox at the item text column (+40px), 12px muted, wraps.</td><td><span class="src">B</span></td><td class="warn">at +36</td></tr>
+<tr><td>C19</td><td>Placement: at 1280 the menu ends on the button's right edge; at 390 it starts under the button; ≥ 8px inside the window.</td><td><span class="src">I</span><span class="src">R3</span></td><td class="ok">met (live)</td></tr>
+<tr><td>C20</td><td>Menu-button keyboard: Enter or Space opens on the checked item, arrows, Home / End, Escape returns focus, Tab closes; <code>aria-checked</code>; checkbox disabled while Newest is checked.</td><td><span class="src">I</span></td><td class="ok">met</td></tr>
+<tr><td>C21</td><td>Behaviour: criteria 1–21, one navigation per arrival, Back / Forward, A → B → A, Code tab → Pulls, nothing on <i>/issues/views</i> or <i>/issues/1</i>, Settings switch and storage key.</td><td><span class="src">I</span><span class="src">R3</span></td><td class="ok">met (live)</td></tr>
+<tr><td>C22</td><td>Alias routes <code>/R/pulls/&lt;login&gt;</code> and <code>/R/pulls/assigned|mentioned|review-requested/&lt;login&gt;</code> are the list; all-digit logins included.</td><td><span class="src">R1</span></td><td class="ok">met</td></tr>
+</table></div>
+
+<h2>New approach</h2>
+<ol>
+<li><b>Freeze what passed.</b> Routes, arrival guard, storage, strip placement, width and wrap rule (C1–C9, C19–C22) stay as they are at <code>e9e17b6</code>: no rewrite of reviewed behaviour, and the responsive table below stays the contract.</li>
+<li><b>The element inventory is the spec.</b> The tables “Strip” and “Menu” below list every visible element (text, bold, style, slot, metric) with its source. Nothing visible exists outside them.</li>
+<li><b>Render from data.</b> <code>model.js</code> gets two pure view functions: <code>stripView(state)</code> (segments with bold, actions with <code>style: "default" | "link"</code>) and <code>menuView({list, repo, showing, global})</code>, which returns the ordered rows <code>title · heading · radio×3 · separator · heading · radio×2 · separator · checkbox · help · separator · item</code>. <code>content.js</code> keeps one small renderer with one branch per row kind (it replaces the hand-built <code>group()</code> / <code>radios()</code> / <code>sep()</code> code). The CSS has one class per row kind; the global <code>[aria-checked=true]::before</code> rule is deleted.</li>
+<li><b>One test per inventory row.</b> Unit tests compare <code>stripView</code> and <code>menuView</code> with the inventory (copy, bold, style, order: fast, font-independent). One e2e menu-geometry test measures the slot, the text column, the box and the dividers in light and dark. The layout spec of the strip is unchanged.</li>
+</ol>
+<div class="scroll"><svg viewBox="0 0 860 150" width="100%" role="img" aria-label="Inventory to view functions to renderer to tests">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<g font-size="13" fill="#1f2328">
+<rect x="10" y="20" width="170" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="45" font-weight="600">Element inventory</text><text x="22" y="65" fill="#59636e" font-size="12">issue copy · boards ·</text><text x="22" y="80" fill="#59636e" font-size="12">review · native menu</text>
+<rect x="230" y="20" width="190" height="70" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="242" y="45" font-weight="600">model.js (pure)</text><text x="242" y="65" font-size="12">stripView(state)</text><text x="242" y="80" font-size="12">menuView(list, repo, …)</text>
+<rect x="470" y="20" width="170" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="482" y="45" font-weight="600">content.js renderer</text><text x="482" y="65" fill="#59636e" font-size="12">one branch per row kind</text><text x="482" y="80" fill="#59636e" font-size="12">+ content.css classes</text>
+<rect x="690" y="20" width="160" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="702" y="45" font-weight="600">Strip and menu</text><text x="702" y="65" fill="#59636e" font-size="12">on the list page</text>
+<line x1="180" y1="55" x2="228" y2="55" stroke="#59636e" marker-end="url(#ar)"/><line x1="420" y1="55" x2="468" y2="55" stroke="#59636e" marker-end="url(#ar)"/><line x1="640" y1="55" x2="688" y2="55" stroke="#59636e" marker-end="url(#ar)"/>
+<text x="230" y="125" fill="#1a7f37" font-size="12">unit: view = inventory (copy, bold, style, order)</text>
+<text x="560" y="125" fill="#1a7f37" font-size="12">e2e: menu geometry, light + dark</text>
+<line x1="325" y1="92" x2="325" y2="110" stroke="#1a7f37" stroke-dasharray="3 3"/><line x1="770" y1="92" x2="770" y2="110" stroke="#1a7f37" stroke-dasharray="3 3"/>
+</g></svg></div>
+
+<h2>Element inventory (mockup)</h2>
+<h3>Strip, every state (fictional repository <code>acme/web</code>; outlined = changed by this re-plan)</h3>
+<div class="gh">
+<div class="search">is:pr state:open sort:updated-desc</div>
+<div class="strip"><span class="txt">Your order for <b>pull requests in web</b> is applied: <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb">Change order ▾</span><span class="sb link">Reset to Newest</span></span></div>
+<div class="strip"><span class="txt">Showing GitHub's default order (<b>Newest</b>). Your order for <span class="new">pull requests in web</span> is <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb link">Use Last updated</span><span class="sb">Change order ▾</span></span></div>
+<div class="strip"><span class="txt">Sorted by <b>Oldest first</b> for this visit.</span><span class="acts"><span class="sb new">Remember for pull requests in web</span></span></div>
+<div class="strip"><span class="txt">Showing <b>Oldest first</b>. Your order for <span class="new">pull requests in web</span> is <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb new">Make Oldest my order</span><span class="sb link">Use Last updated</span></span></div>
+<div class="strip"><span class="txt">GitHub's default order (<b>Newest</b>) is kept for issues in web.</span><span class="acts"><span class="sb">Change order ▾</span></span></div>
+<div class="strip"><span class="txt">Back to GitHub's default order (<b>Newest</b>) for pull requests in web. Your order for all repositories (<b>Last updated, newest first</b>) no longer applies here.</span><span class="acts"><span class="sb">Remember an order ▾</span></span></div>
+</div>
+<div class="gh dark">
+<div class="search">is:pr state:open sort:created-asc</div>
+<div class="strip"><span class="txt">Showing <b>Oldest first</b>. Your order for pull requests in web is <b>Last updated, newest first</b>.</span><span class="acts"><span class="sb">Make Oldest my order</span><span class="sb link">Use Last updated</span></span></div>
+</div>
+<table>
+<tr><th>State</th><th>Sentence (bold in <b>bold</b>)</th><th>Actions, in order (style)</th></tr>
+<tr><td>Applied</td><td>Your order for <b>&lt;scope&gt;</b> is applied: <b>E</b>.</td><td>Change order ▾ (default) · Reset to Newest (link)</td></tr>
+<tr><td>Not applied</td><td>Showing GitHub's default order (<b>Newest</b>). Your order for &lt;scope&gt; is <b>E</b>.</td><td>Use &lt;E&gt; (link) · Change order ▾ (default)</td></tr>
+<tr><td>Offer</td><td>Sorted by <b>S</b> for this visit.</td><td>Remember for &lt;list&gt; in &lt;repo&gt; (default)</td></tr>
+<tr><td>Differs</td><td>Showing <b>S</b>. Your order for &lt;scope&gt; is <b>E</b>.</td><td>Make &lt;S&gt; my order (default) · Use &lt;E&gt; (link)</td></tr>
+<tr><td>Default kept</td><td>GitHub's default order (<b>Newest</b>) is kept for &lt;list&gt; in &lt;repo&gt;.</td><td>Change order ▾ (default)</td></tr>
+<tr><td>Cleared</td><td>Back to GitHub's default order (<b>Newest</b>) for &lt;list&gt; in &lt;repo&gt;. [+ Your order for all repositories (<b>G</b>) no longer applies here.]</td><td>Remember an order ▾ (default)</td></tr>
+</table>
+<p class="small">Default and link buttons have the same box (1px border, transparent on the link style, <code>4px 8px</code> padding, min 28px), so restyling changes no width and the responsive table stays valid; a plain scope is narrower than a bold one, so a cell can only lose a line, which the table records after measurement.</p>
+
+<h3>Menu (light: Last updated, newest first showing, global off · dark: global on)</h3>
+<div class="menus">
+<div class="menu" role="img" aria-label="Menu mockup, light">
+<div class="t new">Order for pull requests in web</div>
+<div class="h">Sort by</div>
+<div class="i"><span class="lead"></span>Created on</div>
+<div class="i focus"><svg class="lead" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Last updated</div>
+<div class="i"><span class="lead"></span>Total comments</div>
+<hr class="new">
+<div class="h">Order</div>
+<div class="i"><span class="lead"></span>Oldest</div>
+<div class="i"><svg class="lead" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Newest</div>
+<hr>
+<div class="i"><span class="lead box new"></span>Use for all repositories</div>
+<div class="help">Only fills repositories that have no order of their own.</div>
+<hr>
+<div class="i"><span class="lead"></span>Reset to Newest</div>
+</div>
+<div class="menu dark" role="img" aria-label="Menu mockup, dark">
+<div class="t">Order for issues in web</div>
+<div class="h">Sort by</div>
+<div class="i"><span class="lead"></span>Created on</div>
+<div class="i"><svg class="lead" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Last updated</div>
+<div class="i"><span class="lead"></span>Total comments</div>
+<hr>
+<div class="h">Order</div>
+<div class="i"><svg class="lead" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Oldest</div>
+<div class="i"><span class="lead"></span>Newest</div>
+<hr>
+<div class="i"><span class="lead box on"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="#fff" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg></span>Use for all repositories</div>
+<div class="help">Only fills repositories that have no order of their own.</div>
+<hr>
+<div class="i"><span class="lead"></span>Reset to Newest</div>
+</div>
+</div>
+<p class="anno">x positions from the menu's left border edge: title and headings text +16 · slot (check icon or box) +16, 16×16 · every item's text and the help text +40 · items 32px high, 8px side margin.</p>
+<table>
+<tr><th>Row kind</th><th>Content</th><th>Metrics</th><th>ARIA</th><th>Source</th></tr>
+<tr><td>title</td><td>Order for &lt;list&gt; in &lt;repo&gt;</td><td>14px / 600 / 21px, padding 6px 16px, wraps</td><td><code>role=none</code>, <code>aria-hidden</code>; same string as the menu's <code>aria-label</code></td><td><span class="src">R3</span><span class="src">B</span></td></tr>
+<tr><td>heading</td><td>Sort by · Order</td><td>12px / 600 / 18px, muted, padding 6px 16px (30px row)</td><td>labels its <code>group</code></td><td><span class="src">N</span></td></tr>
+<tr><td>radio</td><td>Created on · Last updated · Total comments / Oldest · Newest</td><td>32px, margin 0 8px, padding 0 8px, radius 6px, 14px / 21px, gap 8px; check icon 16×16 only when checked</td><td><code>menuitemradio</code>, <code>aria-checked</code></td><td><span class="src">N</span><span class="src">I</span></td></tr>
+<tr><td>separator</td><td>×3</td><td>1px full width, 8px above and below</td><td><code>separator</code></td><td><span class="src">B</span><span class="src">N</span></td></tr>
+<tr><td>checkbox</td><td>Use for all repositories</td><td>as radio; box 16×16, 1px <code>--control-borderColor-emphasis</code>, radius 3px; checked: <code>--control-checked-bgColor</code> fill, white tick; disabled: muted text and border</td><td><code>menuitemcheckbox</code>, <code>aria-checked</code>, <code>aria-disabled</code>, <code>aria-describedby</code> = help</td><td><span class="src">R3</span><span class="src">N</span></td></tr>
+<tr><td>help</td><td>Only fills repositories that have no order of their own.</td><td>12px / 18px muted, starts at +40px</td><td>description of the checkbox</td><td><span class="src">I</span><span class="src">B</span></td></tr>
+<tr><td>item</td><td>Reset to Newest</td><td>as radio, empty slot</td><td><code>menuitem</code></td><td><span class="src">I</span></td></tr>
+</table>
+<h2>Visual contract</h2>
+<table id="visual-contract">
+<tr><th>Reference</th><td>The issue's approved boards (strip under the search box: muted box, 12px muted text, default button for Change order ▾ and Make &lt;S&gt; my order, link-coloured Reset to Newest and Use &lt;E&gt;; menu with a title, Sort by / Order groups, a divider between them, a square checkbox for Use for all repositories) and the issue's text where it overrides them (binding copy and bold, menu placement). For the menu's row metrics, the issue says the menu mirrors GitHub's own Sort menu, so the native Sort menu of the list header (<code>ActionList</code> single-select) and the native multi-select checkbox of the Label filter are the measured neighbours. Native neighbour for the strip box: the search field (<code>[role=search]</code> landmark).</td></tr>
+<tr><th>Anchor</th><td>Strip: border box of the search field; the strip's left border edge equals the left border edge of the <code>[role=search]</code> landmark labelled “Pull requests” / “Issues”, 0 ±1px; the sentence's first glyph sits 13px inside it, and wrapped actions start at the same 13px. Rejected: the page header, the list container, the <i>/issues</i> FilterRow (wider than the search box when signed in). Menu: its own border box; the title's and headings' first glyph at +16px, every item's and the help text's first glyph at +40px (visible text start, not the item box, which starts at +8px), the check icon and the checkbox's border box at +16px. Placement: the Change order button's border box.</td></tr>
+<tr><th>Width</th><td>Strip: the search box's border-box width (widthShare 1.00), kept in sync with a ResizeObserver; values in C3. Menu: 320px (Primer medium overlay), at most the window width minus 16px; no other cap.</td></tr>
+<tr><th>Responsive</th><td>Strip at 1500 / 1100 / 800 / 390: one wrap rule, no breakpoint (actions on the sentence's line when they fit, otherwise left-aligned below at 13px; then the sentence wraps, then buttons wrap among themselves, then a label wraps); per-case lines and heights in the tables below. Menu: 1500 / 1100 / 1280 end on the button's right edge; 800 and 390 start under the button when it fits, else clamped 8px inside the window; title and help text wrap, nothing is cut. Never: clipped text, overlap, horizontal page scroll.</td></tr>
+<tr><th>Native controls</th><td>The search field, GitHub's Save-view button on <i>/issues</i>, the My PR triage panel, the list header and the list keep their size and place; the strip only pushes the list down by its height plus the gap. The open menu covers the list but never the Change order button.</td></tr>
+<tr><th>Evidence</th><td>Live: anonymous probe of a public repository's <i>/pulls</i> and <i>/issues</i> with the extension loaded unpacked, light and dark, before (feature off) and after (feature on) at the same state (same <code>q</code>, same rows) and the same viewport, menu open at 1280 and 390; native Sort and Label menus measured on the same page (2026-11-30). Signed-in layouts (left sidebar, Save view, triage panel) on the playground when the factory session is available, otherwise <code>Not verified on live github.com</code> for those variants. Fixture tests separately: <code>sort-order-layout.spec.js</code> (strip), <code>sort-order-menu.spec.js</code> (menu geometry, new), <code>sort-order-a11y.spec.js</code>.</td></tr>
+<tr><th>Expected</th><td>Strip: left − search.left = 0 ±1px and width − search.width = 0 ±1px (widthShare 1.00 ±0.01) on every list, width and state; gap 8px ±1px on <i>/pulls</i>, 12px ±1px on <i>/issues</i>; search rect unchanged 0 ±1px before vs after; height and lines per the tables (lines ±1 for fonts); default and link buttons equal height ±0.5px. Menu: title glyph and heading glyphs at +16 ±1px; slot border box at +16 ±1px, 16×16 ±0.5px; every item and help text glyph at +40 ±1px; item rows 32 ±1px, heading rows 30 ±1px; exactly 3 separators; checkbox radius 3 ±0.5px, unchecked fill = menu background, checked fill = accent; exactly two check icons, none on the checkbox row; at 1280 menu.right = button.right ±1px; at 390 menu.left = button.left ±1px or clamped, ≥ 8px ±1px to each window edge; contrast ≥ 4.5 light and dark.</td></tr>
+</table>
+
+<h2 id="responsive">Responsive behaviour of the strip (approved at 24c83c3, unchanged)</h2>
+<p class="small">Measured live on 2026-11-29 with the longest copy of each state (repository <code>platform-web-console</code>). Cell = sentence lines, where the actions sit (→ end of the sentence's line, ↓ one row below at 13px, ↓↓ two rows, * a label wraps), strip height px. A plain scope (C10) can only shorten a sentence: any cell that loses a line is updated from the measurement in the same pull request, never absorbed by the ±1 tolerance.</p>
+<h3>Pull requests, signed in (left sidebar), with or without the triage panel</h3><div class="scroll"><table class="rt"><tr><th>State \ viewport (strip px)</th><th>1500 (1196)</th><th>1100 (796)</th><th>800 (512)</th><th>390 (358)</th></tr><tr><td>Applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>2 ↓ 78</td></tr><tr><td>Not applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓ 96</td></tr><tr><td>Offer</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td><td>1 ↓ 60</td></tr><tr><td>Differs</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓↓ 128</td></tr><tr><td>Default kept</td><td>1 → 38</td><td>1 → 38</td><td>2 ↓ 78</td><td>2 ↓ 78</td></tr><tr><td>Cleared</td><td>1 → 38</td><td>1 → 38</td><td>2 ↓ 78</td><td>2 ↓ 78</td></tr><tr><td>Cleared + global</td><td>1 → 38</td><td>2 ↓ 78</td><td>3 ↓ 96</td><td>4 ↓ 114</td></tr></table></div>
+<h3>Pull requests, anonymous (no sidebar), with or without the triage panel</h3><div class="scroll"><table class="rt"><tr><th>State \ viewport (strip px)</th><th>1500 (1232)</th><th>1100 (1052)</th><th>800 (768)</th><th>390 (358)</th></tr><tr><td>Applied</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td></tr><tr><td>Not applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓ 96</td></tr><tr><td>Offer</td><td>1 → 38</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td></tr><tr><td>Differs</td><td>1 → 38</td><td>1 ↓ 60</td><td>1 ↓ 60</td><td>3 ↓↓ 128</td></tr><tr><td>Default kept</td><td>1 → 38</td><td>1 → 38</td><td>1 → 38</td><td>2 ↓ 78</td></tr><tr><td>Cleared</td><td>1 → 38</td><td>1 → 38</td><td>1 → 38</td><td>2 ↓ 78</td></tr><tr><td>Cleared + global</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>4 ↓ 114</td></tr></table></div>
+<h3>Issues, signed in (Save-view button beside the search: strip = search box, 40px short of the list)</h3><div class="scroll"><table class="rt"><tr><th>State \ viewport (strip px)</th><th>1500 (1156)</th><th>1100 (756)</th><th>800 (456)</th><th>390 (302)</th></tr><tr><td>Applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓ 96</td></tr><tr><td>Not applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓↓ 128</td></tr><tr><td>Offer</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓* 96</td></tr><tr><td>Differs</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓↓ 128</td></tr><tr><td>Default kept</td><td>1 → 38</td><td>1 → 38</td><td>2 ↓ 78</td><td>2 ↓ 78</td></tr><tr><td>Cleared</td><td>1 → 38</td><td>1 → 38</td><td>2 ↓ 78</td><td>2 ↓ 78</td></tr><tr><td>Cleared + global</td><td>1 → 38</td><td>2 ↓ 78</td><td>3 ↓ 96</td><td>4 ↓ 114</td></tr></table></div>
+<h3>Issues, anonymous (no Save-view button: strip = search box = list)</h3><div class="scroll"><table class="rt"><tr><th>State \ viewport (strip px)</th><th>1500 (1196)</th><th>1100 (796)</th><th>800 (496)</th><th>390 (342)</th></tr><tr><td>Applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>2 ↓ 78</td></tr><tr><td>Not applied</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓ 96</td></tr><tr><td>Offer</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td><td>1 ↓ 60</td></tr><tr><td>Differs</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td><td>3 ↓↓ 128</td></tr><tr><td>Default kept</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td></tr><tr><td>Cleared</td><td>1 → 38</td><td>1 → 38</td><td>1 ↓ 60</td><td>2 ↓ 78</td></tr><tr><td>Cleared + global</td><td>1 → 38</td><td>2 ↓ 78</td><td>3 ↓ 96</td><td>4 ↓ 114</td></tr></table></div>
+<h2>Route matrix (unchanged)</h2>
+<div class="scroll"><table>
+  <tr><th>Route / view</th><th>What the feature does</th><th>How the user gets back</th></tr>
+  <tr><td><code>/R/pulls</code>, <code>/R/pulls/</code>, <code>/R/issues</code> (with or without <code>q</code>, empty <code>q</code> = none)</td><td>Applies on arrival (conditions 1–6), strip per table</td><td>Back leaves the list (replaced entry)</td></tr>
+  <tr><td><code>/R/pulls/&lt;login&gt;</code>, <code>/R/pulls/assigned/&lt;login&gt;</code>, <code>/R/pulls/mentioned/&lt;login&gt;</code>, <code>/R/pulls/review-requested/&lt;login&gt;</code> (always under a repository <code>/R/</code>; GitHub server-redirects <code>/R/pulls?q=is:pr is:open author:X</code> to <code>/R/pulls/X</code>, 302, and likewise for assignee, mentions, review-requested; with a <code>sort:</code> in <code>q</code> there is no redirect; all observed live). An all-digit segment is a login too: <code>/R/pulls/123</code> returns 200 as the list for <code>author:123</code>; a pull request lives at <code>/R/pull/&lt;n&gt;</code> (singular), never under <code>/R/pulls/</code>.</td><td>Treated as the list, with <code>q</code> = GitHub's own expansion shown in its search box, observed: <code>is:pr state:open author:X</code>, <code>…assignee:X</code>, <code>…mentions:X</code>, <code>…review-requested:X</code>; navigates once to <code>/R/pulls?q=&lt;expansion&gt;&nbsp;sort:E</code>.</td><td>Back leaves the list</td></tr>
+  <tr><td>Same list, <code>q</code> changed (search, native Sort, Open/Closed, filters)</td><td>Not an arrival: never navigates; strip re-decided (Not applied / Differs / Offer / Applied)</td><td>Native controls</td></tr>
+  <tr><td><code>?page=2+</code></td><td>Never navigates; strip Not applied with <code>Use &lt;E&gt;</code> (drops <code>page</code>)</td><td>Pagination</td></tr>
+  <tr><td><code>/R/issues/views…</code>, <code>/R/pull/&lt;n&gt;</code>, <code>/R/issues/&lt;n&gt;</code>, <code>/R/issues/new</code>, <code>/R/issues/assigned/&lt;login&gt;</code> and any other <code>/R/issues/&lt;…&gt;</code> (GitHub does not redirect issue queries there, so the issue's exact <code>/R/issues</code> path holds), any deeper <code>/R/pulls/&lt;a&gt;/&lt;b&gt;</code> other than the three aliases, the global (no <code>/R/</code>) <code>/pulls</code> <code>/issues</code>, organization and user pages (<code>orgs</code>, <code>users</code> as owner segment), search, projects</td><td>Nothing (no strip, no navigation)</td><td>—</td></tr>
+  <tr><td>Arrivals: full load, repository tab (client-side, observed live), Back/Forward from another path, bfcache restore</td><td>Each counts once; A → list → A → list applies again only when <code>q</code> has no <code>sort:</code></td><td>Browser back/forward</td></tr>
+</table>
+
+</div>
+<h2>How it works (unchanged)</h2>
+<div class="scroll"><svg viewBox="0 0 860 250" width="100%" role="img" aria-label="Data flow: page events to content script, model decides, either one navigation with a session flag or a strip; orders in chrome.storage.local">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" fill="#1f2328">
+    <rect x="10" y="20" width="170" height="92" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="20" y="40" font-weight="600">github.com events</text><text x="20" y="58">full load · turbo:load</text><text x="20" y="74">popstate · pageshow</text><text x="20" y="90">URL poll · DOM mutations</text><text x="20" y="106" fill="#59636e">→ schedule scan</text>
+    <rect x="220" y="20" width="200" height="92" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+    <text x="230" y="40" font-weight="600">features/sort-order/content.js</text><text x="230" y="58">arrival? (path changed /</text><text x="230" y="74">full load w/o session flag)</text><text x="230" y="90">anchors: [role=search] + list</text><text x="230" y="106" fill="#59636e">reads ghsoOrders</text>
+    <rect x="460" y="20" width="180" height="92" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="470" y="40" font-weight="600">model.js (pure)</text><text x="470" y="58">parse q / sort: token</text><text x="470" y="74">effectiveOrder · shouldApply</text><text x="470" y="90">stripState · buildUrl</text><text x="470" y="106" fill="#59636e">unit-tested</text>
+    <rect x="680" y="20" width="170" height="60" rx="6" fill="#fff8c5" stroke="#9a6700"/>
+    <text x="690" y="40" font-weight="600">location.replace(url)</text><text x="690" y="58">+ sessionStorage one-shot</text><text x="690" y="72" fill="#59636e">ghso:nav (carry strip)</text>
+    <rect x="680" y="100" width="170" height="60" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+    <text x="690" y="120" font-weight="600">strip + menu</text><text x="690" y="138">after the search row</text><text x="690" y="152" fill="#59636e">actions write storage</text>
+    <rect x="220" y="160" width="200" height="60" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="230" y="180" font-weight="600">chrome.storage.local</text><text x="230" y="196">ghsoOrders · ghsoEnabled</text><text x="230" y="212" fill="#59636e">onChanged → re-render</text>
+    <path d="M180 66H218" stroke="#59636e" marker-end="url(#a)"/><path d="M420 66H458" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M640 50H678" stroke="#59636e" marker-end="url(#a)"/><path d="M640 90L678 125" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M320 158V114" stroke="#59636e" marker-end="url(#a)"/><path d="M765 160V200H424" stroke="#59636e" marker-end="url(#a)"/>
+    <text x="470" y="150" fill="#59636e">No network, no token, no background worker</text>
+  </g>
+</svg></div>
+
+<h3>Arrival and the one-navigation guard</h3>
+<div class="scroll"><svg viewBox="0 0 860 170" width="100%" role="img" aria-label="Arrival state machine">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" fill="#1f2328">
+    <rect x="10" y="50" width="150" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="28" y="74">new path is a list</text><text x="28" y="90" fill="#59636e">or full load</text>
+    <rect x="200" y="50" width="160" height="54" rx="27" fill="#ddf4ff" stroke="#0969da"/><text x="216" y="74">arrival pending</text><text x="216" y="90" fill="#59636e">wait for anchors</text>
+    <rect x="400" y="10" width="200" height="54" rx="27" fill="#fff8c5" stroke="#9a6700"/><text x="414" y="34">conditions 1–5 hold</text><text x="414" y="50" fill="#59636e">→ flag + replace (once)</text>
+    <rect x="400" y="96" width="200" height="54" rx="27" fill="#dafbe1" stroke="#1a7f37"/><text x="414" y="120">any condition fails</text><text x="414" y="136" fill="#59636e">→ consumed, strip only</text>
+    <rect x="640" y="10" width="210" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="654" y="34">next load reads the flag</text><text x="654" y="50" fill="#59636e">not an arrival (condition 6)</text>
+    <path d="M160 77H198" stroke="#59636e" marker-end="url(#b)"/><path d="M360 70L398 42" stroke="#59636e" marker-end="url(#b)"/><path d="M360 84L398 118" stroke="#59636e" marker-end="url(#b)"/><path d="M600 37H638" stroke="#59636e" marker-end="url(#b)"/>
+    <text x="640" y="110" fill="#59636e">same-path q change: never an arrival</text><text x="640" y="128" fill="#59636e">flag expires after 15 s, removed on read</text>
+  </g>
+</svg></div>
+<p class="small">Anchors, from the live probe (no CSS-module class is used): the search landmark is <code>[role="search"]</code> whose <code>aria-label</code> is "Pull requests" / "Issues" (the same anchor as My PR triage; the site header's <code>role=search</code> is labelled "Site"); the list is a <code>role="list"</code> element whose <code>aria-labelledby</code> heading reads "Pull requests" / "Issues" (present also on the empty "No pull requests matched" state). Insertion point: after the landmark if its parent is block flow (<code>/pulls</code>), else after the nearest ancestor whose parent is not a flex row (<code>/issues</code>: after <code>FilterRow</code>, inside the column <code>FilterContainer</code> with its 12px gap), chosen from computed style. Width: the strip's <code>width</code> is set to the landmark's border-box width and updated by a <code>ResizeObserver</code> on the landmark (both share the column's left edge, measured live); <code>max-width:100%</code> keeps it inside the column if the observer lags.</p>
+
+<h2>Changes by file</h2>
+<table>
+<tr><th>File</th><th>Change</th><th>Why</th></tr>
+<tr><td><code>features/sort-order/model.js</code></td><td>Add <code>style</code> to each action and fix the bold of the scope in <code>stripState</code>; new pure <code>menuView()</code> returning the ordered rows of the inventory. Routes, arrival, URL builder and reducers unchanged.</td><td>C10, C11, C12–C18 as data</td></tr>
+<tr><td><code>features/sort-order/content.js</code></td><td>Replace the hand-built menu (<code>group()</code>, <code>radios()</code>, <code>sep()</code>) by one renderer over <code>menuView()</code> rows; buttons take their class from <code>style</code>. Keyboard, placement, arrival and scan code unchanged.</td><td>One source for what is visible</td></tr>
+<tr><td><code>features/sort-order/content.css</code></td><td>One class per row kind (<code>-title</code>, <code>-h</code>, <code>-item</code>, <code>-lead</code>, <code>-box</code>, <code>-help</code>); delete <code>button[aria-checked=true]::before</code>; inline octicon check (SVG in the script, no remote code); <code>.ghso-default</code> no longer tied to menu buttons.</td><td>C13–C18</td></tr>
+<tr><td><code>screenshots/sort-order.svg</code>, <code>README.md</code></td><td>Mockup: menu title, divider, checkbox, button styles. README text unchanged unless a sentence describes the menu's look.</td><td>Docs in sync</td></tr>
+<tr><td><code>test/unit/sort-order-model.test.js</code></td><td>Inventory tables for <code>stripState</code> (copy, bold, style, order) and <code>menuView</code> (rows, checked, disabled).</td><td>Fast, font-independent</td></tr>
+<tr><td><code>test/e2e/sort-order-menu.spec.js</code> (new), <code>sort-order-a11y.spec.js</code></td><td>Menu geometry in light and dark (Expected above); a11y: title visible and equal to the accessible name, checkbox state, no ✓ on the checkbox row.</td><td>C12–C20</td></tr>
+</table>
+<p class="small">No change to <code>manifest.json</code>, <code>options/</code>, <code>PRIVACY.md</code>, storage keys or the arrival logic.</p>
+
+<h2>Data, permissions, privacy</h2>
+<p>Unchanged from the approved plan. <b>Token permissions: none.</b> No token read, no request, no new manifest permission (existing <code>storage</code>). Stored: <code>chrome.storage.local</code> <code>ghsoOrders</code> (per list: repository entries and an optional global order, keys lower-cased) and the <code>ghsoEnabled</code> switch; the tab's one-shot <code>sessionStorage</code> marker <code>ghso:nav</code>.</p>
+
+<h2>Test plan</h2>
+<table>
+<tr><th>Constraint / criterion</th><th>Test</th><th>Name</th></tr>
+<tr><td>C10, C11, C9 (every state's copy, bold, button order and style)</td><td>unit</td><td><code>stripState</code> › matches the strip inventory (6 states + Cleared with global)</td></tr>
+<tr><td>C12–C18, C20 (rows, order, checked, disabled)</td><td>unit</td><td><code>menuView</code> › matches the menu inventory; checkbox disabled while Newest is checked</td></tr>
+<tr><td>C12–C18 geometry, light and dark</td><td>e2e fixture</td><td><code>sort-order-menu.spec.js</code> › title, slot, text column, row heights, 3 separators, box and fill, two check icons</td></tr>
+<tr><td>C11 widths unchanged</td><td>e2e fixture</td><td><code>sort-order-layout.spec.js</code> › default and link buttons have equal boxes</td></tr>
+<tr><td>C1–C8 (responsive tables)</td><td>e2e fixture</td><td><code>sort-order-layout.spec.js</code> (unchanged, cells refreshed only if C10 removes a line)</td></tr>
+<tr><td>C19, C20 keyboard, focus, placement</td><td>e2e fixture</td><td><code>sort-order-a11y.spec.js</code> (plus: title visible = accessible name)</td></tr>
+<tr><td>Criteria 1–21, C21, C22</td><td>unit + e2e</td><td>Existing <code>sort-order.spec.js</code>, <code>sort-order-arrival.spec.js</code>, <code>options-sort-order.spec.js</code>, unchanged</td></tr>
+</table>
+<p class="small">Specs run in IMPLEMENT: every <code>sort-order*</code> spec and <code>options-sort-order</code>, new and changed ones three times; the complete suite is the CI check. <b>Live check</b> done for this re-plan: anonymous probe of a public repository's <i>/pulls</i>: GitHub's Sort menu has 8px vertical padding, 12px radius, 30px group headings (12px / 600 / 18px, text at +16), 32px items with 8px side margin and 6px radius, a 16×16 check icon at +16 and text at +40, a full-width divider between Sort by and Order; the Label filter's multi-select checkbox is 16×16 at +16, 1px border <code>#818b98</code>, radius 3px. In IMPLEMENT: the extension loaded unpacked on the same pages, before and after, menu open at 1280 and 390, light and dark.</p>
+
+<h2>Assumptions</h2>
+<ul>
+<li><b>Menu metrics follow GitHub's own Sort menu</b> (32px items, text at +40, 16px slot at +16, 320px wide) — rejected: the board's ≈28px rows and ≈300px width, because the issue says the menu mirrors GitHub's Sort menu and the board is a drawn overlay; the board's structure (title, groups, dividers, checkbox) is kept.</li>
+<li><b>Checked rows are not tinted at rest</b>, only the hovered or focused row, as in GitHub's Sort menu — rejected: the board's grey on both checked rows, which reads as two focused rows.</li>
+<li><b>Button style rule</b>: actions that store or open the menu are default buttons, actions that only navigate are link-coloured (Applied and Differs boards) — rejected: “first button is default”, which would make <i>Use &lt;E&gt;</i> a default button and <i>Change order ▾</i> a link in Not applied.</li>
+<li><b>The menu title is <code>aria-hidden</code></b> and the menu keeps its <code>aria-label</code> with the same string — rejected: <code>aria-labelledby</code> on the title, because the reviewer asked to keep the <code>aria-label</code> and a visible, unhidden title would be read twice.</li>
+<li>Carried from the approved plan: alias routes count as the list; <code>sort:created-desc</code>, unknown and duplicate <code>sort:</code> are unsupported; actions on the sentence's line when they fit, else left-aligned below; long labels wrap inside the button; menu picks apply at once; arrival bookkeeping per tab with a one-shot <code>sessionStorage</code> marker; switching the feature on is not an arrival; one Settings switch, on by default.</li>
+</ul>
+
+<h2>Risks and open questions</h2>
+<ul>
+<li>The boards contain another detail not in the inventory → default: the inventory is checked against all five boards and the issue's copy table before coding; anything found later is added to the inventory and its test, not patched alone.</li>
+<li>A plain scope changes a responsive cell → default: re-measure that cell and update the table in the same PR.</li>
+<li>Primer variables for the checkbox (<code>--control-borderColor-emphasis</code>, <code>--control-checked-bgColor</code>) missing on a page → default: fallbacks <code>#818b98</code> and <code>#0969da</code>.</li>
+<li>Signed-in variants cannot be opened by the probe → default: <code>Not verified on live github.com</code> for them, with what to look at.</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul><li>Any change to arrival, routes, storage, copy wording or strip geometry approved at <code>24c83c3</code>.</li><li>Remembering filters or whole queries; saved views; global dashboards, search, projects; GitHub Enterprise; sync; Best match and reactions orders; any write to GitHub or token use.</li></ul>
+</main></body></html>
