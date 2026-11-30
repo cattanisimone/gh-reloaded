@@ -27,11 +27,11 @@ const STATES = {
 const T = (s) => s.split(" ").map((c) => { const m = /^(\d)(→|↓↓|↓\*?|↓)(\d+)$/.exec(c); return { lines: +m[1], place: m[2], height: +m[3] }; });
 const TABLE = {
   "pulls signed": {
-    Applied: T("1→38 1↓60 2↓78 2↓78"), "Not applied": T("1→38 1↓60 2↓78 3↓96"), Offer: T("1→38 1→38 1↓60 1↓60"), Differs: T("1→38 1↓60 2↓78 3↓↓128"),
+    Applied: T("1→38 1↓60 2↓78 2↓78"), "Not applied": T("1→38 1↓60 2↓78 3↓96"), Offer: T("1→38 1→38 1↓60 1↓*78"), Differs: T("1→38 1↓60 2↓78 3↓↓128"),
     "Default kept": T("1→38 1→38 2↓78 2↓78"), Cleared: T("1→38 1→38 2↓78 2↓78"), "Cleared + global": T("1→38 2↓78 3↓96 4↓114"),
   },
   "pulls anonymous": {
-    Applied: T("1→38 1→38 1↓60 2↓78"), "Not applied": T("1→38 1↓60 2↓78 3↓96"), Offer: T("1→38 1→38 1→38 1↓60"), Differs: T("1→38 1↓60 1↓60 3↓↓128"),
+    Applied: T("1→38 1→38 1↓60 2↓78"), "Not applied": T("1→38 1↓60 2↓78 3↓96"), Offer: T("1→38 1→38 1→38 1↓*78"), Differs: T("1→38 1↓60 1↓60 3↓↓128"),
     "Default kept": T("1→38 1→38 1→38 2↓78"), Cleared: T("1→38 1→38 1→38 2↓78"), "Cleared + global": T("1→38 1↓60 2↓78 4↓114"),
   },
   "issues signed": {
@@ -39,7 +39,7 @@ const TABLE = {
     "Default kept": T("1→38 1→38 2↓78 2↓78"), Cleared: T("1→38 1→38 2↓78 2↓78"), "Cleared + global": T("1→38 2↓78 3↓96 4↓114"),
   },
   "issues anonymous": {
-    Applied: T("1→38 1↓60 2↓78 2↓78"), "Not applied": T("1→38 1↓60 2↓78 3↓96"), Offer: T("1→38 1→38 1↓60 1↓60"), Differs: T("1→38 1↓60 2↓78 3↓↓128"),
+    Applied: T("1→38 1→38 2↓78 2↓78"), "Not applied": T("1→38 1↓60 2↓78 3↓96"), Offer: T("1→38 1→38 1↓60 1↓60"), Differs: T("1→38 1↓60 2↓78 3↓↓128"),
     "Default kept": T("1→38 1→38 1↓60 2↓78"), Cleared: T("1→38 1→38 1↓60 2↓78"), "Cleared + global": T("1→38 2↓78 3↓96 4↓114"),
   },
 };
@@ -61,6 +61,16 @@ async function measure(page) {
     const text = st.querySelector(".ghso-text");
     const btns = [...st.querySelectorAll(".ghso-actions button")];
     const tops = [...new Set(btns.map((b) => Math.round(b.getBoundingClientRect().top)))];
+    // The visible edge of an action: the border box of a default button, the first and last glyph of a link.
+    const edges = (b) => {
+      const r = b.getBoundingClientRect();
+      if (!b.classList.contains("ghso-link")) return { left: r.left, right: r.right };
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const rects = [...range.getClientRects()];
+      return { left: Math.min(...rects.map((x) => x.left)), right: rects[rects.length - 1].right };
+    };
+    const glyphLeft = (() => { const w = document.createTreeWalker(text, NodeFilter.SHOW_TEXT); const n = w.nextNode(); const rg = document.createRange(); rg.setStart(n, 0); rg.setEnd(n, 1); return rg.getBoundingClientRect().left; })();
     const lh = parseFloat(getComputedStyle(text).lineHeight);
     const tr = r(text);
     const ar = r(st.querySelector(".ghso-actions"));
@@ -68,7 +78,8 @@ async function measure(page) {
       strip: r(st), search: r(search), header: r(header), list: r(list), text: tr, actions: ar,
       lines: Math.round(tr.height / lh), rows: tops.length,
       below: ar.top >= tr.bottom - 1,
-      firstButton: r(btns[0]), lastButton: r(btns[btns.length - 1]),
+      firstButton: r(btns[0]), lastButton: r(btns[btns.length - 1]), firstEdge: edges(btns[0]).left, lastEdge: edges(btns[btns.length - 1]).right, glyphLeft,
+      kinds: btns.map((b) => b.className),
       wrapped: btns.some((b) => b.getBoundingClientRect().height > 30),
       docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       btnOverflow: btns.some((b) => b.scrollWidth > b.clientWidth + 1),
@@ -136,9 +147,15 @@ for (const [name, v] of Object.entries(VARIANTS)) {
         expect(m.strip.top, at).toBeGreaterThanOrEqual(m.search.bottom);
         expect(m.strip.bottom, at).toBeLessThanOrEqual(m.header.top + 1);
         // One wrap rule.
-        if (m.below) expect(Math.abs(m.firstButton.left - (m.strip.left + 13)), at).toBeLessThanOrEqual(1.5);
-        else expect(Math.abs(m.strip.right - 9 - m.lastButton.right), at).toBeLessThanOrEqual(1.5);
-        expect(Math.abs(m.text.left - (m.strip.left + 13)), at).toBeLessThanOrEqual(1.5);
+        // C23, visible edges: the sentence's first glyph, the first action of a wrapped row (border box of a default button,
+        // first glyph of a link) and, when the actions share the sentence's line, the last action's edge are 13px from the
+        // strip's border box.
+        const detail = `${at} ${JSON.stringify({ glyph: m.glyphLeft - m.strip.left, first: m.firstEdge - m.strip.left, last: m.strip.right - m.lastEdge, kinds: m.kinds })}`;
+        expect(Math.abs(m.glyphLeft - (m.strip.left + 13)), detail).toBeLessThanOrEqual(1);
+        if (m.below) expect(Math.abs(m.firstEdge - (m.strip.left + 13)), detail).toBeLessThanOrEqual(1);
+        else expect(Math.abs(m.strip.right - 13 - m.lastEdge), detail).toBeLessThanOrEqual(1);
+        // The list header sits 16px under the strip (GitHub's own search-to-list gap).
+        expect(Math.abs(m.header.top - m.strip.bottom - 16), detail).toBeLessThanOrEqual(1);
         // Height formula from what was measured: 10 + sentence lines + (below: 4 + button rows).
         const rowH = m.wrapped ? m.actions.height : 28 * m.rows + 4 * (m.rows - 1);
         const formula = m.below ? 10 + 18 * m.lines + 4 + rowH : 10 + Math.max(18 * m.lines, rowH);
@@ -217,3 +234,73 @@ test("My PR triage above the search box and the strip below it, together", async
   expect(r.barBottom).toBeLessThanOrEqual(r.searchTop + 1);
   expect(r.stripTop).toBeGreaterThanOrEqual(r.searchBottom);
 });
+
+// The states of the strip's buttons, from the plan's states table (measured on GitHub's small default Fork button and on
+// Primer links): a default button rests on --button-default-*, darkens on hover and pressed (pressed has no shadow), a link
+// is never filled and is underlined on hover and pressed; both show a 2px focus ring at offset -2px.
+const BUTTONS = {
+  light: { border: "#d1d9e0", bg: "#f6f8fa", fg: "#25292e", hover: "#eff2f5", active: "#e6eaef", shadow: "0 1px 0 #1f23280a", link: "#0969da", focus: "#0969da" },
+  dark: { border: "#3d444d", bg: "#212830", fg: "#f0f6fc", hover: "#262c36", active: "#2a313c", shadow: "0 0 transparent", link: "#4493f8", focus: "#1f6feb" },
+};
+const resolve = (page, prop, value) => page.evaluate(([p, v]) => { const d = document.createElement("div"); d.style[p] = v; document.body.append(d); const out = getComputedStyle(d)[p]; d.remove(); return out; }, [prop, value]);
+
+for (const theme of ["light", "dark"]) {
+  test(`${theme}: default and link buttons have equal height and the Primer rest, hover, pressed and focus states`, async ({ context, page }) => {
+    const B = BUTTONS[theme];
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await open(context, page, `https://github.com/acme/web/pulls?q=is%3Apr+is%3Aopen+sort%3Acreated-asc`, {
+      stored: { pulls: { repos: { "acme/web": "comments-desc" } } }, storage: { ghsoEnabled: true, ghprtEnabled: false }, variant: { dark: theme === "dark" },
+    });
+    await expect(strip(page)).toBeVisible();
+    // Differs: "Make Oldest my order" (default) and "Use Most comments" (link).
+    const def = strip(page).getByRole("button", { name: "Make Oldest my order" });
+    const link = strip(page).getByRole("button", { name: "Use Most comments" });
+    const read = (loc, props) => loc.evaluate((el, ps) => { const s = getComputedStyle(el); return Object.fromEntries(ps.map((p) => [p, s[p]])); }, props);
+    const boxes = await Promise.all([def, link].map((l) => l.boundingBox()));
+    expect(Math.abs(boxes[0].height - boxes[1].height)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(boxes[0].height - 28)).toBeLessThanOrEqual(0.5);
+    // Default button, rest.
+    const P = ["borderTopWidth", "borderTopColor", "borderTopLeftRadius", "backgroundColor", "color", "boxShadow", "fontSize", "fontWeight", "lineHeight", "textDecorationLine"];
+    let d = await read(def, P);
+    expect(d).toMatchObject({ borderTopWidth: "1px", borderTopLeftRadius: "6px", fontSize: "12px", fontWeight: "500", lineHeight: "18px", textDecorationLine: "none" });
+    expect(d.borderTopColor).toBe(await resolve(page, "color", B.border));
+    expect(d.backgroundColor).toBe(await resolve(page, "backgroundColor", B.bg));
+    expect(d.color).toBe(await resolve(page, "color", B.fg));
+    expect(d.boxShadow).toBe(await resolve(page, "boxShadow", B.shadow));
+    // Hover and pressed: the fill darkens (never brightens), the border stays, pressed drops the shadow.
+    await def.hover();
+    await page.waitForTimeout(150);
+    d = await read(def, P);
+    expect(d.backgroundColor).toBe(await resolve(page, "backgroundColor", B.hover));
+    expect(d.borderTopColor).toBe(await resolve(page, "color", B.border));
+    await page.mouse.down();
+    d = await read(def, P);
+    expect(d.backgroundColor).toBe(await resolve(page, "backgroundColor", B.active));
+    expect(d.boxShadow).toBe("none");
+    await page.mouse.up({ button: "right" });
+    // Link: never filled, in the accent colour, underlined on hover and pressed.
+    const L = ["backgroundColor", "color", "borderTopWidth", "textDecorationLine", "boxShadow"];
+    let l = await read(link, L);
+    expect(l).toMatchObject({ backgroundColor: "rgba(0, 0, 0, 0)", borderTopWidth: "0px", textDecorationLine: "none", boxShadow: "none" });
+    expect(l.color).toBe(await resolve(page, "color", B.link));
+    await link.hover();
+    await page.waitForTimeout(150);
+    l = await read(link, L);
+    expect(l).toMatchObject({ backgroundColor: "rgba(0, 0, 0, 0)", textDecorationLine: "underline" });
+    expect(l.color).toBe(await resolve(page, "color", B.link));
+    await page.mouse.down();
+    expect(await read(link, L)).toMatchObject({ backgroundColor: "rgba(0, 0, 0, 0)", textDecorationLine: "underline" });
+    await page.mouse.up({ button: "right" });
+    await page.mouse.move(0, 0);
+    // Keyboard focus: 2px solid ring at offset -2px on both.
+    for (const loc of [def, link]) {
+      await page.keyboard.press("Tab"); // (Tab order is irrelevant: focus then verify the ring on :focus-visible)
+      await loc.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      const ring = await read(loc, ["outlineWidth", "outlineStyle", "outlineOffset", "outlineColor"]);
+      expect(ring).toMatchObject({ outlineWidth: "2px", outlineStyle: "solid", outlineOffset: "-2px" });
+      expect(ring.outlineColor).toBe(await resolve(page, "color", B.focus));
+    }
+  });
+}
