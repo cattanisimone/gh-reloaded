@@ -16,7 +16,10 @@
   `boardContainer__hash`.
 
   Query switches: ?cols=Name:n,Name:n,... (default: ten columns, five empty),
-  ?grouped (header row plus two lanes), ?limit (counts read "0 / 5"),
+  ?grouped (a sticky flex header row of header-only frames, as measured live:
+  `horizontalGroupHeader__` > `horizontalGroupContainer__`, stretch, then two lanes),
+  ?nodesc (no column descriptions), ?longdesc (a long multi-word description),
+  ?shortlane (lanes without a minimum height), ?limit (counts read "0 / 5"),
   ?sumOnly (the pill is a field sum, "Effort: 3"), ?nocount (no pill),
   ?legacy (old `Board-module__` / `column-frame-module__` class naming),
   ?dark (Primer dark variables), ?allEmpty (every column empty), ?nocount.
@@ -52,13 +55,15 @@
       .ColumnActions__qozKJz { display: flex; gap: 4px; margin-left: auto; }
       .ColumnActions__qozKJz button { width: 24px; height: 24px; border: 0; background: transparent; color: var(--fgColor-muted); }
       .column-desc { padding: 0 16px 4px; color: var(--fgColor-muted); }
+      .shortlane .column-drop-zone { min-height: 0; padding: 0; }
+      .shortlane .column-drop-zone > button { display: none; }
       .column-drop-zone { display: flex; flex-direction: column; flex: 1 1 auto; padding: 4px 8px; min-height: 60px; }
       .column-drop-zone > button { text-align: left; border: 0; background: transparent; color: var(--fgColor-muted); padding: 6px 8px; }
       .board-view-column-card { display: block; margin: 4px 0; padding: 8px 12px; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); }
       .board-view-column-card[aria-pressed="true"] { opacity: .8; }
       .board-view-column-card h3 { margin: 0; font-size: 14px; font-weight: 400; }
-      .horizontalGroupHeader__m1n2o3 { display: block; min-width: 100%; }
-      .horizontalGroupContainer__j7k8l9 { display: flex; }
+      .horizontalGroupHeader__m1n2o3 { display: block; min-width: 100%; position: sticky; top: 0; z-index: 2; background: var(--bgColor-default); }
+      .horizontalGroupContainer__j7k8l9 { display: flex; align-items: normal; }
       .horizontalGroupAreaContainer__u1v2w3 { display: block; min-width: 100%; }
       .styledGroupHeaderWrapper__x4y5z6 { padding: 4px 0; font-weight: 600; }
       .board-flex { display: flex; flex-direction: column; }
@@ -101,8 +106,8 @@
       function frame(c, i, { header, cards }) {
         const color = COLORS[i % 3];
         const cls = legacy ? "column-frame-module__Box__f1 visible" : "Box__64Gexx visible ColumnFrame__j2Hd3L";
-        const head = header ? `<div class="Box_1__IR5zZq"><div class="Container__csTGW7 Draggable__6L8EpJ"><div class="Heading__CXOPEl"><div class="ColumnTitleWithWorkflowIndicator__epH_lE"><div tabindex="-1" class="Box__Vpifis"><div class="ColorDecoratorMain__77qvk4" style="background-color: var(--bgColor-${color}-muted); border-color: var(--bgColor-${color}-emphasis);"></div><h2 class="Title__Iqcbdk"><span class="SanitizedHtml__7LwQ2K prc-Text-Text-9mHv3" data-component="Text">${esc(c.name)}</span></h2>${countHtml(c, c.total)}</div></div></div><div class="ColumnActions__qozKJz"><button type="button" aria-label="Actions for column: ${esc(c.name)}">…</button><button type="button" aria-label="Add item to ${esc(c.name)}">+</button></div></div></div><span class="SanitizedHtml__-NmHhQ prc-Text-Text-9mHv3 column-desc" data-component="Text">${esc(c.name)} description</span>` : "";
-        const zone = `<div class="column-drop-zone Box_4__sOX6-Z" data-dnd-drop-type="card"><div>${cards}</div><button type="button" title="Add item">Add item</button></div>`;
+        const head = header ? `<div class="Box_1__IR5zZq"><div class="Container__csTGW7 Draggable__6L8EpJ"><div class="Heading__CXOPEl"><div class="ColumnTitleWithWorkflowIndicator__epH_lE"><div tabindex="-1" class="Box__Vpifis"><div class="ColorDecoratorMain__77qvk4" style="background-color: var(--bgColor-${color}-muted); border-color: var(--bgColor-${color}-emphasis);"></div><h2 class="Title__Iqcbdk"><span class="SanitizedHtml__7LwQ2K prc-Text-Text-9mHv3" data-component="Text">${esc(c.name)}</span></h2>${countHtml(c, c.total)}</div></div></div><div class="ColumnActions__qozKJz"><button type="button" aria-label="Actions for column: ${esc(c.name)}">…</button><button type="button" aria-label="Add item to ${esc(c.name)}">+</button></div></div></div>${q.has("nodesc") ? "" : `<span class="SanitizedHtml__-NmHhQ prc-Text-Text-9mHv3 column-desc" data-component="Text">${q.has("longdesc") ? "This is a long description of the column that explains in many words what belongs in it" : "This item hasn't been started"}</span>`}` : "";
+        const zone = grouped && header ? "" : `<div class="column-drop-zone Box_4__sOX6-Z" data-dnd-drop-type="card"><div>${cards}</div><button type="button" title="Add item">Add item</button></div>`;
         return `<div id="col-${i}-${header ? "h" : "l"}" data-dnd-drag-id="col-${i}" data-dnd-drag-type="column" data-board-column-has-outline="false" data-board-column="${esc(c.name)}" class="${cls}">${head}${zone}</div>`;
       }
       const cardsFor = (c, n) => Array.from({ length: n }, () => cardHtml(++nextId, c.name + " item " + nextId)).join("");
@@ -115,7 +120,7 @@
       } else {
         // Two lanes: each column's cards are split between them; the header count is the total.
         const lane = (c, lane) => Math.floor(c.n / 2) + (lane === 0 ? c.n % 2 : 0);
-        const lanes = [0, 1].map((l) => `<div class="horizontalGroupAreaContainer__u1v2w3"><div class="styledGroupHeaderWrapper__x4y5z6 board sticky"><span>Lane ${"AB"[l]}</span></div><div class="horizontalGroupContainer__j7k8l9">${cols.map((c, i) => frame(c, i, { header: false, cards: cardsFor(c, lane(c, l)) })).join("")}</div></div>`).join("");
+        const lanes = [0, 1].map((l) => `<div class="horizontalGroupAreaContainer__u1v2w3${q.has("shortlane") ? " shortlane" : ""}"><div class="styledGroupHeaderWrapper__x4y5z6 board sticky"><span>Lane ${"AB"[l]}</span></div><div class="horizontalGroupContainer__j7k8l9">${cols.map((c, i) => frame(c, i, { header: false, cards: cardsFor(c, lane(c, l)) })).join("")}</div></div>`).join("");
         root.innerHTML = `<div class="boardContainer__xD7rX8"><div id="project-items-region" class="boardView__OFP88J" style="flex-direction: column;"><div class="horizontalGroupHeader__m1n2o3"><div class="horizontalGroupContainer__j7k8l9">${cols.map((c, i) => frame(c, i, { header: true, cards: "" })).join("")}</div></div>${lanes}</div></div>`;
       }
 
