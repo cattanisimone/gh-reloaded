@@ -196,3 +196,35 @@ test("the body class is put back after Turbo replaces <body>", async ({ context,
   await page.evaluate(() => document.body.classList.remove("ghce-active"));
   await expect(page.locator("body.ghce-active")).toHaveCount(1);
 });
+
+// Issue #153: on a grouped board the header row keeps its setting-off height
+// during and after a drag, and the lane labels of a strip take no pointer events.
+test("grouped: during and after a drag the header row keeps its height, lane labels take no pointer events, the drop is GitHub's", async ({ context, page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await seedStorage(context, { ghceEnabled: true, ghfwEnabled: false });
+  await routeGithub(context, "board-collapse.html");
+  await page.goto(BOARD_URL + "?grouped");
+  await expect(page.locator(".ghce-strip")).toHaveCount(15);
+  await page.waitForTimeout(500);
+  const rowHeight = () => page.locator('[class*="horizontalGroupHeader"]').evaluate((e) => Math.round(e.getBoundingClientRect().height));
+  const base = await rowHeight();
+  const lanes = () => page.locator('[data-board-column="QA"]');
+  const a = await box(page.locator(".board-view-column-card").first());
+  const t = await box(lanes().nth(1));
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 4 });
+  await page.mouse.move(t.x + 20, t.y + 60, { steps: 12 });
+  await page.waitForTimeout(500);
+  await expect(page.locator("body.ghce-dragging")).toHaveCount(1);
+  expect(Math.abs((await rowHeight()) - base), "during the drag").toBeLessThanOrEqual(2);
+  expect(await lanes().nth(1).locator(".ghce-lane-label").evaluate((e) => getComputedStyle(e).pointerEvents)).toBe("none");
+  expect(Math.abs((await box(lanes().nth(1))).width - 40)).toBeLessThanOrEqual(1);
+  await page.mouse.up();
+  await expect(page.locator('[data-board-column="QA"].ghce-strip')).toHaveCount(0, { timeout: 3000 });
+  await expect(page.locator("body.ghce-dragging")).toHaveCount(0);
+  await page.waitForTimeout(400);
+  const after = await rowHeight();
+  expect(Math.abs(after - base), `after the drop: ${after} vs ${base}`).toBeLessThanOrEqual(2);
+  expect(await drops(page)).toEqual([[expect.any(String), "QA"]]);
+});

@@ -23,6 +23,11 @@ html body.ghce-active [data-board-column].ghce-strip.ghce-strip {
   max-width: var(--ghce-w) !important;
   overflow: hidden !important;
   box-sizing: border-box;
+  /* What GitHub renders inside a strip stays in the DOM, hidden, but never
+     sizes it: on a grouped board every header frame shares one flex row, and
+     the hidden description wrapping word by word in 40px stretched it. The
+     frame's height only comes from the row's stretch. */
+  contain: size;
   transition: --ghce-w 150ms ease;
 }
 html body.ghce-active [data-board-column].ghce-strip.ghce-strip.ghce-still {
@@ -35,10 +40,10 @@ html body.ghce-active [data-board-column].ghce-strip.ghce-strip.ghce-still {
 }
 
 /* Nothing GitHub drew is removed: it is only not painted and not reachable. */
-html body.ghce-active [data-board-column].ghce-strip > :not(.ghce-button) {
+html body.ghce-active [data-board-column].ghce-strip > :not(.ghce-button):not(.ghce-lane-label) {
   visibility: hidden;
 }
-html body.ghce-active [data-board-column].ghce-strip.ghce-opening > :not(.ghce-button) {
+html body.ghce-active [data-board-column].ghce-strip.ghce-opening > :not(.ghce-button):not(.ghce-lane-label) {
   visibility: visible;
 }
 
@@ -63,7 +68,8 @@ html body.ghce-active .ghce-strip > .ghce-button {
   /* Visible to the pointer and the keyboard while the frame's own children are hidden. */
   visibility: visible;
 }
-html body.ghce-active .ghce-strip.ghce-opening > .ghce-button {
+html body.ghce-active .ghce-strip.ghce-opening > .ghce-button,
+html body.ghce-active .ghce-strip.ghce-opening > .ghce-lane-label {
   display: none;
 }
 html body.ghce-active .ghce-strip > .ghce-button:hover {
@@ -77,8 +83,59 @@ html body.ghce-active .ghce-strip > .ghce-button:focus-visible {
   outline-offset: -2px;
 }
 /* While a card is dragged the strip is only a target for GitHub's own drop. */
-html body.ghce-active.ghce-dragging .ghce-strip > .ghce-button {
+html body.ghce-active.ghce-dragging .ghce-strip > .ghce-button,
+html body.ghce-active.ghce-dragging .ghce-strip > .ghce-lane-label {
   pointer-events: none;
+}
+
+/* Grouped board: the header cell is short, so it keeps the dot and the count
+   (4px apart); the title and the chevron live in the lane cells. */
+html body.ghce-active .ghce-strip > .ghce-button.ghce-grouped {
+  gap: 4px;
+  padding: 12px 0 0;
+}
+html body.ghce-active .ghce-button.ghce-grouped .ghce-title,
+html body.ghce-active .ghce-button.ghce-grouped .ghce-chevron {
+  display: none;
+}
+
+/* The strip's cell in a group lane: the vertical title, the chevron at the bottom. */
+html body.ghce-active .ghce-strip > .ghce-lane-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 12px 0 8px;
+  border-radius: inherit;
+  color: var(--fgColor-default, #1f2328);
+  cursor: pointer;
+  overflow: hidden;
+  visibility: visible;
+}
+html body.ghce-active .ghce-strip > .ghce-lane-label:hover {
+  background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12));
+}
+html body.ghce-active .ghce-lane-label .ghce-title {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--fgColor-default, #1f2328);
+}
+html body.ghce-active .ghce-lane-label .ghce-chevron {
+  flex: none;
+  margin-top: auto;
+  color: var(--fgColor-muted, #59636e);
 }
 
 html body.ghce-active .ghce-button .ghce-dot {
