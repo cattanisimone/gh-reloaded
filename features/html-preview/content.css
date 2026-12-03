@@ -101,8 +101,8 @@ ul.ghhp-tab-list + ul {
 /* --- Blob page: expand control and focus mode (#156) ----------------- */
 
 /* The expand control is GitHub's small invisible icon button: 28px, 6px
-   radius, transparent 1px border, muted icon. It sits in the toolbar row,
-   whose flex gap spaces it — no margin of its own. Colours are Primer
+   radius, transparent 1px border, muted icon. It sits in the file header's
+   right-hand actions row, whose flex gap spaces it — no margin of its own. Colours are Primer
    variables with the measured light values as fallback, so a theme switch
    follows GitHub without any script. */
 .ghhp-expand {
@@ -138,8 +138,9 @@ ul.ghhp-tab-list + ul {
 }
 
 /* The corner twin: a default (filled) icon button in the panel's top-right
-   corner, used only where the toolbar has no room (below 354px, measured:
-   10px spare at 320px). Exactly one twin is shown at any width. */
+   corner, used only where the toolbar has no room (below 360px: measured live,
+   the row keeps its 8px gap only from a 334-354px viewport and the button
+   would overlap "Blame" at 320px). Exactly one twin is shown at any width. */
 .ghhp-expand-corner {
   position: absolute;
   top: 8px;
@@ -156,12 +157,12 @@ ul.ghhp-tab-list + ul {
 .ghhp-expand-corner:active {
   background: var(--button-default-bgColor-active, #e6eaef);
 }
-@media (min-width: 354px) {
+@media (min-width: 360px) {
   .ghhp-expand-corner {
     display: none;
   }
 }
-@media (max-width: 353.98px) {
+@media (max-width: 359.98px) {
   .ghhp-expand-toolbar {
     display: none;
   }

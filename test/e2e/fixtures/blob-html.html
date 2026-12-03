@@ -4,14 +4,19 @@
   cattanisimone/gh-reloaded (options/options.html): the sticky header box (0px high, its Box absolute), the bordered
   row Box_1__<hash>, the left Box_2__<hash> (flex, gap 8px) holding ul[aria-label="File view"] (SegmentedControl, 28px),
   a d-none div and the size text (hidden below 768px), the right group Box_3__<hash> (Raw / copy / download button
-  group and the "Open symbols panel" icon button; below 768px the "More file actions" kebab replaces the Raw group),
+  group and the "Open symbols panel" icon button; below 545px the "Edit and raw actions" menu replaces the Raw group, as
+  measured live on 2026-12-03; signed in (?signedin) the Raw item also holds the "Edit this file" pencil),
   and blobContentSection__<hash> inside blobContainer__<hash> (container-type: inline-size) inside
   a block wrapper, with the file tree at 1012px and above. Layout widths mirror the live page: the Preview | Code | Blame
-  control ends at 574 / 253 / 237 px at 1280 / 800 / 390 px and the right group starts at 1123 / 643 / 317 px.
+  control (the extension's Preview segment included) ends at x >= 217 below 545px (237 with the wider live font: the
+  File view segments are sized 65 + 75px here so the left group is never narrower than live) and the right group
+  (Raw item 132px, 157px signed in; 64px below 545px) ends 9px from the right edge.
   The page is long (tall block after the file) so the page scroll can be tested; a document-level key listener counts
   GitHub's single-key shortcuts (window.__hotkeys). Primer colour variables are defined per html[data-color-mode],
   so a test can switch the theme at runtime.
-  Query: ?dark (dark theme), ?legacy (old BlobContent-module__ / index-module__ class naming).
+  Query: ?dark (dark theme), ?legacy (old BlobContent-module__ / index-module__ class naming), ?signedin (the Raw
+  item also holds the Edit pencil), ?noactions (no right-hand actions), ?lateactions (actions added later by
+  window.__restoreActions()).
   Helpers: window.__shorten() makes the page short. See fixtures/README.md.
 -->
 <!doctype html>
@@ -74,10 +79,12 @@
       .prc-SegmentedControl-Button-E48xz { height: 26px; padding: 0 12px; border: 0; background: transparent; color: var(--fgColor-default); font: inherit; font-size: 12px; cursor: pointer; border-radius: 6px; }
       .prc-SegmentedControl-Button-E48xz[aria-pressed="true"] { background: var(--bgColor-default); font-weight: 600; }
       .react-blob-header-edit-and-raw-actions-combined { display: none; }
-      @media (max-width: 767px) {
+      @media (max-width: 544px) {
         .react-blob-header-edit-and-raw-actions { display: none; }
         .react-blob-header-edit-and-raw-actions-combined { display: block; }
       }
+      .prc-SegmentedControl-Item-tSCQh:first-child .prc-SegmentedControl-Button-E48xz { width: 65px; padding: 0; }
+      .prc-SegmentedControl-Item-tSCQh:last-child .prc-SegmentedControl-Button-E48xz { width: 75px; padding: 0; }
       .blobContentWrapper__Nr-ksB { display: block; }
       .blobContentSection__g1-z7P { border: 1px solid var(--borderColor-default); border-top: 0; border-radius: 0 0 6px 6px; padding: 12px; }
       .blobContentSection__g1-z7P pre { margin: 0; font: 12px/20px ui-monospace, monospace; }
@@ -107,10 +114,11 @@
                   <div class="react-blob-header-edit-and-raw-actions Box_4__C-NqPq">
                     <div class="prc-ButtonGroup-ButtonGroup-vFUrY"><div class="prc-ButtonGroup-Item-PqvDl"><a href="https://github.com/acme/web/raw/refs/heads/main/docs/index.html" class="prc-Button-ButtonBase-9n-Xk linkButton__rBg5F1"><span class="prc-Button-Label-FWkx3">Raw</span></a></div><div class="prc-ButtonGroup-Item-PqvDl"><button type="button" class="prc-Button-ButtonBase-9n-Xk" aria-labelledby="tt-Copyrawfile"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-Copyrawfile" aria-hidden="true" popover="auto">Copy raw file</span></div><div class="prc-ButtonGroup-Item-PqvDl"><button type="button" class="prc-Button-ButtonBase-9n-Xk" aria-labelledby="tt-Downloadrawfile"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-Downloadrawfile" aria-hidden="true" popover="auto">Download raw file</span></div></div>
                   </div>
-                  <div class="react-blob-header-edit-and-raw-actions-combined">
-                    <button type="button" title="More file actions" aria-haspopup="true" aria-expanded="false" class="prc-Button-ButtonBase-9n-Xk"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></button>
-                  </div>
+                  <div class="d-none"></div>
                   <button type="button" class="prc-Button-ButtonBase-9n-Xk invisible" aria-labelledby="tt-symbols" id="symbols-btn"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5.75 1a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-1.5 0V1.75A.75.75 0 0 1 5.75 1Zm4.5 0a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-1.5 0V1.75a.75.75 0 0 1 .75-.75Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-symbols" aria-hidden="true">Open symbols panel</span>
+                  <div class="react-blob-header-edit-and-raw-actions-combined">
+                    <button type="button" aria-haspopup="true" aria-expanded="false" class="prc-Button-ButtonBase-9n-Xk" aria-labelledby="tt-editraw"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-editraw" aria-hidden="true">Edit and raw actions</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -141,12 +149,27 @@
       // Variants.
       const q = new URLSearchParams(location.search);
       if (q.has("dark")) document.documentElement.setAttribute("data-color-mode", "dark");
+      if (q.has("signedin")) {
+        // Signed in, the Raw item also holds the "Edit this file" pencil (157px instead of 132px).
+        const item = document.querySelector(".react-blob-header-edit-and-raw-actions");
+        item.insertAdjacentHTML("beforeend", '<div class="prc-ButtonGroup-ButtonGroup-vFUrY"><div class="prc-ButtonGroup-Item-PqvDl"><a href="/acme/web/edit/main/docs/index.html" class="prc-Button-ButtonBase-9n-Xk" aria-label="Edit this file"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758Z"/></svg></a></div></div>');
+      }
+      // ?noactions: the right-hand group without its Raw item and menu (anchor missing).
+      if (q.has("noactions")) document.querySelector(".react-blob-header-edit-and-raw-actions").remove(), document.querySelector(".react-blob-header-edit-and-raw-actions-combined").remove();
+      // ?lateactions: the actions render after the page is ready (SPA hydration).
+      if (q.has("lateactions")) {
+        const g = document.querySelector(".Box_3__OE5Y7F");
+        const items = [document.querySelector(".react-blob-header-edit-and-raw-actions"), document.querySelector(".react-blob-header-edit-and-raw-actions-combined")];
+        window.__restoreActions = () => { g.prepend(items[0]); g.append(items[1]); };
+        items.forEach((i) => i.remove());
+      }
       if (q.has("legacy")) {
         const s = document.querySelector("section");
         s.className = "BlobContent-module__blobContentSection--s1 blobContentSection__g1-z7P";
         s.classList.remove("blobContentSection__g1-z7P");
         s.style.cssText = "margin-top: 46px; border: 1px solid var(--borderColor-default); border-top: 0; padding: 12px;";
         document.querySelector(".Box_2__Is-e-Y").className = "index-module__topBarActions--x1 Box_2__Is-e-Y";
+        document.querySelector(".Box_3__OE5Y7F").className = "index-module__fileActions--x2 Box_3__OE5Y7F";
       }
     </script>
   </body>

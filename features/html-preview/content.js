@@ -325,9 +325,9 @@
 
   // --- Focus mode ("Expand preview to fill the window") -------------------
   //
-  // An expand button next to Preview | Code | Blame (and, below 354px of
-  // viewport where the toolbar has no room, in the panel's own corner)
-  // restyles the existing preview panel to cover the viewport, under an
+  // An expand button in the file header's right-hand actions, next to
+  // Raw / Copy raw file / Download raw file (and, below 360px of viewport
+  // where that row has no room, in the panel's own corner) restyles the existing preview panel to cover the viewport, under an
   // Exit bar. The iframe is never moved or re-created — that would reload
   // the document and lose its scroll — so everything else is added around
   // it: a bar before it, a focus guard after it, a placeholder before the
@@ -361,6 +361,42 @@
     btn.setAttribute("aria-label", EXPAND_LABEL);
     btn.innerHTML = ICON_FULL;
     return btn;
+  }
+
+  // The item of GitHub's right-hand file actions row that holds the "Raw"
+  // link: the anchor the toolbar expand button follows. Found by visible
+  // text and href, never by class: the Raw link, then up to the first
+  // ancestor that also holds the "Edit and raw actions" text (the row);
+  // the item is the row's child that contains the link. Signed in, that
+  // item also holds the "Edit this file" pencil, so the button lands after
+  // the whole group. Returns null when the row is not there (yet): the
+  // caller then inserts nothing and the next scan retries — never another
+  // container.
+  function findRawActionsItem() {
+    const hasText = (el, text) =>
+      (el.textContent || "").includes(text) || !!el.querySelector(`[aria-label="${text}"], [title="${text}"]`);
+    for (const link of document.querySelectorAll('a[href*="/raw/"]')) {
+      if (link.textContent.trim() !== "Raw" || link.closest("#ghhp-blob-panel")) continue;
+      for (let row = link.parentElement; row && row !== document.body; row = row.parentElement) {
+        if (row.querySelector('ul[aria-label="File view"]')) break; // too high: the whole header row
+        if (!hasText(row, "Edit and raw actions")) continue;
+        let item = link;
+        while (item.parentElement !== row) item = item.parentElement;
+        return item;
+      }
+    }
+    return null;
+  }
+
+  // Puts the toolbar expand button back as the next sibling of the Raw
+  // item when it is missing or GitHub re-rendered the row without it.
+  // Idempotent; does nothing without the anchor.
+  function attachToolbarExpand() {
+    if (!expandBtns) return;
+    const anchor = findRawActionsItem();
+    if (anchor && expandBtns.toolbar.previousElementSibling !== anchor) {
+      anchor.insertAdjacentElement("afterend", expandBtns.toolbar);
+    }
   }
 
   // "<repo>/<path>" for the Exit bar. A ref can contain a slash, so the
@@ -542,10 +578,9 @@
       blobTabs?.blame.isConnected
     ) {
       joinTabLists(ourTab.closest("ul.ghhp-tab-list"));
-      // GitHub re-rendering the toolbar row can drop the expand button alone.
-      if (expandBtns && expandBtns.toolbar.previousElementSibling !== blobTabs.container) {
-        blobTabs.container.insertAdjacentElement("afterend", expandBtns.toolbar);
-      }
+      // The actions row can render after our tab, or be re-rendered without
+      // the expand button: attach it (or put it back) next to Raw.
+      attachToolbarExpand();
       return;
     }
 
@@ -689,13 +724,15 @@
     const frame = panel.querySelector("iframe");
     let loaded = false;
 
-    // Expand control: next sibling of GitHub's own File view control, in the
-    // toolbar row, whose flex gap spaces it. Below 354px the row has no room,
-    // so a twin sits in the panel's corner instead (CSS picks which shows).
+    // Expand control: next sibling of the Raw item in the right-hand file
+    // actions, whose flex gap spaces it (see findRawActionsItem; inserted by
+    // attachToolbarExpand, now or on a later scan when the row is not there
+    // yet). Below 360px the row has no room, so a twin sits in the panel's
+    // corner instead (CSS picks which shows).
     const expandToolbar = makeExpandButton("toolbar");
     const expandCorner = makeExpandButton("corner");
     expandBtns = { toolbar: expandToolbar, corner: expandCorner };
-    tabs.container.insertAdjacentElement("afterend", expandToolbar);
+    attachToolbarExpand();
     panel.prepend(expandCorner);
     for (const b of [expandToolbar, expandCorner]) {
       b.hidden = true;
