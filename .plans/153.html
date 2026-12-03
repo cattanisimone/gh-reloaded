@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #153 board header row height</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  h3{font-size:14px;margin:0 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} #visual-contract th{width:120px;overflow-wrap:normal} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere} .scroll{overflow-x:auto}
+  .new{outline:2px dashed var(--accent);outline-offset:1px}
+  .pair{display:flex;gap:16px;flex-wrap:wrap} .pair>div{flex:1 1 300px;min-width:0}
+  .cap{font-size:13px;color:var(--muted);margin:6px 0 0}
+  .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600}
+  /* mockup */
+  .board{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:12px;width:380px;max-width:100%;box-sizing:border-box}
+  .row{display:flex;gap:6px;align-items:stretch}
+  .col{flex:1 1 0;min-width:0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 8px;box-sizing:border-box}
+  .col b{font-size:12px} .pill{display:inline-block;background:#e6eaef;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}
+  .desc{color:var(--muted);font-size:11px;margin-top:2px}
+  .strip{flex:0 0 26px;background:#fff;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px;overflow:hidden}
+  .dot{width:10px;height:10px;border-radius:50%;border:2px solid #8250df;box-sizing:border-box;flex:none}
+  .vt{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;font-size:11px}
+  .chev{margin-top:auto;color:var(--muted);font-size:11px}
+  .group{background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin:6px 0;font-weight:600}
+  .card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;margin-top:4px}
+  .lane{flex:1 1 0;min-width:0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px;box-sizing:border-box;min-height:70px}
+  .ruler{border-left:2px solid var(--bad);color:var(--bad);font-size:11px;padding-left:4px;margin-left:2px}
+</style></head><body><main>
+  <h1>#153 · Projects board header row grows when an empty column is collapsed</h1>
+  <p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/153">cattanisimone/gh-reloaded#153</a> · Size: normal · Goal: a collapsed column never makes the shared column header row taller than with the setting off.</p>
+
+  <h2>Reproduced and root cause</h2>
+  <table>
+    <tr><th>Case (live, release 1.11.0 code, setting "Collapse empty board columns" on)</th><th>Header row</th><th>First card</th><th>Result</th></tr>
+    <tr><td>Ungrouped, 3 columns, last one empty, 1280 light</td><td>74 → 74 px</td><td>y 286 → 286</td><td class="ok">no growth</td></tr>
+    <tr><td>Grouped by assignee, same board, 1280 light</td><td>79 → <b>536</b> px</td><td>y 332 → 789</td><td class="bad">+457 px</td></tr>
+    <tr><td>Grouped by assignee, 1920 dark</td><td>79 → <b>536</b> px</td><td>y 332 → 789</td><td class="bad">+457 px</td></tr>
+  </table>
+  <p><b>Cause</b> (measured in the strip's header frame): a strip keeps GitHub's own header content in the layout, only <code>visibility: hidden</code>. At 38 px wide the column <b>description</b> (<code>span[class*="SanitizedHtml"]</code> under the header) wraps word by word to <b>428 px</b>. On a grouped board every header frame sits in one shared flex row (<code>[class*="horizontalGroupContainer"]</code> inside the sticky <code>[class*="horizontalGroupHeader"]</code>, <code>align-items: normal</code>), so every header stretches to the strip's 44 + 428 + 8 = 480 px. On an ungrouped board each column is a full-height frame, so the same wrap is invisible: only grouped boards are affected.</p>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>On a grouped board, collapsing an empty column no longer pushes the cards and group rows down: the header row keeps the height it has with the setting off.</li>
+    <li>On a grouped board the strip's header cell (now as short as the other headers) shows the status dot and the count; the vertical title and the chevron move into the strip's cells in each group lane, where there is room. Click on any cell of the strip opens the column; the header cell stays the one keyboard stop.</li>
+    <li>Ungrouped boards look exactly as today. Width (40 px), opening, drag behaviour and the setting-off board are unchanged.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <div class="pair">
+    <div>
+      <h3>Today (grouped by assignee)</h3>
+      <div class="board">
+        <div class="row" style="height:150px">
+          <div class="col"><b>Todo</b><span class="pill">8</span><div class="desc">This item hasn't been started</div></div>
+          <div class="col"><b>In Progress</b><span class="pill">8</span><div class="desc">Actively being worked on</div></div>
+          <div class="strip"><span class="dot"></span><span class="pill" style="margin:0">0</span><span class="vt">Done</span><span class="chev">›</span></div>
+          <span class="ruler">536 px</span>
+        </div>
+        <div class="group">◉ alice · 3</div>
+        <div class="row"><div class="lane"><div class="card">Card A</div></div><div class="lane"><div class="card">Card B</div></div><div class="strip" style="min-height:70px"></div><span class="ruler" style="visibility:hidden">536 px</span></div>
+      </div>
+      <p class="cap">The hidden description of Done wraps in 38 px and stretches the whole header row.</p>
+    </div>
+    <div>
+      <h3>After (grouped by assignee)</h3>
+      <div class="board">
+        <div class="row" style="height:46px">
+          <div class="col"><b>Todo</b><span class="pill">8</span><div class="desc">This item hasn't been started</div></div>
+          <div class="col"><b>In Progress</b><span class="pill">8</span><div class="desc">Actively being worked on</div></div>
+          <div class="strip new"><span class="dot"></span><span class="pill" style="margin:0">0</span></div>
+          <span class="ruler" style="border-color:var(--ok);color:var(--ok)">79 px</span>
+        </div>
+        <div class="group">◉ alice · 3</div>
+        <div class="row"><div class="lane"><div class="card">Card A</div></div><div class="lane"><div class="card">Card B</div></div><div class="strip new" style="min-height:70px"><span class="vt">Done</span><span class="chev">›</span></div><span class="ruler" style="visibility:hidden">79 px</span></div>
+        <div class="group">◉ bob · 1</div>
+        <div class="row"><div class="lane"><div class="card">Card C</div></div><div class="lane"></div><div class="strip new" style="min-height:70px"><span class="vt">Done</span><span class="chev">›</span></div><span class="ruler" style="visibility:hidden">79 px</span></div>
+      </div>
+      <p class="cap">Dashed: what changes. Header cell = dot + count; each lane cell = vertical title + chevron. Ungrouped boards: unchanged (dot, count, title, chevron in one full-height strip).</p>
+    </div>
+  </div>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>The same board with the setting off: the issue's reference capture (ungrouped, 1280 px: column top y 213, first card y 287, header row about 74 px) and the live setting-off measurement of the playground board grouped by assignee (header row 79 px, first lane top y 327, first card y 332, at 1280 light and 1920 dark). The strip itself is the shipped one (README and the issue's proposal mockup): GitHub's column frame narrowed to 40 px.</td></tr>
+    <tr><th>Anchor</th><td>Vertical: the top border edge of each column header frame (<code>[data-board-column]</code> containing the <code>h2</code>), the top border edge of the first lane frame and of the first group row, and the top border edge of the first card in every column. Horizontal: the strip's border box keeps GitHub's frame edges and the native 8 px gap to its neighbours (unchanged).</td></tr>
+    <tr><th>Width</th><td>Strip 40 px, unchanged. Non-collapsed columns keep the widths they have today with the setting on. The lane title is centred in the 40 px strip cell.</td></tr>
+    <tr><th>Responsive</th><td>At 1920, 1500, 1280, 1100 and 800 px and at 390 px: header row height equal to setting off at the same width; strip stays 40 px; the board scrolls sideways as today. Short lane cell: the vertical title ends in "…" (full title in the tooltip and the button's name), the chevron stays; never overflows the cell.</td></tr>
+    <tr><th>Native controls</th><td>Every non-collapsed header keeps title, count, field sum, description and column menu fully visible and unclipped; group rows (assignee avatar, name, count, chevron, menu) and the sticky header row are untouched; no native control is moved or crushed.</td></tr>
+    <tr><th>Evidence</th><td>Live, logged in with the factory account on the playground project's board view, ungrouped and grouped by assignee (grouping set through the URL, the saved view is not changed), setting off then on, same state and viewport, light and dark, 1280 and 1920. Fixture tests separately, in <code>test/e2e/collapse-empty-columns-grouped.spec.js</code>.</td></tr>
+    <tr><th>Expected</th><td>Header row height on minus off: 0 ±4px. First card top and first group row top in every column: 0 ±4px. Strip width 40 ±1px. Lane title and chevron inside the lane cell's border box (0 px overflow). Setting off and a board with no empty column: rects identical to GitHub's own (0 ±1px).</td></tr>
+  </table>
+
+  <h2>Behaviour by board variant</h2>
+  <table>
+    <tr><th>Variant</th><th>Strip header cell</th><th>Strip lane cells</th><th>Must never happen</th></tr>
+    <tr><td>Ungrouped</td><td colspan="2">One full-height strip: dot, count, vertical title, chevron (today's layout)</td><td>Strip taller or shorter than its neighbours</td></tr>
+    <tr><td>Grouped, headers with description (≈79 px row)</td><td>Dot + count, top aligned</td><td>Vertical title + chevron at the bottom, in every lane</td><td>Header row taller than setting off</td></tr>
+    <tr><td>Grouped, no descriptions (≈52 px row)</td><td>Dot + count (4 px gap, fits in 52 px)</td><td>Same</td><td>Count clipped</td></tr>
+    <tr><td>Grouped, short lane</td><td>Same</td><td>Title ellipsised, chevron kept</td><td>Title spilling into the group row</td></tr>
+    <tr><td>Group collapsed by the user (GitHub's group chevron)</td><td>Same</td><td>None (GitHub renders no lane)</td><td>Orphan label</td></tr>
+    <tr><td>Column opening (150 ms) or closing</td><td colspan="2">Width animates as today</td><td>Header row jumping while the width moves</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 860 230" width="100%" role="img" aria-label="Header row before and after the fix" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12">
+    <text x="10" y="18" font-weight="600" fill="#1f2328">Shared header row: flex, align-items: normal (stretch)</text>
+    <rect x="10" y="30" width="400" height="190" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="20" y="48" fill="#d1242f" font-weight="600">Today</text>
+    <rect x="20" y="58" width="150" height="150" rx="5" fill="#fff" stroke="#d1d9e0"/><text x="30" y="76" fill="#1f2328">Todo header 79</text><text x="30" y="200" fill="#59636e">stretched</text>
+    <rect x="180" y="58" width="150" height="150" rx="5" fill="#fff" stroke="#d1d9e0"/><text x="190" y="76" fill="#1f2328">In Progress 79</text><text x="190" y="200" fill="#59636e">stretched</text>
+    <rect x="340" y="58" width="30" height="150" rx="5" fill="#fff" stroke="#d1242f"/><text x="378" y="80" fill="#d1242f">hidden</text><text x="378" y="94" fill="#d1242f">desc</text><text x="378" y="108" fill="#d1242f">428 px</text>
+    <line x1="355" y1="70" x2="355" y2="200" stroke="#d1242f" stroke-dasharray="3 3"/>
+    <rect x="450" y="30" width="400" height="190" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="460" y="48" fill="#1a7f37" font-weight="600">After: strip frame gets contain: size</text>
+    <rect x="460" y="58" width="150" height="56" rx="5" fill="#fff" stroke="#d1d9e0"/><text x="470" y="76" fill="#1f2328">Todo header 79</text>
+    <rect x="620" y="58" width="150" height="56" rx="5" fill="#fff" stroke="#d1d9e0"/><text x="630" y="76" fill="#1f2328">In Progress 79</text>
+    <rect x="780" y="58" width="30" height="56" rx="5" fill="#fff" stroke="#0969da" stroke-dasharray="4 2"/>
+    <text x="460" y="140" fill="#1f2328">The strip's own content sizes nothing: its</text>
+    <text x="460" y="156" fill="#1f2328">height comes only from the stretch to the row,</text>
+    <text x="460" y="172" fill="#1f2328">which the other headers set. Hidden children</text>
+    <text x="460" y="188" fill="#1f2328">stay in the DOM, clipped as today.</text>
+  </svg></div>
+  <p><b>Height:</b> one CSS rule, <code>contain: size</code> on every strip frame (header and lane frames, also while it opens or closes). With size containment the frame's content contributes nothing to its intrinsic size; as a flex item it still stretches to the row the other columns define. The rule only exists while a frame carries <code>.ghce-strip</code>, so open columns and the setting-off board are GitHub's own.</p>
+  <p><b>Title on grouped boards:</b> <code>scan()</code> already knows each column's lane frames (<code>columnsFromFrames</code> counts <code>lanes</code>). For a column that has lanes, the header button gets a <code>ghce-grouped</code> class (dot + count shown, title and chevron hidden there but kept in the accessible name and tooltip), and each lane frame of the strip gets one <code>.ghce-lane-label</code> (vertical title + chevron, <code>aria-hidden</code>, tooltip, click opens the column, <code>pointer-events: none</code> while a card is dragged). Labels are removed when the column opens, the setting is switched off or the board path changes, exactly like the button.</p>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>features/collapse-empty-columns/content.css</code></td><td><code>contain: size</code> on strip frames; <code>.ghce-grouped</code> header layout (dot + count, 4 px gap); <code>.ghce-lane-label</code> styles (same type as today's title, chevron at the bottom, ellipsis); no pointer events while dragging</td><td>The fix, and the title placement on grouped boards</td></tr>
+    <tr><td><code>features/collapse-empty-columns/content.js</code></td><td><code>applyStrips</code>: grouped header button and lane labels; removal in <code>moveTo</code>/<code>finishMove</code>/<code>restoreAll</code></td><td>Lane cells are the only place with room for the title once the header is short</td></tr>
+    <tr><td><code>test/e2e/fixtures/board-collapse.html</code></td><td>Grouped variant rebuilt from the live structure: sticky flex header row (<code>horizontalGroupHeader__*</code> › <code>horizontalGroupContainer__*</code>, stretch), one area container for the lanes, multi-word descriptions; <code>?nodesc</code>, <code>?longdesc</code>, <code>?shortlane</code> and two-empty-columns variants; old and current class naming</td><td>The current fixture never made the description wrap into a shared row, so no test could see the bug</td></tr>
+    <tr><td><code>test/e2e/collapse-empty-columns-grouped.spec.js</code> (new)</td><td>Height, lane label, drag and live-change tests (below)</td><td>Regression cover</td></tr>
+    <tr><td><code>README.md</code>, <code>features/collapse-empty-columns/README.md</code></td><td>One sentence on the grouped-board strip (dot and count in the header row, title in each lane)</td><td>Docs in sync</td></tr>
+    <tr><td><code>screenshots/collapse-empty-columns.svg</code></td><td>Add a small grouped-board panel</td><td>The grouped strip looks different now</td></tr>
+  </table>
+  <p>No shared file (<code>lib/</code>, <code>background.js</code>, <code>options/</code>, <code>manifest.json</code>) changes.</p>
+
+  <h2>Data, permissions, privacy</h2>
+  <p>None. No storage key, request, token scope or permission changes. Token permissions: none.</p>
+
+  <h2>Test plan</h2>
+  <table>
+    <tr><th>Acceptance criterion</th><th>Test</th><th>Name (grouped spec unless noted)</th></tr>
+    <tr><td>1 · one empty last column, ungrouped</td><td>e2e fixture + live</td><td>"ungrouped: header row and first card tops equal setting off" (on vs off rects)</td></tr>
+    <tr><td>2 · two empty columns, one not last</td><td>e2e fixture (ungrouped and grouped) + live</td><td>"two strips, one in the middle: header row and card tops equal setting off"</td></tr>
+    <tr><td>3 · grouped by assignee / single-select / iteration</td><td>e2e fixture (same structure, group labels vary) + live (assignee; other fields if the playground has them)</td><td>"grouped: header row height and first group row top equal setting off", with long, multi-word and no descriptions</td></tr>
+    <tr><td>4 · light / dark, 1280 / 1920</td><td>e2e parameterised + live</td><td>"… at 1280 and 1920, light and dark"</td></tr>
+    <tr><td>5 · count and full vertical title inside the strip, width kept</td><td>e2e</td><td>"grouped: header cell shows dot and count; each lane cell shows the full vertical title and chevron inside its box; strip 40 px"; "short lane: title ellipsised, never overflows"; existing ungrouped layout tests unchanged</td></tr>
+    <tr><td>6 · drag over the strip, drop, header back to normal</td><td>e2e (extends <code>collapse-empty-columns-drag.spec.js</code>)</td><td>"grouped: during and after a drag the header row keeps its setting-off height; lane labels take no pointer events while dragging"; existing drag tests keep the shipped drop behaviour (see assumption A1)</td></tr>
+    <tr><td>7 · live changes, view switch, back/forward, reload</td><td>e2e</td><td>"a column emptied on a grouped board collapses without growing the header row"; "a strip that gets a card opens and its lane labels go"; "Board → Table → Board, back and forward, reload keep the height"; "header row stable during the 150 ms open and close"</td></tr>
+    <tr><td>8 · other headers unchanged</td><td>e2e</td><td>"non-collapsed headers: title, count, field sum, description visible and unclipped, same tops as setting off"</td></tr>
+    <tr><td>9 · setting off identical</td><td>e2e (existing, extended to grouped)</td><td>"setting off: nothing changes" on <code>?grouped</code></td></tr>
+    <tr><td>10 · no empty column, setting on</td><td>e2e</td><td>"no empty column: rects equal setting off, no strip, no label"</td></tr>
+    <tr><td>Anchors</td><td>e2e</td><td>Grouped fixture on current <code>Name__hash</code> naming and on the older <code>*-module__</code> naming; lane frames found through <code>[data-board-column]</code>, not a class</td></tr>
+  </table>
+  <p>Specs to run: every <code>collapse-empty-columns-*.spec.js</code>, plus <code>standup-*</code> and <code>full-width-board.spec.js</code> (both style the same frames), each new or changed spec with <code>--repeat-each=3</code>.</p>
+  <p><b>Live check:</b> probed the playground project's board view (logged in with the factory account, extension loaded unpacked) ungrouped and grouped by assignee through the URL, setting off and on, at 1280 light and 1920 dark: reproduced the growth on grouped boards only and measured the cause above. Injecting only the <code>contain: size</code> rule into the live page brought the grouped header row back to 79 px, first lane top 327, first card 332 (equal to setting off), with ungrouped unchanged (first card 286). The same probe repeats after the change, per acceptance criterion 1 to 10.</p>
+
+  <h2>Risks and assumptions</h2>
+  <ul>
+    <li><b>A1 · Drag over a strip.</b> The issue lists "the strip expands when a card is dragged over it" as shipped behaviour, but the shipped feature deliberately does not: no strip changes width during a drag, and a column is dropped into after opening its strip (open-on-hover was tried live and broke GitHub's drop targets, see the feature README). I read criterion 6 as "no regression of the shipped drag behaviour, and the header row keeps its setting-off height during and after a drag", and do not add expand-on-drag (scope and a known failure).</li>
+    <li><b>A2 · Title on grouped boards</b> goes into every lane cell of the strip (rejected: only the first lane, which may be short or scrolled away; ellipsis in the header cell, which cannot hold a full title in 52 to 79 px).</li>
+    <li><b>A3 · Tallest header was the collapsed one.</b> If the collapsed column's own description wrapped to more lines than any other header at full width, the row now takes the height of the tallest remaining header, so it can be shorter than with the setting off, never taller (rejected: reserving the hidden header's full-width height, which costs space for content nobody sees). The issue's note "the strip's own content must not set the height of the shared header row" supports this reading.</li>
+    <li><b>A4 · Lane label click</b> opens the column like the header button; it is not a second tab stop (keyboard users keep one stop per column).</li>
+    <li><b>Risk · size containment</b> could change how dnd-kit measures a strip. Default: the frame's own rect does not change (stretch), only its intrinsic size; the drag spec runs on the grouped fixture and the live drag is repeated before handoff.</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Expanding a strip while a card is dragged over it (A1).</li>
+    <li>Changing column widths with the setting on, Standup mode's compact headers, repository boards.</li>
+  </ul>
+</main></body></html>
