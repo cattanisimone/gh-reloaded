@@ -75,6 +75,7 @@ ul.ghhp-tab-list + ul {
 }
 
 .ghhp-panel {
+  position: relative;
   /* No border: this now sits in the page's own full-width content
      column (see content.js), not a boxed context — a left/right
      border here would just draw a stray vertical line down the page. */
@@ -95,4 +96,185 @@ ul.ghhp-tab-list + ul {
   height: 80vh;
   border: none;
   background: #ffffff;
+}
+
+/* --- Blob page: expand control and focus mode (#156) ----------------- */
+
+/* The expand control is GitHub's small invisible icon button: 28px, 6px
+   radius, transparent 1px border, muted icon. It sits in the toolbar row,
+   whose flex gap spaces it — no margin of its own. Colours are Primer
+   variables with the measured light values as fallback, so a theme switch
+   follows GitHub without any script. */
+.ghhp-expand {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-muted, #59636e);
+  font: inherit;
+  cursor: pointer;
+}
+.ghhp-expand[hidden] {
+  display: none !important;
+}
+.ghhp-expand:hover {
+  background: var(--control-transparent-bgColor-hover, rgba(208, 215, 222, 0.32));
+}
+.ghhp-expand:active {
+  background: var(--control-transparent-bgColor-active, rgba(208, 215, 222, 0.48));
+}
+.ghhp-expand:focus-visible,
+.ghhp-exit:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: -2px;
+}
+
+/* The corner twin: a default (filled) icon button in the panel's top-right
+   corner, used only where the toolbar has no room (below 354px, measured:
+   10px spare at 320px). Exactly one twin is shown at any width. */
+.ghhp-expand-corner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  border-color: var(--button-default-borderColor-rest, #d1d9e0);
+  background: var(--button-default-bgColor-rest, #f6f8fa);
+  color: var(--fgColor-default, #1f2328);
+  box-shadow: var(--button-default-shadow-resting, 0 1px 0 rgba(31, 35, 40, 0.04));
+}
+.ghhp-expand-corner:hover {
+  background: var(--button-default-bgColor-hover, #eff2f5);
+}
+.ghhp-expand-corner:active {
+  background: var(--button-default-bgColor-active, #e6eaef);
+}
+@media (min-width: 354px) {
+  .ghhp-expand-corner {
+    display: none;
+  }
+}
+@media (max-width: 353.98px) {
+  .ghhp-expand-toolbar {
+    display: none;
+  }
+}
+/* While the mode is open the Exit bar replaces the corner twin. */
+.ghhp-panel.ghhp-expanded .ghhp-expand-corner {
+  display: none;
+}
+
+/* The mode: the existing panel pinned over the whole viewport. */
+.ghhp-panel.ghhp-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  height: auto;
+  margin: 0 !important;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-default, #1f2328);
+}
+.ghhp-panel.ghhp-expanded .ghhp-frame {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.ghhp-placeholder {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+  grid-column: 1 / -1;
+}
+html.ghhp-scroll-lock {
+  overflow: hidden !important;
+}
+
+.ghhp-expand-bar {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--borderColor-default, #d1d9e0);
+  background: var(--bgColor-muted, #f6f8fa);
+  color: var(--fgColor-default, #1f2328);
+  font: 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+.ghhp-expand-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 12px/18px ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+.ghhp-expand-hint {
+  flex: none;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  line-height: 18px;
+}
+.ghhp-expand-hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-default, #1f2328);
+  font: 11px/14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (max-width: 479.98px) {
+  .ghhp-expand-hint {
+    display: none;
+  }
+}
+
+/* Exit: GitHub's small default button (the "Raw" button): 28px, 6px radius. */
+.ghhp-exit {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--button-default-borderColor-rest, #d1d9e0);
+  border-radius: 6px;
+  background: var(--button-default-bgColor-rest, #f6f8fa);
+  box-shadow: var(--button-default-shadow-resting, 0 1px 0 rgba(31, 35, 40, 0.04));
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+.ghhp-exit:hover {
+  background: var(--button-default-bgColor-hover, #eff2f5);
+}
+.ghhp-exit:active {
+  background: var(--button-default-bgColor-active, #e6eaef);
+  box-shadow: none;
+}
+
+/* Tab-containment guards: focusable, but nothing to see. */
+.ghhp-guard {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  outline: none;
 }
