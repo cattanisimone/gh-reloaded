@@ -13,6 +13,8 @@
   const BODY_CLASS = "ghce-active";
   const STRIP = "ghce-strip";
   const BUTTON = "ghce-button";
+  const LANE_LABEL = "ghce-lane-label";
+  const GROUPED = "ghce-grouped";
   const DRAGGING = "ghce-dragging";
   const WIDTH_VAR = "--ghce-w";
   const STRIP_PX = 40;
@@ -130,6 +132,26 @@
     return btn;
   }
 
+  // On a board grouped by a field the header cell of a strip is as short as the
+  // other headers (one row shared by every column), so it holds the dot and the
+  // count only; the vertical title and the chevron sit in the strip's cell of
+  // each group lane, where there is room. The label is not a second tab stop:
+  // the header button stays the one keyboard stop and names the column.
+  function buildLaneLabel(key, title) {
+    const label = document.createElement("div");
+    label.className = LANE_LABEL;
+    label.setAttribute("aria-hidden", "true");
+    label.title = title;
+    const text = document.createElement("span");
+    text.className = "ghce-title";
+    text.textContent = title;
+    label.append(text, chevron());
+    label.addEventListener("click", () => open(key));
+    return label;
+  }
+
+  const removeDecor = (frame) => frame.querySelectorAll(`:scope > .${BUTTON}, :scope > .${LANE_LABEL}`).forEach((n) => n.remove());
+
   function open(key) {
     userOpened.add(key);
     scan();
@@ -166,7 +188,7 @@
     frame.style.removeProperty(WIDTH_VAR);
     if (!toStrip) {
       frame.classList.remove(STRIP);
-      frame.querySelector(`:scope > .${BUTTON}`)?.remove();
+      removeDecor(frame);
     }
     notifyLayout();
   }
@@ -186,7 +208,7 @@
       frame.classList.toggle(STRIP, toStrip);
       frame.classList.remove("ghce-moving");
       frame.style.removeProperty(WIDTH_VAR);
-      if (!toStrip) frame.querySelector(`:scope > .${BUTTON}`)?.remove();
+      if (!toStrip) removeDecor(frame);
       notifyLayout();
       return;
     }
@@ -215,14 +237,26 @@
 
   // ---- Applying the decision ----
 
-  function applyStrips(frames, strips, instant) {
+  function applyStrips(frames, board, strips, instant) {
+    const grouped = new Set(board.columns.filter((c) => c.lanes > 0).map((c) => c.key));
+    const titles = new Map();
+    for (const f of frames) if (headingOf(f)) titles.set(f.getAttribute("data-board-column"), titleOf(f));
     for (const f of frames) {
       const key = f.getAttribute("data-board-column");
       const want = strips.has(key);
       moveTo(f, want, instant);
-      const btn = f.querySelector(`:scope > .${BUTTON}`);
-      if (want && headingOf(f) && !btn) f.append(buildButton(f, key));
-      else if (!want && btn && !f.classList.contains(STRIP)) btn.remove();
+      const isHeader = !!headingOf(f);
+      let btn = f.querySelector(`:scope > .${BUTTON}`);
+      const label = f.querySelector(`:scope > .${LANE_LABEL}`);
+      if (want && isHeader && !btn) {
+        btn = buildButton(f, key);
+        f.append(btn);
+      } else if (!want && !f.classList.contains(STRIP)) {
+        btn?.remove();
+      }
+      btn?.classList.toggle(GROUPED, grouped.has(key));
+      if (want && !isHeader && grouped.has(key) && !label) f.append(buildLaneLabel(key, titles.get(key) || titleOf(f)));
+      else if (label && (!want || !grouped.has(key)) && !f.classList.contains(STRIP)) label.remove();
     }
   }
 
@@ -273,9 +307,18 @@
       return;
     }
     const strips = M.decide({ board, userOpened, dragging, pending, now });
+    // A grouped board's header cell is too short for the title: it lives in the
+    // column's lane cells. A column with no lane frame rendered (every group
+    // folded, lanes not drawn yet) would be a strip with no name, so it stays
+    // open until a lane shows up.
+    const laneless = new Set(board.columns.filter((c) => c.lanes === 0).map((c) => c.key));
+    for (const f of frames) {
+      const key = f.getAttribute("data-board-column");
+      if (laneless.has(key) && headingOf(f) && f.closest('[class*="horizontalGroupHeader"]')) strips.delete(key);
+    }
     // The first scan of a board (page load, a new view) sets the strips with no
     // transition; only later changes animate.
-    applyStrips(frames, strips, !settled);
+    applyStrips(frames, board, strips, !settled);
     if (frames.length) settled = true;
     document.body.classList.remove(DRAGGING);
     if (!document.body.classList.contains(BODY_CLASS)) document.body.classList.add(BODY_CLASS);
@@ -405,7 +448,7 @@
       f.classList.remove(STRIP, "ghce-moving", "ghce-still", "ghce-opening");
       f.style.removeProperty(WIDTH_VAR);
     }
-    for (const b of document.querySelectorAll(`.${BUTTON}`)) b.remove();
+    for (const b of document.querySelectorAll(`.${BUTTON}, .${LANE_LABEL}`)) b.remove();
     document.body.classList.remove(BODY_CLASS, DRAGGING);
     userOpened = new Set();
     pending = new Map();
