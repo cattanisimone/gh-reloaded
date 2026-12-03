@@ -442,6 +442,11 @@ test.describe("focus mode", () => {
       await enter(page);
       await expect(exitButton(page)).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.classList.contains("ghhp-scroll-lock"))).toBe(true);
+      if (how === "EscapeOnBar") {
+        // Focus has left Exit (a click on the path text drops it to <body>): Esc must still close.
+        await page.locator(".ghhp-expand-path").click();
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+      }
       if (how === "click") await exitButton(page).click();
       else if (how === "Enter") await page.keyboard.press("Enter");
       else if (how === "Space") await page.keyboard.press("Space");
