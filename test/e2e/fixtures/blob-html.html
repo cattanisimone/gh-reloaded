@@ -1,0 +1,176 @@
+<!--
+  Fixture: a repository blob page for an .html file (anonymous), for the html-preview feature's focus mode
+  (expand control and Exit bar). Built from the markup probed live on 2026-12-03 on
+  cattanisimone/gh-reloaded (options/options.html): the sticky header box (0px high, its Box absolute), the bordered
+  row Box_1__<hash>, the left Box_2__<hash> (flex, gap 8px) holding ul[aria-label="File view"] (SegmentedControl, 28px),
+  a d-none div and the size text (hidden below 768px), the right group Box_3__<hash> (Raw / copy / download button
+  group and the "Open symbols panel" icon button; below 545px the "Edit and raw actions" menu replaces the Raw group, as
+  measured live on 2026-12-03; signed in (?signedin) the Raw item also holds the "Edit this file" pencil),
+  and blobContentSection__<hash> inside blobContainer__<hash> (container-type: inline-size) inside
+  a block wrapper, with the file tree at 1012px and above. Layout widths mirror the live page: the Preview | Code | Blame
+  control (the extension's Preview segment included) ends at x >= 217 below 545px (237 with the wider live font: the
+  File view segments are sized 65 + 75px here so the left group is never narrower than live) and the right group
+  (Raw item 132px, 157px signed in; 64px below 545px) ends 9px from the right edge.
+  The page is long (tall block after the file) so the page scroll can be tested; a document-level key listener counts
+  GitHub's single-key shortcuts (window.__hotkeys). Primer colour variables are defined per html[data-color-mode],
+  so a test can switch the theme at runtime.
+  Query: ?dark (dark theme), ?legacy (old BlobContent-module__ / index-module__ class naming), ?signedin (the Raw
+  item also holds the Edit pencil), ?noactions (no right-hand actions), ?lateactions (actions added later by
+  window.__restoreActions()).
+  Helpers: window.__shorten() makes the page short. See fixtures/README.md.
+-->
+<!doctype html>
+<html lang="en" data-color-mode="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>web/docs/index.html at main · acme/web · GitHub</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --fgColor-default: #1f2328; --fgColor-muted: #59636e; --bgColor-default: #ffffff; --bgColor-muted: #f6f8fa;
+        --borderColor-default: #d1d9e0; --focus-outlineColor: #0969da;
+        --control-transparent-bgColor-hover: rgba(208,215,222,.32); --control-transparent-bgColor-active: rgba(208,215,222,.48);
+        --button-default-bgColor-rest: #f6f8fa; --button-default-bgColor-hover: #eff2f5; --button-default-bgColor-active: #e6eaef;
+        --button-default-borderColor-rest: #d1d9e0; --button-default-shadow-resting: 0 1px 0 rgba(31,35,40,.04);
+      }
+      html[data-color-mode="dark"] {
+        color-scheme: dark;
+        --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --bgColor-default: #0d1117; --bgColor-muted: #151b23;
+        --borderColor-default: #3d444d; --focus-outlineColor: #1f6feb;
+        --control-transparent-bgColor-hover: rgba(171,178,191,.12); --control-transparent-bgColor-active: rgba(171,178,191,.2);
+        --button-default-bgColor-rest: #212830; --button-default-bgColor-hover: #262c36; --button-default-bgColor-active: #2a313c;
+        --button-default-borderColor-rest: #3d444d; --button-default-shadow-resting: 0 0 transparent;
+      }
+      html, body { margin: 0; }
+      body { font: 14px/21px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--fgColor-default); background: var(--bgColor-default); }
+      .page { display: flex; }
+      .tree { width: 337px; flex: none; box-sizing: border-box; padding: 16px; border-right: 1px solid var(--borderColor-default); min-height: 600px; }
+      @media (max-width: 1011px) { .tree { display: none; } }
+      .content { flex: 1; min-width: 0; padding: 0 16px 0 0; }
+      @media (max-width: 1011px) and (min-width: 768px) { .content { padding: 0 16px; } }
+      @media (max-width: 767px) { .content { padding: 0; } }
+      .crumbs { margin: 0; padding: 16px 16px 16px 0; font-size: 20px; }
+      @media (max-width: 1011px) { .crumbs { padding-left: 16px; } }
+      .container, .blobContainer__ds2DJS { container-type: inline-size; display: block; }
+      .stickyHeader__iOrrW6 { position: sticky; top: 0; z-index: 4; background: var(--bgColor-default); }
+      .Box__pIkMkv { display: flex; flex-direction: column; position: absolute; top: 0; left: 0; right: 0; }
+      .react-blob-sticky-header { display: block; height: 0; overflow: hidden; }
+      .Box_1__1bJV7g { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: 8px 0 8px 8px; border: 1px solid var(--borderColor-default); border-radius: 6px 6px 0 0; background: var(--bgColor-muted); }
+      .Box_2__Is-e-Y { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .Box_3__OE5Y7F { display: flex; align-items: center; gap: 8px; flex: none; margin-right: 8px; }
+      .Box_4__C-NqPq { display: flex; align-items: center; gap: 8px; }
+      .Box__wO1jqt { display: flex; min-width: 0; font: 12px/18px ui-monospace, monospace; }
+      .text-mono { padding-right: 16px; }
+      @media (max-width: 767px) { .react-code-size-details-in-header { display: none; } }
+      .Truncate_1__fzkDk_ { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .d-none { display: none !important; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .prc-TooltipV2-Tooltip-tLeuB { display: none; }
+      .prc-Button-ButtonBase-9n-Xk { box-sizing: border-box; height: 28px; min-width: 28px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 12px; font-weight: 500; color: var(--fgColor-default); background: var(--button-default-bgColor-rest); border: 1px solid var(--button-default-borderColor-rest); border-radius: 6px; box-shadow: var(--button-default-shadow-resting); cursor: pointer; text-decoration: none; }
+      .prc-Button-ButtonBase-9n-Xk.invisible { background: transparent; border-color: transparent; box-shadow: none; color: var(--fgColor-muted); }
+      .prc-ButtonGroup-ButtonGroup-vFUrY { display: inline-flex; }
+      .prc-ButtonGroup-Item-PqvDl { display: inline-flex; }
+      .prc-ButtonGroup-Item-PqvDl:not(:first-child) .prc-Button-ButtonBase-9n-Xk { margin-left: -1px; }
+      .prc-ButtonGroup-ButtonGroup-vFUrY .prc-ButtonGroup-Item-PqvDl:not(:first-child):not(:last-child) .prc-Button-ButtonBase-9n-Xk { border-radius: 0; }
+      .prc-ButtonGroup-ButtonGroup-vFUrY .prc-ButtonGroup-Item-PqvDl:first-child .prc-Button-ButtonBase-9n-Xk { border-radius: 6px 0 0 6px; padding: 0 12px; }
+      .prc-ButtonGroup-ButtonGroup-vFUrY .prc-ButtonGroup-Item-PqvDl:last-child .prc-Button-ButtonBase-9n-Xk { border-radius: 0 6px 6px 0; }
+      .SegmentedControl__GioqBZ { display: inline-flex; list-style: none; margin: 0; padding: 0; background: var(--bgColor-muted); border: 1px solid var(--borderColor-default); border-radius: 6px; height: 28px; box-sizing: border-box; }
+      .prc-SegmentedControl-Button-E48xz { height: 26px; padding: 0 12px; border: 0; background: transparent; color: var(--fgColor-default); font: inherit; font-size: 12px; cursor: pointer; border-radius: 6px; }
+      .prc-SegmentedControl-Button-E48xz[aria-pressed="true"] { background: var(--bgColor-default); font-weight: 600; }
+      .react-blob-header-edit-and-raw-actions-combined { display: none; }
+      @media (max-width: 544px) {
+        .react-blob-header-edit-and-raw-actions { display: none; }
+        .react-blob-header-edit-and-raw-actions-combined { display: block; }
+      }
+      .prc-SegmentedControl-Item-tSCQh:first-child .prc-SegmentedControl-Button-E48xz { width: 65px; padding: 0; }
+      .prc-SegmentedControl-Item-tSCQh:last-child .prc-SegmentedControl-Button-E48xz { width: 75px; padding: 0; }
+      .blobContentWrapper__Nr-ksB { display: block; }
+      .blobContentSection__g1-z7P { border: 1px solid var(--borderColor-default); border-top: 0; border-radius: 0 0 6px 6px; padding: 12px; }
+      .blobContentSection__g1-z7P pre { margin: 0; font: 12px/20px ui-monospace, monospace; }
+      .tail { height: 2600px; }
+      .tail.short { height: 40px; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <aside class="tree" aria-label="File tree">Files</aside>
+      <main class="content">
+        <div class="crumbs"><a href="/acme/web/tree/main">web</a> / <a href="/acme/web/tree/main/docs">docs</a> / index.html</div>
+        <div class="container blobContainer__ds2DJS">
+          <div class="react-blob-view-header-sticky stickyHeader__iOrrW6" id="repos-sticky-header">
+            <div class="Box__pIkMkv">
+              <div class="react-blob-sticky-header"></div>
+              <div class="Box_1__1bJV7g">
+                <h2 class="sr-only">File metadata and controls</h2>
+                <div class="Box_2__Is-e-Y">
+                  <ul aria-label="File view" class="prc-SegmentedControl-SegmentedControl-lqIXp SegmentedControl__GioqBZ">
+                    <li class="prc-SegmentedControl-Item-tSCQh" data-selected=""><button aria-pressed="true" class="prc-SegmentedControl-Button-E48xz" type="button"><span class="prc-SegmentedControl-Content-1COlk segmentedControl-content"><div class="prc-SegmentedControl-Text-7S2y2 segmentedControl-text">Code</div></span></button></li><li class="prc-SegmentedControl-Item-tSCQh"><button aria-pressed="false" class="prc-SegmentedControl-Button-E48xz" type="button"><span class="prc-SegmentedControl-Content-1COlk segmentedControl-content"><div class="prc-SegmentedControl-Text-7S2y2 segmentedControl-text">Blame</div></span></button></li>
+                  </ul><div class="d-none"></div>
+                  <div class="react-code-size-details-in-header Box__wO1jqt"><div class="text-mono Box_1__NgV1zw"><div class="Truncate_1__fzkDk_ prc-Truncate-Truncate-2G1eo" title="4.73 KB"><span>87 lines (87 loc) · 4.73 KB</span></div></div></div>
+                </div>
+                <div class="Box_3__OE5Y7F">
+                  <div class="d-none"></div>
+                  <div class="react-blob-header-edit-and-raw-actions Box_4__C-NqPq">
+                    <div class="prc-ButtonGroup-ButtonGroup-vFUrY"><div class="prc-ButtonGroup-Item-PqvDl"><a href="https://github.com/acme/web/raw/refs/heads/main/docs/index.html" class="prc-Button-ButtonBase-9n-Xk linkButton__rBg5F1"><span class="prc-Button-Label-FWkx3">Raw</span></a></div><div class="prc-ButtonGroup-Item-PqvDl"><button type="button" class="prc-Button-ButtonBase-9n-Xk" aria-labelledby="tt-Copyrawfile"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-Copyrawfile" aria-hidden="true" popover="auto">Copy raw file</span></div><div class="prc-ButtonGroup-Item-PqvDl"><button type="button" class="prc-Button-ButtonBase-9n-Xk" aria-labelledby="tt-Downloadrawfile"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-Downloadrawfile" aria-hidden="true" popover="auto">Download raw file</span></div></div>
+                  </div>
+                  <div class="d-none"></div>
+                  <button type="button" class="prc-Button-ButtonBase-9n-Xk invisible" aria-labelledby="tt-symbols" id="symbols-btn"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5.75 1a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-1.5 0V1.75A.75.75 0 0 1 5.75 1Zm4.5 0a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-1.5 0V1.75a.75.75 0 0 1 .75-.75Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-symbols" aria-hidden="true">Open symbols panel</span>
+                  <div class="react-blob-header-edit-and-raw-actions-combined">
+                    <button type="button" aria-haspopup="true" aria-expanded="false" class="prc-Button-ButtonBase-9n-Xk" aria-labelledby="tt-editraw"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM1.5 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg></button><span class="prc-TooltipV2-Tooltip-tLeuB" id="tt-editraw" aria-hidden="true">Edit and raw actions</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="blobContentWrapper__Nr-ksB">
+            <section class="blobContentSection__g1-z7P" aria-labelledby="file-name-id-wide" style="margin-top: 46px;">
+              <pre><code>&lt;!doctype html&gt;
+&lt;html&gt;&lt;body&gt;&lt;h1&gt;Harbor Cafe — Q3 report&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;</code></pre>
+            </section>
+          </div>
+        </div>
+        <div class="tail" id="tail"></div>
+      </main>
+    </div>
+    <script>
+      // GitHub's document-level single-key shortcuts (t, /, ?): counted, to prove the focus mode keeps them away.
+      window.__hotkeys = { t: 0, "/": 0, "?": 0 };
+      document.addEventListener("keydown", (e) => { if (e.key in window.__hotkeys) window.__hotkeys[e.key]++; });
+      // A page-length change while the mode is open (issue question 7).
+      window.__shorten = () => document.getElementById("tail").classList.add("short");
+      // The file-view toggle behaves like GitHub's: Blame selects Blame, Code selects Code.
+      document.querySelectorAll('ul[aria-label="File view"] button').forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll('ul[aria-label="File view"] button').forEach((x) => {
+          x.setAttribute("aria-pressed", String(x === b));
+          x.closest("li").toggleAttribute("data-selected", x === b);
+        });
+      }));
+      // Variants.
+      const q = new URLSearchParams(location.search);
+      if (q.has("dark")) document.documentElement.setAttribute("data-color-mode", "dark");
+      if (q.has("signedin")) {
+        // Signed in, the Raw item also holds the "Edit this file" pencil (157px instead of 132px).
+        const item = document.querySelector(".react-blob-header-edit-and-raw-actions");
+        item.insertAdjacentHTML("beforeend", '<div class="prc-ButtonGroup-ButtonGroup-vFUrY"><div class="prc-ButtonGroup-Item-PqvDl"><a href="/acme/web/edit/main/docs/index.html" class="prc-Button-ButtonBase-9n-Xk" aria-label="Edit this file"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11.013 1.427a1.75 1.75 0 0 1 2.474 0l1.086 1.086a1.75 1.75 0 0 1 0 2.474l-8.61 8.61c-.21.21-.47.364-.756.445l-3.251.93a.75.75 0 0 1-.927-.928l.929-3.25c.081-.286.235-.547.445-.758Z"/></svg></a></div></div>');
+      }
+      // ?noactions: the right-hand group without its Raw item and menu (anchor missing).
+      if (q.has("noactions")) document.querySelector(".react-blob-header-edit-and-raw-actions").remove(), document.querySelector(".react-blob-header-edit-and-raw-actions-combined").remove();
+      // ?lateactions: the actions render after the page is ready (SPA hydration).
+      if (q.has("lateactions")) {
+        const g = document.querySelector(".Box_3__OE5Y7F");
+        const items = [document.querySelector(".react-blob-header-edit-and-raw-actions"), document.querySelector(".react-blob-header-edit-and-raw-actions-combined")];
+        window.__restoreActions = () => { g.prepend(items[0]); g.append(items[1]); };
+        items.forEach((i) => i.remove());
+      }
+      if (q.has("legacy")) {
+        const s = document.querySelector("section");
+        s.className = "BlobContent-module__blobContentSection--s1 blobContentSection__g1-z7P";
+        s.classList.remove("blobContentSection__g1-z7P");
+        s.style.cssText = "margin-top: 46px; border: 1px solid var(--borderColor-default); border-top: 0; padding: 12px;";
+        document.querySelector(".Box_2__Is-e-Y").className = "index-module__topBarActions--x1 Box_2__Is-e-Y";
+        document.querySelector(".Box_3__OE5Y7F").className = "index-module__fileActions--x2 Box_3__OE5Y7F";
+      }
+    </script>
+  </body>
+</html>
