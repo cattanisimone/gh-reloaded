@@ -239,3 +239,38 @@ test("a request that did not ask for the API keeps what the API said before", as
   assert.equal(env.engine.getApi().state, "ok");
   assert.equal(env.engine.getApi().items.length, 1);
 });
+
+test("a reason that changes while a read is in flight is pending, never Unverifiable, until it is read", async () => {
+  let release;
+  const gate = () => new Promise((r) => (release = r));
+  const mentionFacts = { ok: true, kind: "pull", viewer: "mira", state: "OPEN", texts: [{ source: "comment", text: "@mira hi", at: new Date(T0 - 1000).toISOString(), author: "lee", url: "u" }], commentsTotal: 1, mentionReviewsTotal: 0, threadsTotal: 0 };
+  let hold = false;
+  const env = setup({
+    rows: [row(1, "mention"), row(2)],
+    respond: async (p) => {
+      if (hold) await gate();
+      return { ok: true, facts: Object.fromEntries(p.rows.map((r) => [r.key, r.reason === "mention" ? mentionFacts : pullFacts()])), capabilities: { "pr:acme": "ok" }, api: { state: "not-tried", items: [] }, rateLimited: false, retryAt: null };
+    },
+  });
+  await env.engine.start();
+  assert.equal(section(env, 1).rule, 9);
+  const seen = [];
+  env.engine.subscribe((s) => seen.push(s.items.find((i) => i.key === "acme/web#1")));
+  // A new row starts a read; row 1 is fresh and is not part of it.
+  hold = true;
+  env.rows = [row(1, "mention"), row(2), row(3)];
+  const first = env.engine.scan();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(env.sent.length, 2);
+  assert.equal(env.sent[1].rows.map((r) => r.key).join(), "acme/web#3");
+  // While that read is in flight, GitHub changes row 1's reason; the page observer asks for a scan.
+  env.rows = [row(1, "review_requested"), row(2), row(3)];
+  hold = false;
+  const second = env.engine.scan();
+  release();
+  await first;
+  await second;
+  assert.ok(seen.every((i) => i.section !== "unverifiable"), `row 1 went through ${JSON.stringify(seen.map((i) => i.pending ? "pending" : i.section))}`);
+  assert.equal(section(env, 1).rule, 3, "read again for the new reason");
+  assert.equal(section(env, 1).requestedAs, "direct");
+});
