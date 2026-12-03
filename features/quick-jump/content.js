@@ -71,6 +71,9 @@
 
   function openPanel() {
     if (!state.active || handle?.isOpen()) return;
+    // HTML Preview's focus mode is modal and traps focus: a panel opened under it would be hidden behind it and
+    // the two focus traps would pull focus back and forth.
+    if (document.documentElement.classList.contains("ghhp-scroll-lock")) return;
     handle = P.open(env);
   }
 

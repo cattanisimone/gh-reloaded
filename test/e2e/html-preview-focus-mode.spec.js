@@ -150,18 +150,20 @@ test.describe("expand control", () => {
     await seedStorage(context, { ghhpEnabled: false });
     await openPage(context, page, { wait: false });
     await page.waitForTimeout(1200);
-    const off = await toolbarGeometry(page);
+    const off1280 = await toolbarGeometry(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    const off390 = await toolbarGeometry(page);
     await seedStorage(context, { ghhpEnabled: true });
     await page.reload();
     await expect(visibleExpand(page)).toHaveCount(1);
-    const on = await toolbarGeometry(page);
-    expect(Math.abs(on.groupLeft - off.groupLeft)).toBeLessThanOrEqual(1);
-    expect(Math.abs(on.rowH - off.rowH)).toBeLessThanOrEqual(1);
-    await page.setViewportSize({ width: 390, height: 800 });
-    await expect(visibleExpand(page)).toHaveCount(1);
     const on390 = await toolbarGeometry(page);
-    expect(Math.abs(on390.groupLeft - (390 - (off.innerW - off.groupLeft)) )).toBeGreaterThanOrEqual(0); // sanity: finite
-    expect(on390.rowH).toBeCloseTo(off.rowH, 0);
+    expect(Math.abs(on390.groupLeft - off390.groupLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(on390.rowH - off390.rowH)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(visibleExpand(page)).toHaveCount(1);
+    const on1280 = await toolbarGeometry(page);
+    expect(Math.abs(on1280.groupLeft - off1280.groupLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(on1280.rowH - off1280.rowH)).toBeLessThanOrEqual(1);
   });
 
   test("expand: hover, pressed and keyboard focus look native", async ({ context, page }) => {
@@ -491,15 +493,16 @@ test.describe("every teardown leaves nothing behind", () => {
   test("focus mode: feature switched off, Code view and reload", async ({ context, page }) => {
     await openPage(context, page);
     await enter(page);
-    await page.evaluate(() => document.querySelector('ul[aria-label="File view"]:not(.ghhp-tab-list) button').click());
-    await clean(page);
-    await page.locator("#ghhp-blob-tab").click();
-    await enter(page);
     await seedStorage(context, { ghhpEnabled: false });
     await clean(page);
     await expect(page.locator("button.ghhp-expand")).toHaveCount(0, { timeout: 6000 });
     await seedStorage(context, { ghhpEnabled: true });
     await expect(visibleExpand(page)).toHaveCount(1, { timeout: 6000 });
+    // Code view (kept after the feature switch: a click on Code is remembered for a few seconds, so it comes last).
+    await enter(page);
+    await page.evaluate(() => document.querySelector('ul[aria-label="File view"]:not(.ghhp-tab-list) button').click());
+    await clean(page);
+    await page.locator("#ghhp-blob-tab").click();
     await enter(page);
     await page.reload();
     await clean(page);
