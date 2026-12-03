@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/cattanisimone/gh-reloaded/compare/v1.11.0...v1.11.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* keep the Projects board header row height when an empty column is collapsed ([#154](https://github.com/cattanisimone/gh-reloaded/issues/154)) ([b7ab1e9](https://github.com/cattanisimone/gh-reloaded/commit/b7ab1e9fc41f61bf326ea42ee747d70c9535ae71))
+
 ## [1.11.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.10.0...v1.11.0) (2026-11-29)
 
 
