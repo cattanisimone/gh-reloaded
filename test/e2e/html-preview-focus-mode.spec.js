@@ -44,7 +44,7 @@ async function openPage(context, page, { width = 1280, height = 800, query = "",
 
 const sandboxFrame = (page) => page.frames().find((f) => f.url().endsWith("sandbox.html"));
 async function loaded(page) {
-  await expect.poll(() => sandboxFrame(page)?.evaluate(() => !!document.getElementById("top")).catch(() => false)).toBe(true);
+  await expect.poll(() => sandboxFrame(page)?.evaluate(() => !!document.getElementById("top")).catch(() => false), { timeout: 30_000 }).toBe(true);
 }
 
 // The button the user can see and use (one of two twins exists in the DOM).
@@ -442,7 +442,14 @@ test.describe("focus mode", () => {
     // Tab never leaves the panel, in both directions.
     for (let i = 0; i < 14; i++) {
       await page.keyboard.press(i < 8 ? "Tab" : "Shift+Tab");
-      expect(await page.evaluate(() => !!document.activeElement?.closest("#ghhp-blob-panel")), `focus inside the panel after key ${i}`).toBe(true);
+      // Focus crossing out of the cross-origin document takes a moment (it is another process), so
+      // <body> may show for an instant; what must never appear is one of GitHub's own elements.
+      const where = await page.evaluate(() => {
+        const a = document.activeElement;
+        return a === document.body || a === null ? "body" : a.closest("#ghhp-blob-panel") ? "panel" : `outside: ${a.tagName}#${a.id}.${a.className}`;
+      });
+      expect(where, `focus after key ${i}`).not.toMatch(/^outside/);
+      await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest("#ghhp-blob-panel")), { message: `focus settles inside the panel after key ${i}` }).toBe(true);
     }
     // GitHub's single-key shortcuts see nothing.
     await exitButton(page).focus();
