@@ -317,3 +317,18 @@ test("quick jump command", () => {
   assert.deepEqual(manifest.permissions, ["storage"]);
   assert.deepEqual(manifest.host_permissions, ["https://api.github.com/*"]);
 });
+
+// #156: the HTML Preview focus mode restyles DOM the extension already owns. It must not widen
+// what the extension can access or how the previewed document is isolated: permissions, host
+// permissions, the HTML Preview content script's matches and the sandbox CSP stay as shipped in 1.11.1.
+test("HTML Preview focus mode adds no permission, host match or CSP change", () => {
+  assert.deepEqual(manifest.permissions, ["storage"]);
+  assert.deepEqual(manifest.host_permissions, ["https://api.github.com/*"]);
+  const entry = manifest.content_scripts.find((c) => (c.js || []).includes("features/html-preview/content.js"));
+  assert.deepEqual(entry.matches, ["https://github.com/*"]);
+  assert.deepEqual(manifest.content_security_policy, {
+    sandbox:
+      "sandbox allow-scripts allow-forms allow-popups allow-modals; script-src * 'unsafe-inline' 'unsafe-eval'; style-src * 'unsafe-inline'; img-src * data: blob:; font-src * data:; connect-src *; frame-src *; child-src *; base-uri *; object-src *;",
+  });
+  assert.deepEqual(manifest.sandbox.pages, ["features/html-preview/sandbox.html"]);
+});

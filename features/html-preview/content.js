@@ -323,10 +323,208 @@
     true
   );
 
+  // --- Focus mode ("Expand preview to fill the window") -------------------
+  //
+  // An expand button in the file header's right-hand actions, next to
+  // Raw / Copy raw file / Download raw file (and, below 360px of viewport
+  // where that row has no room, in the panel's own corner) restyles the existing preview panel to cover the viewport, under an
+  // Exit bar. The iframe is never moved or re-created — that would reload
+  // the document and lose its scroll — so everything else is added around
+  // it: a bar before it, a focus guard after it, a placeholder before the
+  // panel that keeps GitHub's page the same length. All of it is undone by
+  // exitFocusMode(), which every teardown path calls.
+  const EXPAND_LABEL = "Expand preview to fill the window";
+  const EXIT_LABEL = "Exit expanded preview";
+  const DIALOG_LABEL = "Expanded HTML preview";
+
+  const ICON_FULL =
+    '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1.75 10a.75.75 0 0 1 .75.75v2.5c0 .138.112.25.25.25h2.5a.75.75 0 0 1 0 1.5h-2.5A1.75 1.75 0 0 1 1 13.25v-2.5a.75.75 0 0 1 .75-.75Zm12.5 0a.75.75 0 0 1 .75.75v2.5A1.75 1.75 0 0 1 13.25 15h-2.5a.75.75 0 0 1 0-1.5h2.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 .75-.75ZM2.75 2.5a.25.25 0 0 0-.25.25v2.5a.75.75 0 0 1-1.5 0v-2.5C1 1.784 1.784 1 2.75 1h2.5a.75.75 0 0 1 0 1.5ZM10.75 1h2.5c.966 0 1.75.784 1.75 1.75v2.5a.75.75 0 0 1-1.5 0v-2.5a.25.25 0 0 0-.25-.25h-2.5a.75.75 0 0 1 0-1.5Z"></path></svg>';
+  const ICON_NORMAL =
+    '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10.75 1a.75.75 0 0 1 .75.75v1.5c0 .138.112.25.25.25h1.5a.75.75 0 0 1 0 1.5h-1.5A1.75 1.75 0 0 1 10 3.25v-1.5a.75.75 0 0 1 .75-.75Zm-5.5 0a.75.75 0 0 1 .75.75v1.5A1.75 1.75 0 0 1 4.25 5h-1.5a.75.75 0 0 1 0-1.5h1.5a.25.25 0 0 0 .25-.25v-1.5A.75.75 0 0 1 5.25 1ZM1 10.75a.75.75 0 0 1 .75-.75h1.5c.966 0 1.75.784 1.75 1.75v1.5a.75.75 0 0 1-1.5 0v-1.5a.25.25 0 0 0-.25-.25h-1.5a.75.75 0 0 1-.75-.75Zm9 1c0-.966.784-1.75 1.75-1.75h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v1.5a.75.75 0 0 1-1.5 0Z"></path></svg>';
+
+  // Set while the mode is open: { panel, frame, placeholder, bar, guards,
+  // exitBtn, scrollY, url, onKey, onFocusIn }.
+  let focusState = null;
+  // The two expand buttons of the current blob page (toolbar and corner twin).
+  let expandBtns = null;
+
+  function isShown(el) {
+    return !!el && el.isConnected && (typeof el.checkVisibility === "function" ? el.checkVisibility() : !!el.offsetParent);
+  }
+
+  function makeExpandButton(kind) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `ghhp-expand ghhp-expand-${kind}`;
+    if (kind === "toolbar") btn.id = "ghhp-expand";
+    btn.title = EXPAND_LABEL;
+    btn.setAttribute("aria-label", EXPAND_LABEL);
+    btn.innerHTML = ICON_FULL;
+    return btn;
+  }
+
+  // The item of GitHub's right-hand file actions row that holds the "Raw"
+  // link: the anchor the toolbar expand button follows. Found by visible
+  // text and href, never by class: the Raw link, then up to the first
+  // ancestor that also holds the "Edit and raw actions" text (the row);
+  // the item is the row's child that contains the link. Signed in, that
+  // item also holds the "Edit this file" pencil, so the button lands after
+  // the whole group. Returns null when the row is not there (yet): the
+  // caller then inserts nothing and the next scan retries — never another
+  // container.
+  function findRawActionsItem() {
+    const hasText = (el, text) =>
+      (el.textContent || "").includes(text) || !!el.querySelector(`[aria-label="${text}"], [title="${text}"]`);
+    for (const link of document.querySelectorAll('a[href*="/raw/"]')) {
+      if (link.textContent.trim() !== "Raw" || link.closest("#ghhp-blob-panel")) continue;
+      for (let row = link.parentElement; row && row !== document.body; row = row.parentElement) {
+        if (row.querySelector('ul[aria-label="File view"]')) break; // too high: the whole header row
+        if (!hasText(row, "Edit and raw actions")) continue;
+        let item = link;
+        while (item.parentElement !== row) item = item.parentElement;
+        return item;
+      }
+    }
+    return null;
+  }
+
+  // Puts the toolbar expand button back as the next sibling of the Raw
+  // item when it is missing or GitHub re-rendered the row without it.
+  // Idempotent; does nothing without the anchor.
+  function attachToolbarExpand() {
+    if (!expandBtns) return;
+    const anchor = findRawActionsItem();
+    if (anchor && expandBtns.toolbar.previousElementSibling !== anchor) {
+      anchor.insertAdjacentElement("afterend", expandBtns.toolbar);
+    }
+  }
+
+  // "<repo>/<path>" for the Exit bar. A ref can contain a slash, so the
+  // ref/path split comes from GitHub's page title ("<repo>/<path> at <ref>
+  // · <owner>/<repo>") when it agrees with the URL, else from the first
+  // segment.
+  function displayPath(info) {
+    const joined = info.segments.join("/");
+    let path = info.segments.slice(1).join("/");
+    const m = /\bat (.+?) · [^·]+/.exec(document.title || "");
+    if (m && joined.startsWith(`${m[1]}/`)) path = joined.slice(m[1].length + 1);
+    return `${info.repo}/${path}`;
+  }
+
+  function enterFocusMode(ctx) {
+    if (focusState || !ctx.panel.isConnected || ctx.panel.hidden) return;
+    const { panel, frame, info } = ctx;
+    const doc = document.documentElement;
+    const placeholder = document.createElement("div");
+    placeholder.className = "ghhp-placeholder";
+    const cs = getComputedStyle(panel);
+    placeholder.style.height = `${panel.getBoundingClientRect().height}px`;
+    placeholder.style.marginTop = cs.marginTop;
+    const savedScroll = window.scrollY;
+
+    const bar = document.createElement("div");
+    bar.className = "ghhp-expand-bar";
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", DIALOG_LABEL);
+    const path = document.createElement("span");
+    path.className = "ghhp-expand-path";
+    const text = displayPath(info);
+    path.textContent = text;
+    path.title = text;
+    const hint = document.createElement("span");
+    hint.className = "ghhp-expand-hint";
+    hint.innerHTML = "Press <kbd>Esc</kbd> to exit";
+    const exitBtn = document.createElement("button");
+    exitBtn.type = "button";
+    exitBtn.className = "ghhp-exit";
+    exitBtn.setAttribute("aria-label", EXIT_LABEL);
+    exitBtn.innerHTML = `${ICON_NORMAL}<span>Exit</span>`;
+    bar.append(path, hint, exitBtn);
+
+    const startGuard = document.createElement("span");
+    const endGuard = document.createElement("span");
+    for (const g of [startGuard, endGuard]) {
+      g.className = "ghhp-guard";
+      g.tabIndex = 0;
+    }
+
+    panel.before(placeholder);
+    panel.prepend(startGuard, bar);
+    frame.after(endGuard);
+    panel.classList.add("ghhp-expanded");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", DIALOG_LABEL);
+    doc.classList.add("ghhp-scroll-lock");
+
+    // Tab stays between the bar and the document: past the document's last
+    // element it lands on the end guard (back to Exit); Shift+Tab from Exit
+    // lands on the start guard (into the document).
+    endGuard.addEventListener("focus", () => exitBtn.focus());
+    startGuard.addEventListener("focus", () => frame.focus());
+    exitBtn.addEventListener("click", () => exitFocusMode({ restoreFocus: true }));
+
+    // While open, GitHub's own hotkeys (t, /, ?, ...) must not see the keys:
+    // window capture runs before any document listener. Esc closes the mode
+    // unless the preview iframe holds focus, so the document's own Esc
+    // handling is never cut short. Default actions (Tab, Enter on Exit) are
+    // left alone.
+    const onKey = (e) => {
+      e.stopPropagation();
+      if (e.type === "keydown" && e.key === "Escape" && document.activeElement !== frame) {
+        exitFocusMode({ restoreFocus: true });
+      }
+    };
+    const onFocusIn = (e) => {
+      if (!panel.contains(e.target)) exitBtn.focus();
+    };
+    for (const type of ["keydown", "keypress", "keyup"]) window.addEventListener(type, onKey, true);
+    document.addEventListener("focusin", onFocusIn, true);
+
+    focusState = { panel, frame, placeholder, bar, guards: [startGuard, endGuard], exitBtn, scrollY: savedScroll, url: location.href, onKey, onFocusIn };
+    exitBtn.focus();
+  }
+
+  // Closes the mode and removes everything it added. `restoreFocus` (a user
+  // exit) also puts the page scroll back and focuses whichever expand button
+  // is visible at that moment; a teardown (navigation, Code, feature off)
+  // leaves both alone.
+  function exitFocusMode({ restoreFocus = false } = {}) {
+    const st = focusState;
+    if (!st) return;
+    focusState = null;
+    for (const type of ["keydown", "keypress", "keyup"]) window.removeEventListener(type, st.onKey, true);
+    document.removeEventListener("focusin", st.onFocusIn, true);
+    st.panel.classList.remove("ghhp-expanded");
+    st.panel.removeAttribute("role");
+    st.panel.removeAttribute("aria-modal");
+    st.panel.removeAttribute("aria-label");
+    st.bar.remove();
+    st.guards.forEach((g) => g.remove());
+    st.placeholder.remove();
+    document.documentElement.classList.remove("ghhp-scroll-lock");
+    if (restoreFocus) {
+      window.scrollTo(0, st.scrollY); // the browser clamps it to the page's current length
+      const target = [expandBtns?.toolbar, expandBtns?.corner].find(isShown);
+      target?.focus({ preventScroll: true });
+    }
+  }
+
+  // A panel GitHub dropped without going through our teardown must not
+  // leave the scroll lock and the placeholder behind.
+  function reconcileFocusMode() {
+    if (focusState && (!focusState.panel.isConnected || focusState.url !== location.href)) exitFocusMode();
+  }
+
+  window.addEventListener("popstate", () => exitFocusMode());
+
   // Removes everything injectBlobPreviewTab added — the whole tab list
   // (not just the button inside it, or an empty <ul> is left behind) and
   // the panel — and gives the code section back if Preview had hidden it.
   function removeBlobControls() {
+    exitFocusMode();
+    document.querySelectorAll(".ghhp-expand").forEach((b) => b.remove());
+    expandBtns = null;
     document.querySelector("ul.ghhp-tab-list")?.remove();
     document.getElementById("ghhp-blob-tab")?.remove();
     document.getElementById("ghhp-blob-panel")?.remove();
@@ -380,6 +578,9 @@
       blobTabs?.blame.isConnected
     ) {
       joinTabLists(ourTab.closest("ul.ghhp-tab-list"));
+      // The actions row can render after our tab, or be re-rendered without
+      // the expand button: attach it (or put it back) next to Raw.
+      attachToolbarExpand();
       return;
     }
 
@@ -523,6 +724,21 @@
     const frame = panel.querySelector("iframe");
     let loaded = false;
 
+    // Expand control: next sibling of the Raw item in the right-hand file
+    // actions, whose flex gap spaces it (see findRawActionsItem; inserted by
+    // attachToolbarExpand, now or on a later scan when the row is not there
+    // yet). Below 360px the row has no room, so a twin sits in the panel's
+    // corner instead (CSS picks which shows).
+    const expandToolbar = makeExpandButton("toolbar");
+    const expandCorner = makeExpandButton("corner");
+    expandBtns = { toolbar: expandToolbar, corner: expandCorner };
+    attachToolbarExpand();
+    panel.prepend(expandCorner);
+    for (const b of [expandToolbar, expandCorner]) {
+      b.hidden = true;
+      b.addEventListener("click", () => enterFocusMode({ panel, frame, info }));
+    }
+
     // This component marks the active tab with aria-pressed on the
     // button and data-selected on its <li> (confirmed from GitHub's own
     // Markdown "Preview" tab markup) — not aria-selected. Real Code and
@@ -539,6 +755,8 @@
       tabs.blame.closest("li")?.removeAttribute("data-selected");
       if (codeArea) codeArea.hidden = true;
       panel.hidden = false;
+      expandToolbar.hidden = false;
+      expandCorner.hidden = false;
       if (!loaded) {
         loaded = true;
         frame.src = previewUrl({ owner: info.owner, repo: info.repo, segments: info.segments, bare: true });
@@ -554,7 +772,10 @@
       tabItem.removeAttribute("data-selected");
       activeTab.setAttribute("aria-pressed", "true");
       activeTab.closest("li")?.setAttribute("data-selected", "");
+      exitFocusMode();
       panel.hidden = true;
+      expandToolbar.hidden = true;
+      expandCorner.hidden = true;
       if (codeArea) codeArea.hidden = false;
     }
 
@@ -605,6 +826,7 @@
 
   async function sync() {
     if (!extensionAlive()) return;
+    reconcileFocusMode();
     if (!isRelevantPage()) return;
     const { [STORAGE_KEY]: enabled } = await chrome.storage.local.get(STORAGE_KEY);
     if (enabled === false) {

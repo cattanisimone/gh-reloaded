@@ -81,3 +81,18 @@ test("switched off: no panel", async ({ context, page }) => {
   await toggle(context, page);
   await expect(panel(page)).toHaveCount(0);
 });
+
+test("does not open under HTML Preview's focus mode, which traps focus", async ({ context, page }) => {
+  await setup(context, { pages: PAGES });
+  await page.goto("https://github.com/acme/web");
+  await openPanel(context, page, null); // loads the state, then close
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toHaveCount(0);
+  await page.evaluate(() => document.documentElement.classList.add("ghhp-scroll-lock"));
+  await toggle(context, page);
+  await page.waitForTimeout(500);
+  await expect(panel(page)).toHaveCount(0);
+  await page.evaluate(() => document.documentElement.classList.remove("ghhp-scroll-lock"));
+  await toggle(context, page);
+  await expect(panel(page)).toBeVisible();
+});
