@@ -252,3 +252,13 @@ test("a strip frame is size-contained, so its own content cannot size the row (c
     for (const v of c) expect(v, q).toMatch(/size/);
   }
 });
+
+test("grouped board with no lane frame rendered: the empty columns stay open instead of becoming nameless strips", async ({ context, page }) => {
+  await open(context, page, { query: "?grouped" });
+  await expect(page.locator(".ghce-strip")).toHaveCount(15);
+  await page.evaluate(() => document.querySelectorAll('[class*="horizontalGroupAreaContainer"]').forEach((e) => e.remove()));
+  await expect(page.locator(".ghce-strip")).toHaveCount(0);
+  await expect(page.locator(".ghce-button, .ghce-lane-label")).toHaveCount(0);
+  const h = await page.locator('[data-board-column="QA"]').first().evaluate((f) => f.querySelector("h2").getBoundingClientRect().height);
+  expect(h).toBeGreaterThan(0);
+});

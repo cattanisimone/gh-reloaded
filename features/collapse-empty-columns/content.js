@@ -307,6 +307,15 @@
       return;
     }
     const strips = M.decide({ board, userOpened, dragging, pending, now });
+    // A grouped board's header cell is too short for the title: it lives in the
+    // column's lane cells. A column with no lane frame rendered (every group
+    // folded, lanes not drawn yet) would be a strip with no name, so it stays
+    // open until a lane shows up.
+    const laneless = new Set(board.columns.filter((c) => c.lanes === 0).map((c) => c.key));
+    for (const f of frames) {
+      const key = f.getAttribute("data-board-column");
+      if (laneless.has(key) && headingOf(f) && f.closest('[class*="horizontalGroupHeader"]')) strips.delete(key);
+    }
     // The first scan of a board (page load, a new view) sets the strips with no
     // transition; only later changes animate.
     applyStrips(frames, board, strips, !settled);
