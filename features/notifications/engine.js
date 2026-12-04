@@ -61,13 +61,16 @@
       return f && f.reason === row.reason ? f : undefined;
     };
 
-    function build(page, phase) {
+    // `unread`: keys whose reason changed (or that appeared) while a read was
+    // in flight. They were not part of that read, so they are pending until
+    // the next pass reads them, not Unverifiable for lack of facts.
+    function build(page, phase, unread = new Set()) {
       const apiRows = api.state === "ok" ? api.items.map(fromApiItem) : [];
       const merged = mergeApi(page.rows, apiRows);
       const ctx = { me: page.me, windowDays: getWindowDays(), rateLimited: rate.limited };
       const items = merged.map((row) => {
         const f = factsFor(row)?.value;
-        const pending = needsFacts(row) && !f && phase === "loading";
+        const pending = needsFacts(row) && !f && (phase === "loading" || unread.has(row.key));
         let r = pending ? null : classify({ row, facts: f, ctx, now: now() });
         // What was classified before counts only for the same reason: a row
         // whose reason just changed is pending until it is read again.
@@ -109,7 +112,17 @@
       }
       if (!active) return;
       apply(res, wanted, wantQuery.key, apiStale);
-      publish(build(collect(), "ready"));
+      // The page may have changed during the read (a new row, a reason that
+      // changed): what this read did not cover waits for the next pass.
+      const after = collect();
+      const asked = new Set(wanted.map((r) => `${r.key}\n${r.reason}`));
+      const unread = new Set(
+        mergeApi(after.rows, api.state === "ok" ? api.items.map(fromApiItem) : [])
+          .filter((r) => r.inPage !== false && (r.kind === "pull" || r.kind === "issue") && !fresh(r) && !asked.has(`${r.key}\n${r.reason}`))
+          .map((r) => r.key),
+      );
+      if (unread.size) rescan = true;
+      publish(build(after, "ready", unread));
     }
 
     // Passes never overlap: a scan asked for while one runs makes it run once
