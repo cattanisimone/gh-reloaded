@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.11.1...v1.12.0) (2026-12-04)
+
+
+### Features
+
+* **html-preview:** expand the Preview to fill the browser tab ([#157](https://github.com/cattanisimone/gh-reloaded/issues/157)) ([7910a67](https://github.com/cattanisimone/gh-reloaded/commit/7910a67b4b06646a0c3d889d1260b120fe80d57f))
+* remember the sort order on repository pull request and issue lists ([#152](https://github.com/cattanisimone/gh-reloaded/issues/152)) ([d92cc01](https://github.com/cattanisimone/gh-reloaded/commit/d92cc01b4eb62d11e634c7bb268893e88d16e919))
+
 ## [1.11.1](https://github.com/cattanisimone/gh-reloaded/compare/v1.11.0...v1.11.1) (2026-12-03)
 
 
