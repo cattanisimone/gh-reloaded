@@ -159,7 +159,7 @@ The stale threshold and the review-like keywords are set in Settings → Advance
 
 ![Standup mode mockup: a kanban board under a slim bar with summary chips for stale reviews, orphan blocks, critical path at risk and bottlenecks, with flagged cards tinted and carrying badges and an outlined bottleneck column](screenshots/standup-mode.svg)
 
-### HTML preview — [features/html-preview](features/html-preview) — _Experimental_
+### HTML preview — [features/html-preview](features/html-preview)
 
 Renders `.html`/`.htm` files instead of leaving them as plain source.
 
@@ -172,7 +172,7 @@ Renders `.html`/`.htm` files instead of leaving them as plain source.
 
 Fetches the file's content through the GitHub API at the exact commit/branch shown (working out the right split itself even when a branch name contains a slash, e.g. `feature/x`), then renders it through two nested, sandboxed layers: an extension page with its own CSP, itself embedding a manifest-declared *sandbox page* whose separate, permissive-by-default CSP is where the previewed file's HTML actually lands. That inner page can run scripts and load resources the way a normal webpage would (inline `<script>`, CDN'd libraries, fonts, images) while still having no access to your GitHub session, cookies, or any extension API — that isolation, not CSP strictness, is what keeps it safe. Works without a token for public repos; a token with **Contents: Read-only** is needed for private ones. On by default.
 
-Marked experimental: it renders arbitrary third-party HTML/JS, and the inline Preview tab anchors on GitHub's own (undocumented, redesign-prone) blob-page markup to inject itself — expect it to need upkeep as GitHub's UI changes.
+How the preview is isolated: the file is rendered in a sandboxed extension page that has no access to the extension or to your GitHub cookies and session. The previewed HTML can still run its own scripts and load from or send data to external hosts, as it would if you opened the file in your browser.
 
 ### My Issues by project — [features/my-issues](features/my-issues)
 
@@ -366,7 +366,7 @@ Marked experimental: it can take over the page's keyboard shortcut (when you cho
 - **Organizations may restrict tokens.** Approval requirements, SSO authorization or disabled fine-grained tokens make requests come back empty or `404`; **Test** in Settings tells which permission type is affected.
 - **Rate limits.** Without a token, GitHub's anonymous rate limit applies and data may show a temporary error.
 - **Quick jump is experimental** and off by default: it can take over a keyboard shortcut and its panel anchors on GitHub's own markup, so expect upkeep.
-- **HTML preview is experimental** and runs the file's own scripts in an isolated sandbox page with no access to your GitHub session.
+- **HTML preview runs the file's own scripts** in a sandboxed extension page with no access to the extension or to your GitHub session; the file can still load from or send data to external hosts, as it would if you opened it in your browser.
 - **Chrome only.** It is a Manifest V3 extension for Chrome and Chromium browsers; the page may need a reload after installing or updating the extension.
 
 ## Troubleshooting

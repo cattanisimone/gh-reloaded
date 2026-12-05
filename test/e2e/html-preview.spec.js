@@ -50,6 +50,16 @@ test.describe("blob page", () => {
     await expect(tab).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("adds a Preview tab when the feature is stored on", async ({ context, page }) => {
+    await seedStorage(context, { ghhpEnabled: true });
+    await routeApi(context, CONTENTS_API);
+    await routeGithub(context, "blob.html");
+    await page.goto("https://github.com/acme/web/blob/main/docs/index.html");
+
+    await expect(page.locator("#ghhp-blob-tab")).toBeVisible();
+    await expect(page.locator("#ghhp-blob-panel")).toHaveCount(1);
+  });
+
   test("adds no Preview tab when the feature is disabled", async ({ context, page }) => {
     await seedStorage(context, { ghhpEnabled: false });
     await routeApi(context, CONTENTS_API);
