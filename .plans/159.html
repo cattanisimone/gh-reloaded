@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #159 HTML preview not experimental</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--orange:#bc4c00}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} td{overflow-wrap:anywhere} code{background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+  .scroll{overflow-x:auto}
+  .pair{display:flex;gap:16px;flex-wrap:wrap}
+  .pair > div{flex:1 1 300px;min-width:0}
+  .cap{font-size:13px;color:var(--muted);margin:0 0 4px}
+  .card{border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 14px}
+  .row + .row{border-top:1px solid var(--line)}
+  .rt{flex:1;min-width:0;display:flex;flex-direction:column}
+  .t{font-weight:600}.d{color:var(--muted);font-size:13px}
+  .badge{margin-left:6px;padding:0 6px;border:1px solid var(--orange);border-radius:10px;color:var(--orange);font-size:11px;font-weight:600;vertical-align:1px}
+  .gone{outline:2px dashed var(--bad);outline-offset:2px}
+  .changed{outline:2px dashed var(--accent);outline-offset:-2px}
+  .sw{flex:none;width:32px;height:18px;border-radius:9px;background:var(--orange);position:relative}
+  .sw::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+  del{color:var(--bad)} ins{color:var(--ok);text-decoration:none}
+</style></head><body><main>
+  <h1>#159 · HTML preview: drop the Experimental label</h1>
+  <p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/159">cattanisimone/gh-reloaded#159</a> · Size: <b>simple</b> (one badge, README wording, about 40 lines incl. tests) · Goal: stop calling HTML preview experimental. The default stays on and the preview behaves exactly as before.</p>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>Settings → Features: the "HTML preview" row loses its <b>Experimental</b> badge. Label, description and switch stay the same. The other four badges stay.</li>
+    <li>README: no "<i>Experimental</i>" in the section heading and no "Marked experimental" paragraph. A short <b>isolation statement</b> replaces it: the preview runs in a sandboxed extension page with no access to the extension or GitHub cookies, but the file can still load from and send data to external hosts, as it would if you opened it in a browser.</li>
+    <li>README Known limitations: "HTML preview is experimental" becomes a bullet about the same isolation, without the word.</li>
+    <li>Default unchanged: <code>ghhpEnabled</code> stays <code>defaultOn: true</code>, read at runtime only. No migration, and nothing writes the key except the user's click.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <div class="pair">
+    <div><p class="cap">Before</p><div class="card">
+      <div class="row"><div class="rt"><span class="t">Standup mode</span><span class="d">A compact board with attention signals.</span></div><span class="sw"></span></div>
+      <div class="row"><div class="rt"><span class="t">HTML preview <span class="badge gone">Experimental</span></span><span class="d">Renders .html files from PRs and file pages, sandboxed.</span></div><span class="sw"></span></div>
+    </div></div>
+    <div><p class="cap">After</p><div class="card">
+      <div class="row"><div class="rt"><span class="t">Standup mode</span><span class="d">A compact board with attention signals.</span></div><span class="sw"></span></div>
+      <div class="row changed"><div class="rt"><span class="t">HTML preview</span><span class="d">Renders .html files from PRs and file pages, sandboxed.</span></div><span class="sw"></span></div>
+    </div></div>
+  </div>
+  <p class="meta">Red dashed: removed. Blue dashed: the changed row, which now looks like the badge-free row above it.</p>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>The issue's MVP item 1, and the native neighbouring row "Standup mode" in Settings → Features, which has no badge. There is no issue mockup, and the issue says none is needed.</td></tr>
+    <tr><th>Anchor</th><td>Visible text start (first glyph) of the "HTML preview" title stays where it is today, and the switch's border box stays at the row's right edge. Only the badge after the text goes away.</td></tr>
+    <tr><th>Width</th><td>The row fills the Features card (share 1.0), the same as before and the same as its sibling rows. The title hugs its content.</td></tr>
+    <tr><th>Responsive</th><td>1500 / 1100 px: sidebar layout. 800 px: sidebar layout. 400 px: tabs layout (below 720). The row only gets shorter on one line at every width. It never wraps differently from the "Standup mode" row.</td></tr>
+    <tr><th>Native controls</th><td>The switch and the other rows' badges and Configure links are kept unchanged. No control is moved, clipped or hidden.</td></tr>
+    <tr><th>Evidence</th><td>The Settings page is an extension page, not github.com: checked in the e2e suite on the real <code>options/options.html</code>, at the same state and the same viewport before and after. The github.com preview itself is not changed, so there is no live before/after: Not verified on live github.com (nothing on github.com changes). Fixture tests are listed in the test plan.</td></tr>
+    <tr><th>Expected</th><td>Title text is exactly <code>HTML preview</code>. The row contains 0 <code>.badge</code>. The title text start (dxText) matches the "Standup mode" title, 0 ±1px. The switch border box is unchanged, 0 ±1px. The other 4 badges are still present.</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 860 120" width="100%" role="img" aria-label="ghhpEnabled read path, unchanged">
+    <style>text{font:13px -apple-system,Segoe UI,sans-serif;fill:#1f2328}.m{fill:#59636e;font-size:12px}</style>
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+    <rect x="10" y="30" width="200" height="56" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="54">chrome.storage.local</text><text class="m" x="22" y="72">ghhpEnabled: unset | true | false</text>
+    <rect x="300" y="10" width="250" height="44" rx="6" fill="#f6f8fa" stroke="#0969da"/><text x="312" y="30">Settings switch (badge removed)</text><text class="m" x="312" y="46">unset → defaultOn: true</text>
+    <rect x="300" y="66" width="250" height="44" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="312" y="86">features/html-preview/content.js</text><text class="m" x="312" y="102">off only when stored === false</text>
+    <rect x="640" y="66" width="210" height="44" rx="6" fill="#fff" stroke="#d1d9e0"/><text x="652" y="92">Preview tab / PR button</text>
+    <line x1="210" y1="50" x2="298" y2="32" stroke="#59636e" marker-end="url(#a)"/><line x1="210" y1="66" x2="298" y2="88" stroke="#59636e" marker-end="url(#a)"/><line x1="550" y1="88" x2="638" y2="88" stroke="#59636e" marker-end="url(#a)"/>
+  </svg></div>
+  <p class="meta">Only the blue box's markup changes. Storage, the content script, the manifest sandbox and its CSP are untouched.</p>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>options/options.html</code> (shared)</td><td>Remove <code>&lt;span class="badge"&gt;Experimental&lt;/span&gt;</code> from the HTML preview row only</td><td>MVP 1</td></tr>
+    <tr><td><code>README.md</code></td><td>Heading without <i>Experimental</i>. "Marked experimental" paragraph replaced by an isolation statement. Known-limitations bullet reworded. "On by default" and the Contents: Read-only note kept.</td><td>MVP 2. No in-repo link uses the old anchor <code>#html-preview--featureshtml-preview--experimental</code> (searched).</td></tr>
+    <tr><td><code>test/e2e/options-advanced.spec.js</code></td><td>New test for the HTML preview row</td><td>AC 1, 3, 4, 5 (Settings side)</td></tr>
+    <tr><td><code>test/e2e/html-preview.spec.js</code></td><td>New test: stored <code>true</code> shows the Preview tab</td><td>AC 4 (page side)</td></tr>
+    <tr><td><code>test/unit/readme-html-preview.test.js</code></td><td>New: the README section and its limitation bullet do not say experimental, keep "On by default" and the isolation statement, and nothing links to the old anchor</td><td>AC 6</td></tr>
+  </table>
+
+  <h2>Data, permissions, privacy</h2>
+  <p>None. No new storage key, permission, host match or token scope. <code>manifest.json</code> is not touched. <code>PRIVACY.md</code> does not change.</p>
+
+  <h2>Test plan</h2>
+  <table>
+    <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+    <tr><td>1 No badge on the row; label, description and switch unchanged; other badges kept</td><td>e2e, options page</td><td>"HTML preview switch is not experimental, defaults on, has no Configure link, and persists" (also checks the other 4 badges and the title's text start against "Standup mode")</td></tr>
+    <tr><td>2 Fresh install: switch on, Preview tab and PR button appear</td><td>e2e (existing) + manual live</td><td>same test (switch on with nothing stored), existing "adds a Preview tab next to Code / Blame" and "adds a Preview button next to an HTML file" (no seed). Live: maintainer, clean profile.</td></tr>
+    <tr><td>3 Stored <code>false</code> stays off</td><td>e2e (existing + new)</td><td>existing disabled-state tests in <code>html-preview.spec.js</code>. New test reloads Settings with <code>false</code> stored and expects the switch off.</td></tr>
+    <tr><td>4 Stored <code>true</code> stays on</td><td>e2e</td><td>new "adds a Preview tab when the feature is stored on" + the Settings test with <code>true</code> stored</td></tr>
+    <tr><td>5 Off then on works; key written only on click</td><td>e2e</td><td>Settings test: storage is <code>{}</code> before the click, then <code>false</code>, then <code>true</code></td></tr>
+    <tr><td>6 README not experimental, still on by default, isolation stated, no dead anchor</td><td>unit</td><td><code>readme-html-preview.test.js</code></td></tr>
+    <tr><td>7 Manifest permissions / sandbox / CSP unchanged</td><td>diff + existing <code>manifest.test.js</code></td><td><code>git diff origin/main -- manifest.json</code> is empty</td></tr>
+    <tr><td>8 No other badge or preview behaviour changes</td><td>e2e</td><td>Settings test counts the other 4 badges. The <code>html-preview*.spec.js</code> specs run unchanged.</td></tr>
+  </table>
+  <p><b>Live check:</b> not needed on github.com. Nothing injected into GitHub's markup changes. The Settings page is an extension page and is checked in e2e. Specs to run: <code>options-advanced</code>, <code>options-layout</code>, <code>html-preview</code>, <code>html-preview-focus-mode</code>, plus the unit suite.</p>
+
+  <h2>Risks and open questions</h2>
+  <ul>
+    <li>Issue unknown 1, open HTML preview defects: searched open issues and PRs for "html preview" and "preview". Only #159 itself turns up, so nothing blocks removing the badge.</li>
+    <li>Issue unknown 2, files of about 5 MB through the Blobs API, never measured: out of scope as the issue says (the feature is already on for everyone). It goes under Follow-ups in the PR, not measured here.</li>
+    <li>Assumption: the old paragraph's "expect upkeep as GitHub's UI changes" sentence is dropped, because Known limitations already has the general "GitHub's markup changes" bullet. Rejected: keeping it in the section, because it reads as the experimental caveat again.</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul><li>How the preview renders, fetches or sandboxes (manifest sandbox and CSP unchanged).</li><li>Other features' badges.</li><li>Full-area preview, visual comments on HTML in PRs, a Settings reorganisation.</li><li>New permissions or token scopes.</li></ul>
+</main></body></html>
