@@ -236,3 +236,40 @@ test("Collapse empty board columns row sits right after Full-width board, is off
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({ ghceEnabled: false });
 });
+
+test("HTML preview switch is not experimental, defaults on, has no Configure link, and persists", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#features");
+  const sw = page.locator("#feature-ghhp");
+  const row = page.locator(".row", { has: sw });
+  const title = row.locator(".row-title");
+  await expect(title).toHaveText("HTML preview");
+  await expect(row.locator(".badge")).toHaveCount(0);
+  await expect(row.locator(".row-desc")).toHaveText("Renders .html files from PRs and file pages, sandboxed.");
+  await expect(sw).toHaveAttribute("aria-label", "HTML preview");
+  await expect(row.locator("a.cfg")).toHaveCount(0);
+  // The other features keep their Experimental badge.
+  for (const id of ["#feature-ghbd", "#feature-ghqa", "#feature-ghvf"]) {
+    await expect(page.locator(".row", { has: page.locator(id) }).locator(".badge")).toHaveText("Experimental");
+  }
+  await expect(page.locator(".badge", { hasText: "Experimental" })).toHaveCount(4);
+  // The title starts where a badge-free neighbour's does.
+  const standup = page.locator(".row", { has: page.locator("#feature-ghsm") }).locator(".row-title");
+  const [a, b] = [await title.boundingBox(), await standup.boundingBox()];
+  expect(Math.abs(a.x - b.x), JSON.stringify({ a, b })).toBeLessThanOrEqual(1);
+
+  // Fresh install: nothing stored, the switch is on, nothing is written until a click.
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghhpEnabled"))).toEqual({});
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghhpEnabled"))).toEqual({ ghhpEnabled: false });
+  // A stored false survives a reload (an update keeps the user's choice).
+  await page.reload();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghhpEnabled"))).toEqual({ ghhpEnabled: true });
+  // A stored true stays on.
+  await page.reload();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+});
