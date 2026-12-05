@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #161 incident notice opens the incident page</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  h3{font-size:14px;margin:14px 0 6px;color:var(--muted)}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} td code,li{overflow-wrap:anywhere} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto}
+  .ok{color:var(--ok);font-weight:600} .bad{color:var(--bad);font-weight:600}
+  /* mockup: GitHub header strip with the notice */
+  .grid{display:grid;grid-template-columns:minmax(380px,640px);gap:12px}
+  .hdr{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;font-size:14px;min-width:360px}
+  .hdr.dark{background:#010409;border-color:#3d444d;color:#f0f6fc}
+  .logo{width:24px;height:24px;border-radius:50%;background:currentColor;position:relative;flex:none}
+  .logo i{position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #f6f8fa}
+  .dark .logo i{box-shadow:0 0 0 2px #010409}
+  .crumb{flex:1;white-space:nowrap;overflow:hidden}
+  .pill{display:inline-flex;align-items:stretch;height:32px;box-sizing:border-box;border:1px solid;border-radius:6px;font-size:12px;font-weight:500;line-height:18px;overflow:hidden;flex:none}
+  .pill .m,.pill .x{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
+  .pill .m{padding:0 8px 0 10px} .pill .x{padding:0 8px}
+  .pill b{font-weight:600} .pill u{text-decoration:underline}
+  .minor{background:#fff8c5;color:#633c01;border-color:#d4a72c} .major{background:#ffebe9;color:#82071e;border-color:#ff8182}
+  .dark .minor{background:#3b2300;color:#f0c36d;border-color:#9e6a03} .dark .major{background:#67060c;color:#ffdcd7;border-color:#da3633}
+  .search{flex:none;width:120px;height:32px;border:1px solid var(--line);border-radius:6px;box-sizing:border-box;padding:0 8px;line-height:30px;color:var(--muted);font-size:12px}
+  .dark .search{border-color:#3d444d;color:#9198a1}
+  .tip{display:inline-block;margin:6px 0 0 40px;padding:2px 6px;border:1px solid #767676;background:#fff;color:#000;font-size:12px}
+  .lbl{font-size:12px;color:var(--muted);margin:10px 0 4px}
+</style></head><body><main>
+  <h1>#161 · Incident notice opens the incident page</h1>
+  <p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/161">cattanisimone/gh-reloaded#161</a> · Size: <b>normal</b> (visible change, accessibility contract, tests rewritten) · Type: <code>fix(github-status)</code> → patch · Goal: the notice's main button becomes a link to <b>that incident's</b> githubstatus.com page in a new tab; the dot and panel stay exactly as they are.</p>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>Clicking the incident notice (icon, component, detail, "Details ↗") opens <code>https://www.githubstatus.com/incidents/&lt;id&gt;</code> in a new tab. It no longer opens the panel.</li>
+    <li>It is a real link: Enter, middle click, Ctrl/Cmd+click and "Open link in new tab" all work. It has a tooltip that matches its accessible name.</li>
+    <li>If the incident's address is missing, the link goes to <code>https://www.githubstatus.com/</code> and says so ("Open githubstatus.com").</li>
+    <li>"Details" becomes "Details ↗". Nothing else in the notice changes visually.</li>
+    <li>The status dot, the panel and the notice's ✕ keep their current behaviour in every state.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <p class="meta">Fictional data. A dashed outline marks what changes. The tooltip is the browser's native <code>title</code> box.</p>
+  <div class="scroll"><div class="grid">
+    <div>
+      <div class="lbl">Today, light, major: the button opens the panel (same as the dot)</div>
+      <div class="hdr"><span class="logo"><i style="background:#cf222e"></i></span><span class="crumb">acme / web</span>
+        <span class="pill major"><span class="m">⬢ <b>Git Operations</b> major outage <u>Details</u></span><span class="x">✕</span></span><span class="search">Type / to search</span></div>
+    </div>
+    <div>
+      <div class="lbl">Proposed, light, major: a link to the incident page</div>
+      <div class="hdr"><span class="logo"><i style="background:#cf222e"></i></span><span class="crumb">acme / web</span>
+        <span class="pill major"><a class="m new" href="#">⬢ <b>Git Operations</b> major outage <u>Details ↗</u></a><span class="x">✕</span></span><span class="search">Type / to search</span></div>
+      <span class="tip">GitHub Status: Git Operations, major outage. Open incident page (opens in a new tab)</span>
+    </div>
+    <div>
+      <div class="lbl">Proposed, dark, minor</div>
+      <div class="hdr dark"><span class="logo"><i style="background:#d29922"></i></span><span class="crumb">acme / web</span>
+        <span class="pill minor"><a class="m new" href="#">▲ <b>Actions</b> degraded performance <u>Details ↗</u></a><span class="x">✕</span></span><span class="search">Type / to search</span></div>
+    </div>
+    <div>
+      <div class="lbl">Proposed, light, minor, no incident address (fallback)</div>
+      <div class="hdr"><span class="logo"><i style="background:#9a6700"></i></span><span class="crumb">acme / web</span>
+        <span class="pill minor"><a class="m new" href="#">▲ <b>Actions</b> degraded performance <u>Details ↗</u></a><span class="x">✕</span></span><span class="search">Type / to search</span></div>
+      <span class="tip">GitHub Status: Actions, degraded performance. Open githubstatus.com (opens in a new tab)</span>
+    </div>
+    <div>
+      <div class="lbl">Proposed, narrow row: "Details ↗" dropped first (same drop order as today)</div>
+      <div class="hdr"><span class="logo"><i style="background:#9a6700"></i></span><span class="crumb">acme / web</span>
+        <span class="pill minor"><a class="m new" href="#">▲ <b>Actions</b> degraded performance</a><span class="x">✕</span></span><span class="search" style="width:60px">/</span></div>
+    </div>
+  </div></div>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>The issue's approved mockup boards (<code>161-image-status-notice-major-incident-page.png</code>, <code>161-image-status-notice-minor-and-fallback.png</code>): the notice looks exactly like today's main button, with "Details ↗" in place of "Details". The look comes from today's <code>.ghgs-pill-main</code> button, which was already measured against a native medium Primer control (pill 32px, radius 6px, border 1px).</td></tr>
+    <tr><th>Anchor</th><td>Nothing moves. The pill's border box stays immediately before the header's search control, spaced by the row's 8px gap. The new link fills the same area inside the pill as today's button: the pill's left border edge up to the ✕ button. The first glyph of the component name keeps its offset from the pill's border box (10px padding + 14px icon + 6px gap).</td></tr>
+    <tr><th>Width</th><td>The pill hugs its content, as today. Its natural width grows only by the width of " ↗" (about 12px at 12px font). The link fills the pill's full height (30px inside the 1px border) and the full width left of ✕, like the button it replaces (share 1.0 of the pill minus the ✕).</td></tr>
+    <tr><th>Responsive</th><td>Same drop order as today, decided by <code>fitPill</code> on the measured row: at 1500 and 1100 px the full notice ("Details ↗" included) when the row has room; at 800 px and below "Details ↗" goes first, then the detail word, then the name; at 390 px the icon and ✕ remain or there is no pill. It never overlaps or clips. The accessible name and the tooltip always keep the full text.</td></tr>
+    <tr><th>Native controls</th><td>The search control, breadcrumb and logo keep their space as today. Never crushed, clipped or overlapped; the 8px gap before search is unchanged. The dot is unchanged.</td></tr>
+    <tr><th>Evidence</th><td>Live, anonymous, already done for this plan: on a public repository page (1280px, both colour schemes), a bare <code>&lt;a class="ghgs-pill-main"&gt;</code> injected into the real header with today's CSS picks up GitHub's link styles: blue <code>rgb(68,147,248)</code> instead of the pill colour, <code>display:block</code>, no gap, no hover fill, underline on hover, and width 253px against the button's 178px. So the CSS must cover the link explicitly. After implementing: load the extension unpacked on the same live page with <code>summary.json</code> routed to a simulated incident, and compare <code>main</code> and the branch at the same state (notice shown, panel closed, mouse away) and the same viewport (1280 and 390, light and dark). Fixture tests (e2e) are separate evidence, listed in the test plan.</td></tr>
+    <tr><th>Expected</th><td>Link compared with today's button: height 30px ±0, display inline-flex, gap 6px, padding <code>0 8px 0 10px</code>, colour equal to the pill's text colour (for example <code>rgb(130,7,30)</code> light major), <code>text-decoration: none</code> at rest and on hover (only "Details ↗" underlined), hover fill <code>rgba(31,35,40,0.07)</code>, pressed <code>rgba(31,35,40,0.14)</code>, keyboard focus ring 2px solid, offset -2px. Pill height 32px ±0. Pill width after minus before equals the measured width of " ↗" ±1px. Gap to search 8px ±0.5px. Name glyph to pill border box dx 0 ±1px before and after.</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 860 250" width="100%" role="img" aria-label="Controls and what they open, before and after" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+    <text x="10" y="18" font-weight="600" fill="#59636e">Today</text>
+    <rect x="10" y="30" width="170" height="36" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="53">Status dot (button)</text>
+    <rect x="10" y="78" width="170" height="36" rx="6" fill="#ffebe9" stroke="#ff8182"/><text x="22" y="101">Notice main (button)</text>
+    <rect x="290" y="54" width="180" height="36" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="302" y="77">Details panel (popover)</text>
+    <path d="M180 48L288 66" stroke="#59636e" fill="none" marker-end="url(#a)"/><path d="M180 96L288 78" stroke="#d1242f" stroke-dasharray="4 3" fill="none" marker-end="url(#a)"/>
+    <text x="196" y="118" fill="#d1242f" font-size="12">same target, wrong</text>
+    <text x="10" y="150" font-weight="600" fill="#59636e">After</text>
+    <rect x="10" y="162" width="170" height="36" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="185">Status dot (button)</text>
+    <rect x="10" y="208" width="170" height="36" rx="6" fill="#ffebe9" stroke="#0969da" stroke-dasharray="4 3"/><text x="22" y="231">Notice main (&lt;a href&gt;)</text>
+    <rect x="290" y="162" width="180" height="36" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="302" y="185">Details panel (unchanged)</text>
+    <rect x="290" y="208" width="290" height="36" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="302" y="231">New tab: githubstatus.com/incidents/&lt;id&gt;</text>
+    <path d="M180 180L288 180" stroke="#59636e" fill="none" marker-end="url(#a)"/><path d="M180 226L288 226" stroke="#0969da" fill="none" marker-end="url(#a)"/>
+    <rect x="610" y="208" width="240" height="36" rx="6" fill="#fff" stroke="#d1d9e0"/><text x="620" y="226" font-size="12">no valid URL → githubstatus.com/</text><text x="620" y="240" font-size="12" fill="#59636e">label says "Open githubstatus.com"</text>
+    <path d="M580 226L608 226" stroke="#59636e" stroke-dasharray="3 3" fill="none"/>
+    <text x="490" y="185" font-size="12" fill="#59636e">✕ → dismiss until next update (unchanged)</text>
+  </svg></div>
+  <ul>
+    <li>Target: a new pure helper <code>noticeLink(incident)</code> in <code>relevance.js</code> returns <code>{ href, kind }</code>. <code>href</code> is the incident's <code>url</code> when it is an <code>https:</code> URL on <code>githubstatus.com</code>. Otherwise it is <code>https://www.githubstatus.com/</code> with <code>kind: "home"</code>. The background already builds <code>url</code> from the incident id (<code>/incidents/&lt;id&gt;</code>; live incidents carry a <code>stspg.io</code> shortlink plus an id, and <code>/incidents/&lt;id&gt;</code> answers 200, checked today). Checking again on the page side also covers an older cached snapshot.</li>
+    <li><code>buildPill</code> builds <code>&lt;a class="ghgs-pill-main" href target="_blank" rel="noopener noreferrer" aria-label title&gt;</code>, with the same children and "Details ↗". It has no click handler: the browser does the navigation, so modified and middle clicks and the context menu work natively. No <code>popovertarget</code>, <code>aria-haspopup</code>, <code>aria-expanded</code> or <code>aria-controls</code>.</li>
+    <li>The pill is rebuilt when the target changes: <code>data-href</code> joins the existing id, update and path checks in <code>ensurePill</code>.</li>
+    <li>The dot, the panel, <code>fitPill</code> (it finds the main control by class, which does not change) and the dismissal flow are not touched. Only the panel's comment, which says the pill is an invoker, is corrected.</li>
+  </ul>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>features/github-status/relevance.js</code></td><td>Add and export <code>noticeLink(incident)</code></td><td>Pure, unit-testable choice of the target and the fallback (R1)</td></tr>
+    <tr><td><code>features/github-status/content.js</code></td><td><code>buildPill</code>: <code>&lt;a&gt;</code> instead of <code>&lt;button popovertarget&gt;</code>, new name and title, "Details ↗", <code>data-href</code>. <code>ensurePill</code>: rebuild when the href changes. Comment fix in <code>ensurePanel</code></td><td>R1, R2 and R3 unchanged</td></tr>
+    <tr><td><code>features/github-status/content.css</code></td><td>Apply the <code>.ghgs-pill button</code> rules to <code>.ghgs-pill .ghgs-pill-main</code> as well, adding <code>color: inherit; text-decoration: none</code> for <code>:link :visited :hover :active</code>. Keep the underline on <code>.ghgs-pill-link</code> only</td><td>The live probe shows GitHub's link colour, <code>display:block</code> and hover underline reaching an unstyled link (R1, last bullet)</td></tr>
+    <tr><td><code>test/unit/github-status-relevance.test.js</code></td><td>Cases for <code>noticeLink</code></td><td>AC7 and safety of the target</td></tr>
+    <tr><td><code>test/e2e/github-status.spec.js</code></td><td>New tests (below). Update the 3 tests that assert the old behaviour: "shows the pill before the search control" (name and click), "the pill's Details opens the panel…" (now: opens a tab, panel stays closed), "a narrow row drops Details…" (role and name). The dot tests stay unchanged</td><td>The intended behaviour change; AC8 requires the dot tests to pass unchanged</td></tr>
+    <tr><td><code>README.md</code> (GitHub Status)</td><td>One sentence: the pill links to the incident's page in a new tab; the dot opens the panel</td><td>Docs in sync</td></tr>
+    <tr><td><code>screenshots/github-status.svg</code></td><td>Add "Details ↗" to the pill</td><td>Visible change</td></tr>
+  </table>
+  <p class="meta">No shared files (<code>lib/</code>, <code>background.js</code>, <code>options/</code>, <code>manifest.json</code>) change.</p>
+
+  <h2>Data, permissions, privacy</h2>
+  <p>None. No new permission, storage key or request from the extension. The link is a navigation started by the user to githubstatus.com. Because of <code>noreferrer</code>, the github.com address is not sent as a referrer. <code>PRIVACY.md</code> is unchanged. Token permissions: none.</p>
+
+  <h2>Test plan</h2>
+  <p class="meta">All e2e tests use the simulated feed (<code>routeStatus</code> + <code>statusIncident</code>, which already routes all of <code>www.githubstatus.com/**</code>, so the new tab stays offline). New tabs are caught with <code>context.waitForEvent("page")</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>AC</th><th>Test</th><th>Name</th></tr>
+    <tr><td>AC1</td><td>e2e</td><td>clicking the notice opens the incident page in a new tab; the panel stays closed and the page does not navigate</td></tr>
+    <tr><td>AC2</td><td>e2e</td><td>Enter on the focused notice opens the incident page in a new tab</td></tr>
+    <tr><td>AC3</td><td>e2e</td><td>existing "dismiss hides the pill…" test, plus a check that no tab opens</td></tr>
+    <tr><td>AC4</td><td>e2e</td><td>the notice is a link: name equals title, target _blank, rel noopener noreferrer, no popup attributes</td></tr>
+    <tr><td>AC5</td><td>e2e</td><td>the notice reads "Details ↗" (plus existing drop-order tests: it goes first)</td></tr>
+    <tr><td>AC6</td><td>e2e</td><td>middle click and Ctrl/Cmd+click open a new tab and leave the page where it is. "Open link in new tab" in the context menu cannot be automated: AC4's real <code>href</code> covers it</td></tr>
+    <tr><td>AC7</td><td>unit + e2e</td><td>unit: <code>noticeLink</code> keeps <code>/incidents/&lt;id&gt;</code> and githubstatus.com shortlinks, and falls back for empty, <code>http:</code>, foreign host and <code>javascript:</code> values. e2e: an incident with no address links to githubstatus.com and says so</td></tr>
+    <tr><td>AC8</td><td>e2e</td><td>existing dot and panel tests unchanged. New: for each state (operational, maintenance, minor, major, critical, unknown, stale), with the notice where it applies, the dot keeps its name, popup attributes, Enter, Space, Esc and focus return, and Retry only in unknown</td></tr>
+    <tr><td>AC9</td><td>e2e</td><td>existing "Show incident notice off" test, plus: the dot opens the panel and no tab opens</td></tr>
+    <tr><td>R1 look</td><td>e2e</td><td>the notice link keeps the button's look against GitHub's link CSS: the fixture injects GitHub-like <code>a { color } a:hover { underline }</code> rules, then checks colour, display, gap, padding, height, hover fill, no underline and focus ring, in light and dark, minor and major</td></tr>
+    <tr><td>R4</td><td>e2e</td><td>Tab order: dot → notice link → ✕. A status refresh with the notice shown leaves the panel closed. A dismissed notice leaves the dot's state and name unchanged</td></tr>
+    <tr><td>Anchors</td><td>e2e (existing)</td><td>The current (<code>appHeader__hash</code>) and old (<code>AppHeader</code>, <code>role=banner</code>) header tests still place the pill before search. Anchors do not change</td></tr>
+  </table></div>
+  <p><b>Live check:</b> done for this plan, anonymously, on a public repository page at 1280px in light and dark (see Evidence): GitHub's global link styles would change an unstyled link's colour, display, gap and hover underline. No incident is open on githubstatus.com today: the live feed has none, recent incidents are resolved. A real incident page is reachable at <code>/incidents/&lt;id&gt;</code> (HTTP 200). After implementing, the same page is probed with the extension loaded and a simulated feed. A signed-in header and a real incident are <b>not verified on live github.com</b>: the maintainer should click the notice during the next real incident.</p>
+
+  <h2>Risks and open questions</h2>
+  <ul>
+    <li>The extra " ↗" (about 12px) can tip a borderline width in the existing fit tests into dropping "Details". Default: keep <code>fitPill</code> as it is, and only adjust an expectation when the row really has less room, with the measured numbers in the PR.</li>
+    <li>The issue says Enter opens the link, but Space on a link scrolls the page (native link behaviour). Assumption: native link behaviour, no extra Space handler. Rejected alternative: a Space handler, because it is not link semantics and the issue only asks for click and Enter.</li>
+    <li>When the shortlink is a githubstatus.com URL other than <code>/incidents/&lt;id&gt;</code>, it is kept as the incident page, as the panel's "Incident page ↗" already does, and it is still labelled "Open incident page".</li>
+    <li>The issue says the release where the notice began opening the panel "may" be recorded. Default: not traced. It is not needed for the fix, and the PR will say so.</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Behaviour, names and look of the status dot; the panel's content; Retry.</li>
+    <li>A custom tooltip component, new settings or permissions, and GitHub's own banners.</li>
+    <li>Changes to the fitting logic or to the pill's position.</li>
+  </ul>
+</main></body></html>
