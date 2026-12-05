@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/cattanisimone/gh-reloaded/compare/v1.12.0...v1.12.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* drop the Experimental label from HTML preview ([#160](https://github.com/cattanisimone/gh-reloaded/issues/160)) ([eb1ca26](https://github.com/cattanisimone/gh-reloaded/commit/eb1ca2669081eb5e2e31957c9652ac58904c37bd))
+
 ## [1.12.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.11.1...v1.12.0) (2026-12-04)
 
 
