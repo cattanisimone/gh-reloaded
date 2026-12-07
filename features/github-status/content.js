@@ -327,7 +327,7 @@
         (c) => !pill.contains(c) && !c.querySelector(crumbSel) && !(parseFloat(getComputedStyle(c).flexGrow) > 0),
       );
       const crumbW = crumbs.map((c) => c.getBoundingClientRect().width);
-      const seen = (t) => {
+      const seenBox = (t) => {
         const range = document.createRange();
         range.selectNodeContents(t);
         const box = range.getBoundingClientRect();
@@ -339,8 +339,9 @@
           left = Math.max(left, r.left);
           right = Math.min(right, r.right);
         }
-        return Math.max(0, right - left);
+        return { left, right };
       };
+      const seen = (t) => { const b = seenBox(t); return Math.max(0, b.right - b.left); };
       const leafW = words.map(seen);
       const base = row.scrollWidth - row.clientWidth; // a row can overflow without us (a hidden or positioned child)
       pill.style.display = "";
@@ -368,6 +369,21 @@
         return r.width > 0 && r.height > 0 && r.left < pr.right - TOL && r.right > pr.left + TOL && r.top < pr.bottom - TOL && r.bottom > pr.top + TOL;
       });
       if (over) return `over ${over.className || over.tagName}`;
+      // The breadcrumb keeps its trailing space (the padding of its nav or region) before the row's gap: a stacked list does not
+      // shrink its items, so a pill that eats that space touches no word and no box above, and only this check sees it.
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const eaten = words.findIndex((t) => {
+        const box = seenBox(t);
+        if (box.right - box.left <= 0 || box.left >= pr.left) return false;
+        // Only a word on the pill's own line: another row of the header (a tab bar) has its own padding.
+        const line = document.createRange();
+        line.selectNodeContents(t);
+        const lr = line.getBoundingClientRect();
+        if (lr.bottom <= pr.top + TOL || lr.top >= pr.bottom - TOL) return false;
+        const pad = parseFloat(getComputedStyle(t.parentElement.closest('nav, [class*="ontextRegion"]') || document.body).paddingRight) || 0;
+        return box.right + pad > pr.left - gap + TOL;
+      });
+      if (eaten >= 0) return `space ${words[eaten].parentElement.className || words[eaten].parentElement.tagName}`;
       // The row may still squeeze the pill itself (live: the name collapsed to 0px and "Details" painted over the close button), so
       // the pill as laid out must show the whole name and have nothing clipped in its main button.
       // Checked at the natural width (ghgs-measure still on): the shrinkable pill would be sized by the neighbours' spare room.

@@ -175,7 +175,8 @@ for (const crumb of ["long", "short"]) {
       const near = Object.values(m.natural).some((n) => Math.abs(n - m.room) <= 3);
       if (!near) {
         const first = STEPS.find((k) => m.natural[k] <= m.room) || "none";
-        expect(m.shown, `${label} room ${m.room} natural ${JSON.stringify(m.natural)}`).toBe(first);
+        const fit = await page.evaluate(() => document.getElementById("ghgs-pill")?.dataset.fit);
+        expect(m.shown, `${label} room ${m.room} natural ${JSON.stringify(m.natural)} ol ${m.ol} fit "${fit}"`).toBe(first);
       }
       if (crumb === "long") {
         // Font-independent anchors of the live table, and the bands below 900px: never more than icon + ✕ there.

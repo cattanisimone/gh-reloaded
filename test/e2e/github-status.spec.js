@@ -1188,7 +1188,7 @@ test("a pill the row squeezes drops Details, then the detail, so no part is clip
       return { inside, overlap, nameW: name.clientWidth, nameClipped: name.scrollWidth > name.clientWidth, mainClipped: main.scrollWidth > main.clientWidth, pw: pr.width, cls: p.className };
     });
     expect(m, JSON.stringify({ m, width })).toMatchObject({ inside: true, overlap: false, nameClipped: false, mainClipped: false });
-    expect(m.nameW, JSON.stringify({ m, width })).toBeGreaterThan(0);
+    expect(m.nameW, JSON.stringify({ m, width, fit: await page.evaluate(() => document.getElementById("ghgs-pill")?.dataset.fit) })).toBeGreaterThan(0);
   }
 });
 
