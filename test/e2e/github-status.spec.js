@@ -787,7 +787,7 @@ test("a narrow row drops Details, then the detail word, and the pill stays insid
   m = await parts(page);
   expect(m.link, JSON.stringify(m)).toBe(false);
   expect(m.inside, JSON.stringify(m)).toBe(true);
-  await expect(pill(page).getByRole("button", { name: "GitHub Status: Actions, degraded performance. Open details" })).toBeVisible();
+  await expect(pill(page).getByRole("link", { name: NOTICE_NAME })).toBeVisible();
 });
 
 test("an open panel is not redrawn behind the user's back: focus inside it stays", async ({ page, context }) => {
@@ -868,14 +868,6 @@ test("a second click on the dot closes the panel; clicking a page field keeps th
   await page.locator("#q").click();
   await expect(panel(page)).toBeHidden();
   await expect(page.locator("#q")).toBeFocused();
-});
-
-test("the pill's Details opens the panel and a second click closes it", async ({ page, context }) => {
-  await setup(context, page, { feed: actionsFeed() });
-  await pill(page).locator(".ghgs-pill-main").click();
-  await expect(panel(page)).toBeVisible();
-  await pill(page).locator(".ghgs-pill-main").click();
-  await expect(panel(page)).toBeHidden();
 });
 
 test("a repository called research does not take the search anchor", async ({ page, context }) => {
