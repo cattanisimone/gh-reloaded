@@ -11,8 +11,8 @@ export default defineConfig({
   // suite (about 1,800 tests) takes 35+ minutes in one process, so develop
   // with the specs of the area you touched (`npx playwright test
   // test/e2e/<file>.spec.js`). CI runs the complete suite split by file
-  // into 6 parallel jobs (`--shard`, see .github/workflows/ci.yml), about
-  // 7 minutes; the complete run is also the run before a release.
+  // into 8 parallel jobs (`--shard`, see .github/workflows/ci.yml), about
+  // 12 minutes or less; the complete run is also the run before a release.
   workers: 1,
   fullyParallel: false,
   timeout: 30_000,
