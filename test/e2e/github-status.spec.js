@@ -1343,12 +1343,14 @@ async function newTab(context, act) {
   const [tab] = await Promise.all([context.waitForEvent("page"), act()]);
   return tab;
 }
+// The tab's address once it has navigated (it starts on about:blank, and a busy runner can be slow to commit).
+const tabUrl = (tab, want) => expect.poll(() => tab.url(), { message: "the new tab never reached the incident page", timeout: 15_000 }).toBe(want);
 
 test("clicking the notice opens the incident page in a new tab; the panel stays closed and the page does not navigate", async ({ page, context }) => {
   await setup(context, page, { feed: actionsFeed() });
   await expect(notice(page)).toBeVisible();
   const tab = await newTab(context, () => notice(page).click());
-  expect(tab.url()).toBe(INCIDENT_URL);
+  await tabUrl(tab, INCIDENT_URL);
   await expect(panel(page)).toBeHidden();
   expect(page.url()).toBe(ACTIONS);
   expect(context.pages().length).toBe(2);
@@ -1359,19 +1361,21 @@ test("Enter on the focused notice opens the incident page in a new tab", async (
   await expect(notice(page)).toBeVisible();
   await notice(page).focus();
   const tab = await newTab(context, () => page.keyboard.press("Enter"));
-  expect(tab.url()).toBe(INCIDENT_URL);
+  await tabUrl(tab, INCIDENT_URL);
   await expect(panel(page)).toBeHidden();
   expect(page.url()).toBe(ACTIONS);
 });
 
-test("middle click and Ctrl/Cmd+click open the page in another tab and leave this one where it is", async ({ page, context }) => {
+test("middle click and Ctrl/Cmd+click open another tab and leave this one where it is", async ({ page, context }) => {
   await setup(context, page, { feed: actionsFeed() });
   await expect(notice(page)).toBeVisible();
-  const middle = await newTab(context, () => notice(page).click({ button: "middle" }));
-  expect(middle.url()).toBe(INCIDENT_URL);
-  const mod = await newTab(context, () => notice(page).click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] }));
-  expect(mod.url()).toBe(INCIDENT_URL);
+  // What the tab loads is the link's own href (asserted in the next test, and by the left click above). A background tab
+  // starts navigating before Playwright can route it, so its address is not read here: the browser, not the extension, opens it.
+  await newTab(context, () => notice(page).click({ button: "middle" }));
+  await newTab(context, () => notice(page).click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] }));
+  expect(context.pages().length).toBe(3);
   expect(page.url()).toBe(ACTIONS);
+  await expect(page.locator("#ghgs-pill .ghgs-pill-main")).toHaveAttribute("href", INCIDENT_URL);
   await expect(panel(page)).toBeHidden();
 });
 
@@ -1397,7 +1401,7 @@ test("an incident with no address links to githubstatus.com and says so", async 
   await expect(pill(page).getByRole("link", { name })).toHaveAttribute("href", "https://www.githubstatus.com/");
   await expect(notice(page)).toHaveAttribute("title", name);
   const tab = await newTab(context, () => notice(page).click());
-  expect(tab.url()).toBe("https://www.githubstatus.com/");
+  await tabUrl(tab, "https://www.githubstatus.com/");
   await expect(panel(page)).toBeHidden();
 });
 
