@@ -1428,7 +1428,7 @@ test("Show incident notice off: the dot opens the panel and no tab opens", async
   expect(context.pages().length).toBe(1);
 });
 
-test("tab order is dot, then the notice link, then its close button; a refresh never opens the panel", async ({ page, context }) => {
+test("tab order is dot, then the notice link, then its close button", async ({ page, context }) => {
   await setup(context, page, { feed: actionsFeed() });
   await expect(notice(page)).toBeVisible();
   // The dot follows the logo in the DOM; the notice sits before the search control. Tabbing from the dot reaches the
@@ -1441,12 +1441,36 @@ test("tab order is dot, then the notice link, then its close button; a refresh n
   }
   expect(seen.slice(-2), JSON.stringify(seen)).toEqual(["notice", "close"]);
   expect(seen.filter((x) => x === "notice").length).toBe(1);
-  // a refresh of the status (the popup-less notice stays a link, the panel stays closed)
+});
+
+test("a real status refresh with the notice shown neither opens a closed panel nor closes an open one", async ({ page, context }) => {
+  // The second answer carries a newer incident update, so the notice is rebuilt by the refresh.
+  const log = await setup(context, page, { feed: (n) => (n >= 2 ? actionsFeed({ incidents: [statusIncident({ updated_at: `2026-10-20T07:${String(10 + n).padStart(2, "0")}:00Z` })] }) : actionsFeed()) });
+  await expect(notice(page)).toBeVisible();
+  const run = await extensionWorld(page);
   const worker = await backgroundWorker(context);
-  await worker.evaluate(() => chrome.storage.session.remove("ghgsCache"));
-  await page.waitForTimeout(500);
+  const refresh = async (n) => {
+    await worker.evaluate(async () => {
+      const { ghgsCache } = await chrome.storage.session.get("ghgsCache");
+      await chrome.storage.session.set({ ghgsCache: { ...ghgsCache, fetchedAt: Date.now() - 6 * 60_000 } });
+    });
+    await run("window.__real ??= Date.now.bind(Date); Date.now = () => window.__real() + 6 * 60000; document.dispatchEvent(new Event('visibilitychange'))");
+    await expect.poll(() => log.length, { message: "the refresh never reached githubstatus.com", timeout: 10_000 }).toBe(n);
+  };
+  const at = () => pill(page).getAttribute("data-at");
+  const first = await at();
+  await refresh(2);
+  await expect.poll(at, { message: "the notice was not rebuilt by the refresh" }).not.toBe(first);
   await expect(panel(page)).toBeHidden();
   await expect(notice(page)).toHaveAttribute("href", INCIDENT_URL);
+  // now with the panel open: the next refresh leaves it open
+  await dot(page).click();
+  await expect(panel(page)).toBeVisible();
+  const second = await at();
+  await refresh(3);
+  await expect.poll(at).not.toBe(second);
+  await expect(panel(page)).toBeVisible();
+  expect(context.pages().length).toBe(1);
 });
 
 // The dot is unchanged in every state, with the notice where it applies.
