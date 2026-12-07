@@ -1407,6 +1407,7 @@ test("an incident with no address links to githubstatus.com and says so", async 
 
 test("dismissing the notice opens no tab and the dot does not change", async ({ page, context }) => {
   await setup(context, page, { feed: actionsFeed() });
+  await expect(dot(page)).toHaveAttribute("data-state", "minor");
   const before = await dot(page).evaluate((d) => [d.dataset.state, d.getAttribute("aria-label")]);
   await pill(page).getByRole("button", { name: /^Dismiss notice: Actions, degraded performance/ }).click();
   await expect(pill(page)).toHaveCount(0);
