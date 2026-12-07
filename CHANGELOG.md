@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.2](https://github.com/cattanisimone/gh-reloaded/compare/v1.12.1...v1.12.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **github-status:** open the incident page from the incident notice ([#162](https://github.com/cattanisimone/gh-reloaded/issues/162)) ([dacfa9e](https://github.com/cattanisimone/gh-reloaded/commit/dacfa9e16bf9f454435b4c72f16ac259dc07d629))
+
 ## [1.12.1](https://github.com/cattanisimone/gh-reloaded/compare/v1.12.0...v1.12.1) (2026-12-05)
 
 
