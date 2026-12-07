@@ -133,7 +133,8 @@ html[data-color-mode="dark"] {
 }
 .ghgs-pill.ghgs-minor { background: var(--ghgs-minor-bg); color: var(--ghgs-minor-fg); border-color: var(--ghgs-minor-bd); }
 .ghgs-pill.ghgs-major { background: var(--ghgs-major-bg); color: var(--ghgs-major-fg); border-color: var(--ghgs-major-bd); }
-.ghgs-pill button {
+.ghgs-pill button,
+.ghgs-pill .ghgs-pill-main {
   font: inherit;
   color: inherit;
   background: transparent;
@@ -145,11 +146,17 @@ html[data-color-mode="dark"] {
   gap: 6px;
   min-width: 0;
 }
+/* The notice's main control is a link: GitHub's own link rules (colour, display, underline on hover) must not reach it. */
+.ghgs-pill .ghgs-pill-main,
+.ghgs-pill .ghgs-pill-main:link,
+.ghgs-pill .ghgs-pill-main:visited,
+.ghgs-pill .ghgs-pill-main:hover,
+.ghgs-pill .ghgs-pill-main:active { color: inherit; text-decoration: none; box-sizing: border-box; }
 .ghgs-pill-main { padding: 0 8px 0 10px; }
 .ghgs-pill-close { padding: 0 8px; }
-.ghgs-pill button:hover { background: rgba(31, 35, 40, 0.07); }
-.ghgs-pill button:active { background: rgba(31, 35, 40, 0.14); }
-.ghgs-pill button:focus-visible { outline: 2px solid var(--ghgs-focus); outline-offset: -2px; }
+.ghgs-pill button:hover, .ghgs-pill .ghgs-pill-main:hover { background: rgba(31, 35, 40, 0.07); }
+.ghgs-pill button:active, .ghgs-pill .ghgs-pill-main:active { background: rgba(31, 35, 40, 0.14); }
+.ghgs-pill button:focus-visible, .ghgs-pill .ghgs-pill-main:focus-visible { outline: 2px solid var(--ghgs-focus); outline-offset: -2px; }
 .ghgs-pill svg { flex: none; }
 .ghgs-pill-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .ghgs-pill-detail, .ghgs-pill-link { white-space: nowrap; }

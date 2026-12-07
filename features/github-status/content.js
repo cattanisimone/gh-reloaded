@@ -254,8 +254,12 @@
     const { name, detail } = R.pillText(incident, state.view.snapshot, location.pathname);
     const sev = incident.impact === "minor" ? "minor" : "major";
     const full = `GitHub Status: ${name}, ${detail}`;
-    const open = el("button", { type: "button", class: "ghgs-pill-main", "aria-label": `${full}. Open details`, popovertarget: PANEL_ID });
-    open.append(icon(sev), el("span", { class: "ghgs-pill-name", text: name }), el("span", { class: "ghgs-pill-detail", text: detail }), el("span", { class: "ghgs-pill-link", text: "Details" }));
+    // A real link: the browser opens the incident page, so middle click, Ctrl/Cmd+click and the context menu work.
+    // No popup attributes: the panel belongs to the dot.
+    const link = R.noticeLink(incident);
+    const label = `${full}. ${link.kind === "incident" ? "Open incident page" : "Open githubstatus.com"} (opens in a new tab)`;
+    const open = el("a", { class: "ghgs-pill-main", href: link.href, target: "_blank", rel: "noopener noreferrer", "aria-label": label, title: label });
+    open.append(icon(sev), el("span", { class: "ghgs-pill-name", text: name }), el("span", { class: "ghgs-pill-detail", text: detail }), el("span", { class: "ghgs-pill-link", text: "Details ↗" }));
     const close = el("button", { type: "button", class: "ghgs-pill-close", "aria-label": `Dismiss notice: ${name}, ${detail}` });
     close.append(closeIcon());
     close.addEventListener("click", () => dismiss(incident));
@@ -263,6 +267,7 @@
     pill.dataset.incident = incident.id;
     pill.dataset.at = incident.updatedAt;
     pill.dataset.path = location.pathname;
+    pill.dataset.href = link.href;
     livePills.add(pill);
     return pill;
   }
@@ -275,7 +280,7 @@
       old?.remove();
       return;
     }
-    const fresh = !old || old.dataset.incident !== notice.id || old.dataset.at !== notice.updatedAt || old.dataset.path !== location.pathname;
+    const fresh = !old || old.dataset.incident !== notice.id || old.dataset.at !== notice.updatedAt || old.dataset.path !== location.pathname || old.dataset.href !== R.noticeLink(notice).href;
     let pill = old;
     if (fresh || !livePills.has(old)) {
       old?.remove();
@@ -516,7 +521,7 @@
     let panel = document.getElementById(PANEL_ID);
     if (!panel) {
       panel = el("div", { id: PANEL_ID, class: "ghgs-panel", popover: "auto", role: "dialog", "aria-label": "GitHub Status" });
-      // The dot and the pill are the panel's invokers (popovertarget), so a second click closes it
+      // The dot is the panel's invoker (popovertarget), so a second click closes it
       // and the browser gives the focus back only when it was inside the panel.
       panel.addEventListener("beforetoggle", (e) => {
         if (e.newState !== "open") return;
