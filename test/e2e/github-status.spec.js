@@ -33,6 +33,8 @@ async function setup(context, page, { feed = statusFeed(), fixture = "header-sig
   return log;
 }
 
+const NOTICE_NAME = "GitHub Status: Actions, degraded performance. Open incident page (opens in a new tab)";
+const INCIDENT_URL = "https://www.githubstatus.com/incidents/inc1";
 const dot = (page) => page.locator("#ghgs-dot");
 const pill = (page) => page.locator("#ghgs-pill");
 const panel = (page) => page.locator("#ghgs-panel");
@@ -340,9 +342,9 @@ test("an Actions incident on an Actions page shows the pill before the search co
   await expect(pill(page)).toContainText("degraded performance");
   expect(await pill(page).evaluate((p) => p.nextElementSibling.tagName.toLowerCase())).toBe("qbsearch-input");
   await expect(page.locator("#ghgs-line")).toHaveCount(0);
-  await expect(pill(page).getByRole("button", { name: "GitHub Status: Actions, degraded performance. Open details" })).toBeVisible();
-  await pill(page).locator(".ghgs-pill-main").click();
-  await expect(panel(page)).toContainText("Incident with Actions");
+  const link = pill(page).getByRole("link", { name: NOTICE_NAME });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://www.githubstatus.com/incidents/inc1");
 });
 
 test("dismiss hides the pill, keeps the incident in the panel and returns the focus to the dot", async ({ page, context }) => {
@@ -1340,3 +1342,206 @@ test("a flex-growing breadcrumb container does not hide the pill at 1500 and 110
     expect(m.w).toBeGreaterThan(200);
   }
 });
+
+// --- the notice is a link to the incident page (#161) -------------------------------------------------
+
+const notice = (page) => pill(page).locator(".ghgs-pill-main");
+// A click that opens a tab: resolves with that tab, whose address is read before it loads anything.
+async function newTab(context, act) {
+  const [tab] = await Promise.all([context.waitForEvent("page"), act()]);
+  return tab;
+}
+
+test("clicking the notice opens the incident page in a new tab; the panel stays closed and the page does not navigate", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(notice(page)).toBeVisible();
+  const tab = await newTab(context, () => notice(page).click());
+  expect(tab.url()).toBe(INCIDENT_URL);
+  await expect(panel(page)).toBeHidden();
+  expect(page.url()).toBe(ACTIONS);
+  expect(context.pages().length).toBe(2);
+});
+
+test("Enter on the focused notice opens the incident page in a new tab", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(notice(page)).toBeVisible();
+  await notice(page).focus();
+  const tab = await newTab(context, () => page.keyboard.press("Enter"));
+  expect(tab.url()).toBe(INCIDENT_URL);
+  await expect(panel(page)).toBeHidden();
+  expect(page.url()).toBe(ACTIONS);
+});
+
+test("middle click and Ctrl/Cmd+click open the page in another tab and leave this one where it is", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(notice(page)).toBeVisible();
+  const middle = await newTab(context, () => notice(page).click({ button: "middle" }));
+  expect(middle.url()).toBe(INCIDENT_URL);
+  const mod = await newTab(context, () => notice(page).click({ modifiers: [process.platform === "darwin" ? "Meta" : "Control"] }));
+  expect(mod.url()).toBe(INCIDENT_URL);
+  expect(page.url()).toBe(ACTIONS);
+  await expect(panel(page)).toBeHidden();
+});
+
+test("the notice is a link: name equals title, new tab, noopener noreferrer, no popup attributes; the dot keeps them", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(notice(page)).toBeVisible();
+  const a = await notice(page).evaluate((n) => ({ tag: n.tagName, href: n.getAttribute("href"), target: n.target, rel: n.rel, label: n.getAttribute("aria-label"), title: n.title, attrs: [...n.attributes].map((x) => x.name) }));
+  expect(a).toMatchObject({ tag: "A", href: INCIDENT_URL, target: "_blank", rel: "noopener noreferrer", label: NOTICE_NAME, title: NOTICE_NAME });
+  for (const bad of ["aria-haspopup", "aria-expanded", "aria-controls", "popovertarget"]) expect(a.attrs, bad).not.toContain(bad);
+  expect(await dot(page).evaluate((d) => ({ p: d.getAttribute("aria-haspopup"), e: d.getAttribute("aria-expanded"), c: d.getAttribute("aria-controls"), t: d.getAttribute("popovertarget") }))).toEqual({ p: "dialog", e: "false", c: "ghgs-panel", t: "ghgs-panel" });
+});
+
+test("the notice reads Details with an arrow", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(pill(page).locator(".ghgs-pill-link")).toHaveText("Details ↗");
+});
+
+test("an incident with no address links to githubstatus.com and says so", async ({ page, context }) => {
+  // An id that cannot be turned into an address and no shortlink: the background stores an empty url.
+  const feed = actionsFeed({ incidents: [statusIncident({ id: "inc_1", shortlink: "" })] });
+  await setup(context, page, { feed });
+  const name = "GitHub Status: Actions, degraded performance. Open githubstatus.com (opens in a new tab)";
+  await expect(pill(page).getByRole("link", { name })).toHaveAttribute("href", "https://www.githubstatus.com/");
+  await expect(notice(page)).toHaveAttribute("title", name);
+  const tab = await newTab(context, () => notice(page).click());
+  expect(tab.url()).toBe("https://www.githubstatus.com/");
+  await expect(panel(page)).toBeHidden();
+});
+
+test("dismissing the notice opens no tab and the dot does not change", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  const before = await dot(page).evaluate((d) => [d.dataset.state, d.getAttribute("aria-label")]);
+  await pill(page).getByRole("button", { name: /^Dismiss notice: Actions, degraded performance/ }).click();
+  await expect(pill(page)).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(context.pages().length).toBe(1);
+  expect(await dot(page).evaluate((d) => [d.dataset.state, d.getAttribute("aria-label")])).toEqual(before);
+});
+
+test("Show incident notice off: the dot opens the panel and no tab opens", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed(), storage: { ghgsNotice: false } });
+  await expect(dot(page)).toHaveAttribute("data-state", "minor");
+  await dot(page).click();
+  await expect(panel(page)).toBeVisible();
+  await expect(pill(page)).toHaveCount(0);
+  expect(context.pages().length).toBe(1);
+});
+
+test("tab order is dot, then the notice link, then its close button; a refresh never opens the panel", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(notice(page)).toBeVisible();
+  // The dot follows the logo in the DOM; the notice sits before the search control. Tabbing from the dot reaches the
+  // notice link, and its close button comes right after it (as the button it replaces did).
+  await dot(page).focus();
+  const seen = [];
+  for (let i = 0; i < 40 && !seen.includes("close"); i++) {
+    await page.keyboard.press("Tab");
+    seen.push(await page.evaluate(() => (document.activeElement?.classList.contains("ghgs-pill-main") ? "notice" : document.activeElement?.classList.contains("ghgs-pill-close") ? "close" : "other")));
+  }
+  expect(seen.slice(-2), JSON.stringify(seen)).toEqual(["notice", "close"]);
+  expect(seen.filter((x) => x === "notice").length).toBe(1);
+  // a refresh of the status (the popup-less notice stays a link, the panel stays closed)
+  const worker = await backgroundWorker(context);
+  await worker.evaluate(() => chrome.storage.session.remove("ghgsCache"));
+  await page.waitForTimeout(500);
+  await expect(panel(page)).toBeHidden();
+  await expect(notice(page)).toHaveAttribute("href", INCIDENT_URL);
+});
+
+// The dot is unchanged in every state, with the notice where it applies.
+const STATES = [
+  ["ok", () => statusFeed(), "No incident reported"],
+  ["maintenance", () => statusFeed({ scheduled_maintenances: [statusIncident({ id: "m", name: "Database maintenance", status: "in_progress", impact: "maintenance", components: [{ name: "Actions" }] })] }), null],
+  ["minor", () => actionsFeed(), null],
+  ["major", () => actionsFeed({ status: { indicator: "major", description: "x" }, incidents: [statusIncident({ impact: "major" })] }), null],
+  ["critical", () => actionsFeed({ status: { indicator: "critical", description: "x" }, incidents: [statusIncident({ impact: "critical" })] }), null],
+];
+for (const [state, feed] of STATES) {
+  test(`dot in the ${state === "ok" ? "operational" : state} state: names, popup attributes, Enter, Space, Esc and focus return are unchanged`, async ({ page, context }) => {
+    await setup(context, page, { feed: feed() });
+    await expect(dot(page)).toHaveAttribute("data-state", state);
+    const name = await dot(page).getAttribute("aria-label");
+    expect(name).toMatch(/^GitHub Status: .+\. Open details$/);
+    expect(await dot(page).evaluate((d) => [d.tagName, d.getAttribute("aria-haspopup"), d.getAttribute("popovertarget")])).toEqual(["BUTTON", "dialog", "ghgs-panel"]);
+    await dot(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toBeHidden();
+    await expect(dot(page)).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).getByRole("button", { name: "Retry" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toBeHidden();
+    await dot(page).click();
+    await expect(panel(page)).toBeVisible();
+    await expect(dot(page)).toHaveAttribute("aria-label", name);
+    expect(context.pages().length).toBe(1);
+  });
+}
+
+for (const [label, opts] of [["unreachable", { fail: true }], ["stale", { fail: true, stale: true }]]) {
+  test(`dot in the unknown state (${label}): Unverified name, Retry, Esc returns the focus, no notice`, async ({ page, context }) => {
+    if (opts.stale) {
+      const worker = await backgroundWorker(context);
+      await worker.evaluate(async () => {
+        await chrome.storage.session.set({ ghgsCache: { snapshot: { indicator: "none", description: "", updatedAt: "", components: [], incidents: [], maintenances: [] }, fetchedAt: Date.now() - 22 * 60_000, failures: 0, retryAt: 0 } });
+      });
+    }
+    await setup(context, page, { fail: true });
+    await expect(dot(page)).toHaveAttribute("data-state", "unknown");
+    await expect(dot(page)).toHaveAttribute("aria-label", /Unverified\. Open details$/);
+    await expect(pill(page)).toHaveCount(0);
+    await dot(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(panel(page).getByRole("button", { name: "Retry" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toBeHidden();
+    await expect(dot(page)).toBeFocused();
+  });
+}
+
+test("with the notice shown, the dot still opens the panel with the incident listed", async ({ page, context }) => {
+  await setup(context, page, { feed: actionsFeed() });
+  await expect(notice(page)).toBeVisible();
+  await dot(page).click();
+  await expect(panel(page)).toContainText("Incident with Actions");
+  await expect(panel(page).getByRole("link", { name: "Incident page ↗" })).toHaveAttribute("href", INCIDENT_URL);
+  await expect(panel(page)).toBeVisible();
+});
+
+// The link looks exactly like the button it replaces, whatever GitHub's own link rules say.
+for (const mode of ["light", "dark"]) {
+  for (const [impact, text] of [["minor", { light: "rgb(99, 60, 1)", dark: "rgb(240, 195, 109)" }], ["major", { light: "rgb(130, 7, 30)", dark: "rgb(255, 220, 215)" }]]) {
+    test(`the notice link keeps the button's look against GitHub's link CSS: ${mode}, ${impact}`, async ({ page, context }) => {
+      const feed = impact === "major" ? actionsFeed({ status: { indicator: "major", description: "x" }, incidents: [statusIncident({ impact: "major" })] }) : actionsFeed();
+      await setup(context, page, { feed });
+      await page.evaluate((m) => document.documentElement.setAttribute("data-color-mode", m), mode);
+      // GitHub's global link rules, as probed live: accent colour, block display, underline on hover.
+      await page.addStyleTag({ content: "a:link, a:visited { color: rgb(68, 147, 248); display: block; } a:hover { text-decoration: underline; } a:active { color: rgb(68, 147, 248); }" });
+      await expect(notice(page)).toBeVisible();
+      const look = () => notice(page).evaluate((n) => { const c = getComputedStyle(n); const r = n.getBoundingClientRect(); const p = n.parentElement.getBoundingClientRect(); return { display: c.display, gap: c.columnGap, pad: c.padding, color: c.color, deco: c.textDecorationLine, bg: c.backgroundColor, h: r.height, ph: p.height, w: r.width, pw: p.width, cursor: c.cursor }; });
+      await page.mouse.move(0, 400);
+      const rest = await look();
+      expect(rest, JSON.stringify(rest)).toMatchObject({ display: "flex", gap: "6px", pad: "0px 8px 0px 10px", color: text[mode], deco: "none", bg: "rgba(0, 0, 0, 0)", h: 30, ph: 32, cursor: "pointer" });
+      const close = await pill(page).locator(".ghgs-pill-close").evaluate((c) => c.getBoundingClientRect().width);
+      expect(Math.abs(rest.w + close + 2 - rest.pw), JSON.stringify({ rest, close })).toBeLessThanOrEqual(1);
+      await notice(page).hover();
+      const hover = await look();
+      expect(hover, JSON.stringify(hover)).toMatchObject({ bg: "rgba(31, 35, 40, 0.07)", deco: "none", color: text[mode] });
+      await page.mouse.down();
+      const pressed = await look();
+      await page.mouse.up();
+      expect(pressed, JSON.stringify(pressed)).toMatchObject({ bg: "rgba(31, 35, 40, 0.14)", deco: "none", color: text[mode] });
+      // only "Details ↗" is underlined
+      expect(await pill(page).locator(".ghgs-pill-link").evaluate((l) => getComputedStyle(l).textDecorationLine)).toBe("underline");
+      await page.mouse.move(0, 400);
+      await notice(page).focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      expect(await notice(page).evaluate((m) => { const c = getComputedStyle(m); return [c.outlineWidth, c.outlineOffset, c.outlineStyle]; })).toEqual(["2px", "-2px", "solid"]);
+    });
+  }
+}
