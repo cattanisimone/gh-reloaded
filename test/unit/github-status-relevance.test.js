@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const context = {};
+const context = { URL };
 context.globalThis = context;
 vm.runInNewContext(readFileSync("features/github-status/relevance.js", "utf8"), context);
 const R = context.GHGS_RELEVANCE;
@@ -141,4 +141,16 @@ test("a maintenance page indicator is amber even before the list is read", () =>
 
 test("global two-segment pages are not repositories", () => {
   for (const p of ["/trending/python", "/stars/mira", "/account/billing", "/collections/choosing-a-license"]) assert.deepEqual(comps(p), [], p);
+});
+
+test("noticeLink keeps an https githubstatus.com page and falls back to the general page otherwise", () => {
+  const HOME = "https://www.githubstatus.com/";
+  const link = (url) => R.noticeLink(inc({ url }));
+  assert.deepEqual({ ...link("https://www.githubstatus.com/incidents/abc123") }, { href: "https://www.githubstatus.com/incidents/abc123", kind: "incident" });
+  assert.equal(link("https://githubstatus.com/incidents/x").kind, "incident");
+  assert.equal(link("https://status.githubstatus.com/incidents/x").kind, "incident");
+  for (const bad of ["", undefined, null, "not a url", "http://www.githubstatus.com/incidents/x", "https://evilgithubstatus.com/incidents/x", "https://githubstatus.com.evil.example/x", "https://stspg.io/abc", "javascript:alert(1)", "data:text/html,x", "//www.githubstatus.com/x"]) {
+    assert.deepEqual({ ...link(bad) }, { href: HOME, kind: "home" }, String(bad));
+  }
+  assert.deepEqual({ ...R.noticeLink(null) }, { href: HOME, kind: "home" });
 });

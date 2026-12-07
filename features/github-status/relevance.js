@@ -129,5 +129,20 @@
     return { name, detail: (comp && STATUS_WORDS[comp.status]) || IMPACT_WORDS[incident.impact] || "incident" };
   }
 
-  global.GHGS_RELEVANCE = { pillText, STALE_MS, dotState, componentsForPath, isWide, isRelevant, isDismissed, noticeFor, pruneDismissed };
+  const STATUS_HOME = "https://www.githubstatus.com/";
+
+  // Where the notice's link goes: the incident's own page when its address is an https page of
+  // githubstatus.com, otherwise the general page (never a broken or foreign link).
+  // kind: "incident" | "home", which the link's name and tooltip say.
+  function noticeLink(incident) {
+    try {
+      const u = new URL(String(incident && incident.url));
+      if (u.protocol === "https:" && /(^|\.)githubstatus\.com$/.test(u.hostname)) return { href: u.href, kind: "incident" };
+    } catch {
+      // not an address: fall through to the general page
+    }
+    return { href: STATUS_HOME, kind: "home" };
+  }
+
+  global.GHGS_RELEVANCE = { noticeLink, pillText, STALE_MS, dotState, componentsForPath, isWide, isRelevant, isDismissed, noticeFor, pruneDismissed };
 })(typeof window !== "undefined" ? window : globalThis);
