@@ -134,7 +134,7 @@ npx playwright install --with-deps chromium   # first time only — the e2e brow
 npm test
 ```
 
-`npm test` runs two suites, and the same command runs in CI (`.github/workflows/ci.yml`) on every pull request:
+`npm test` runs two suites. CI (`.github/workflows/ci.yml`) runs the same suites on every pull request, with the e2e suite split by file into 6 parallel jobs (`npx playwright test --shard=N/6`); the `test` check is green only when all of them pass:
 
 - **Unit tests** (`npm run test:unit`) — Node's built-in test runner over the pure logic: the effort-weighted critical path in `background/dependency-graph.js`, per-owner token resolution and response caching in `lib/github-api.js`, the path/URL helpers in `background/html-preview.js`, and the standup-mode attention rules (stale, orphan block, critical path at risk, bottleneck) in `background/standup-mode.js`. `test/unit/manifest.test.js` checks the manifest against the Chrome Web Store limits and the release zip contents. These import the real modules; a small `chrome` stub (`test/support/chrome-stub.js`) stands in for the extension storage API they touch at load. The only runtime source change this harness required was adding `export` to those already-existing pure functions so tests can import them — no behavior change.
 - **End-to-end tests** (`npm run test:e2e`) — Playwright loads the extension unpacked into headless Chromium and drives it against saved fixtures of the GitHub pages each feature targets (`test/e2e/fixtures/`, see its README for how to refresh them). Every github.com page is served from a fixture and every api.github.com call is mocked at the extension's boundary, so the suite is deterministic and offline. Each feature has a main-path test and a disabled-state test.
