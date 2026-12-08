@@ -146,7 +146,7 @@ test("the inbox line is absent when the list alone is the problem, and never sho
   const actions = cov(page).locator("[data-ghnt-action]");
   await expect(actions).toHaveText(["How to add it: Settings → GitHub tokens › · Permissions in the README ›"]);
   const readme = actions.getByRole("link", { name: "Permissions in the README ›" });
-  await expect(readme).toHaveAttribute("href", /gh-reloaded#optional-the-notifications-permission-classic-token$/);
+  await expect(readme).toHaveAttribute("href", /gh-reloaded\/blob\/main\/docs\/setup\.md#optional-the-notifications-permission-classic-token$/);
   await expect(readme).toHaveAttribute("target", "_blank");
   const [tab] = await Promise.all([context.waitForEvent("page"), actions.getByRole("button", { name: "Settings → GitHub tokens ›" }).click()]);
   expect(tab.url()).toMatch(/options\/options\.html#tokens-more$/);

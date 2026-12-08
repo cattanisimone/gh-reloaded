@@ -8,6 +8,10 @@ On by default (unlike Board dependency arrows, which is opt-in). No in-page cont
 
 _Mockup illustrating the layout — not a literal screenshot._
 
+## What users see
+
+On a GitHub Projects **Board** (kanban) view, uses the full window width and makes every column flexible: columns grow into spare space, then shrink as needed (down to 150px each) so more of the board stays visible before horizontal scrolling is necessary. Boards with too many columns to fit at that minimum still scroll. On narrow windows column titles stay on one line with a tooltip (the count badge gives way first), cards keep their content inside the border, swimlane headers end with the last column, and the board lines up with the filter bar. On by default; switchable from Settings.
+
 ## What it does
 
 - Detects a Board view the same way Board dependency arrows does (the selected view tab's own icon), and while enabled:

@@ -6,6 +6,10 @@ A button (or stack of buttons) on every GitHub Projects page, sitting in the pro
 
 _Mockup illustrating the layout and colors — not a literal screenshot._
 
+## What users see
+
+A small floating button (or stack of buttons) on a GitHub Projects board view, each linking straight to "new issue" for a repo you configure in Settings — handy when the repo you actually file work into isn't the one the board itself lives in. Fully user-defined (label, URL, color, and an optional "only on this board" project match); nothing is preset.
+
 ## Configuring it
 
 Settings → **Quick-create shortcuts**. Each shortcut is:

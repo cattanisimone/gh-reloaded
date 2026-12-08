@@ -6,6 +6,10 @@ On a GitHub Projects **Board** (kanban) view, shrinks every empty column to a 40
 
 _Mockup illustrating the layout — not a literal screenshot._
 
+## What users see
+
+On a GitHub Projects **Board** (kanban) view, shrinks every column that has no items to a 40px strip — status dot, the count `0`, the title written vertically and a chevron — so the columns that hold the work sit next to each other instead of across a row of empty space. Columns with items are not changed, and nothing is hidden: a strip is a button (`aria-expanded="false"`, named "<title>, 0 items. Expand column") that opens its column on click, Enter or Space and keeps it open until the next board load. A strip never changes width while a card is being dragged. A column whose last card has just left becomes a strip once the drag is over and the pointer is outside it, and a strip that gets an item by another path (another user, the side panel) opens at once. If every column is empty nothing collapses, and a column whose count cannot be read (a view that shows only a field sum, for instance) is treated as not empty, so the setting then looks inert. On a board grouped by a field a column collapses only if it is empty in every lane. There the strip's header cell shows the dot and the count, and the vertical title and chevron sit in its cell of each group lane, so the shared header row is never taller than with the setting off. Works with Full-width board and Standup mode. Off by default; switch it on in Settings → Features. It reads only what the page already shows: no request, no write to GitHub, no token and no permission.
+
 ## What it does
 
 - A column is **empty** when its header count reads `0` (also `0 / 5` with a column limit) and no card is rendered in it. On a grouped board (Group by) it must be empty in every lane. A count that cannot be read (missing, a field sum such as `Effort: 3`, `1k`) means not empty. If every rendered column is empty, nothing collapses. If a grouped board's lanes are there but no header count can be read, nothing collapses on that board.
