@@ -146,12 +146,12 @@ test("no link in the repository targets a heading or file the README rewrite rem
     const rel = relative(root, file);
     if (/github\.com\/cattanisimone\/gh-reloaded#/.test(text)) bad.push(`${rel}: a link to the old README anchor`);
     if (!file.endsWith(".md")) continue;
-    for (const m of text.matchAll(/\]\(([^)\s]*)#([^)\s]+)\)/g)) {
+    for (const m of text.matchAll(/\]\(([^)\s#]*)(?:#([^)\s]+))?\)/g)) {
       const [, path, anchor] = m;
-      if (/^https?:/.test(path)) continue;
-      const target = path === "" ? file : resolve(dirname(file), path);
-      if (!/\.md$/.test(target) || !existsSync(target)) continue;
-      if (!headings(target).has(anchor)) bad.push(`${rel}: ${path}#${anchor} has no such heading`);
+      if (/^[a-z][a-z0-9+.-]*:/i.test(path)) continue;
+      const target = path === "" ? file : resolve(dirname(file), decodeURI(path));
+      if (!existsSync(target)) { bad.push(`${rel}: ${path} does not exist`); continue; }
+      if (anchor && target.endsWith(".md") && !headings(target).has(anchor)) bad.push(`${rel}: ${path}#${anchor} has no such heading`);
     }
   }
   assert.deepEqual(bad, []);
