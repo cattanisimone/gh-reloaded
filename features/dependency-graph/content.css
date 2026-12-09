@@ -584,6 +584,10 @@
   box-sizing: border-box;
   height: 100%;
   overflow-y: auto;
+  /* The chart's width is measured while this is still empty: reserve the
+     vertical scrollbar's space up front so it cannot narrow the chart later
+     and force a sideways scroll when the rows outgrow the window. */
+  scrollbar-gutter: stable;
   padding: 16px 28px;
 }
 .ghdg-scope .ghdg-gantt-notices[hidden] {

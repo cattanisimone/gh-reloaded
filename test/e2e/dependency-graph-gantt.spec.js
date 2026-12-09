@@ -191,6 +191,22 @@ test("full screen shares the view with the card: the choice made in either is th
   await expect(root.locator(".ghdg-gantt-bar")).toHaveCount(7); // closing keeps the chosen view on the card
 });
 
+test("full screen: Escape after a selection and a switch to Gantt closes the view at once; the full-screen Gantt reserves its scrollbar gutter", async ({ context, page }) => {
+  const root = await open(context, page);
+  await expect(root.locator(".ghdg-node")).toHaveCount(8);
+  await root.locator(".ghdg-fs-btn").click();
+  const fs = page.locator("#ghdg-fs");
+  await fs.locator('.ghdg-node[data-id="119"]').click();
+  await expect(fs.locator(".ghdg-node.is-dimmed").first()).toBeAttached();
+  await switchBtn(fs, "gantt").click();
+  await expect(fs.locator(".ghdg-gantt-bar")).toHaveCount(7);
+  // Headless Chromium hides scrollbars, so the rule itself is asserted: the
+  // vertical scrollbar of a tall chart must not narrow the measured width.
+  expect(await fs.locator(".ghdg-gantt").evaluate((el) => getComputedStyle(el).scrollbarGutter)).toBe("stable");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ghdg-fs")).toHaveCount(0);
+});
+
 test("renders nothing, in either view, when the feature is disabled", async ({ context, page }) => {
   await open(context, page, { storage: { ghdgEnabled: false, ghdgDefaultView: "gantt" } });
   await page.waitForTimeout(1500);

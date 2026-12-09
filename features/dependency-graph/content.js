@@ -872,7 +872,9 @@
     // Escape peels one layer: first the selection, then the full-screen view.
     function onKeydown(e) {
       if (e.key !== "Escape") return;
-      if (selectedId != null) {
+      // A selection that is kept while Gantt is shown cannot be seen there, so
+      // Escape must not spend itself on it.
+      if (selectedId != null && currentView() !== "gantt") {
         if (fsOverlay) e.preventDefault();
         setSelection(null);
       } else if (fsOverlay) {
