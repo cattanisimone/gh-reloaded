@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #168 make the CI on main green again</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px}
+</style></head><body><main>
+  <h1>#168 · fix(ci): make the CI on main green again</h1>
+  <p class="meta">Size: simple · Goal: the one failing e2e test on main is a wall-clock flake; make its assertions robust to a single outlier without losing the regression it guards.</p>
+  <h2>Root cause</h2>
+  <p>Run 47864716022 on 1f8b482: 1,767 e2e tests passed, 1 failed: <code>classic: cost on a 2,500-row table › two-sided: … each row check ≤ 2 ms</code>. The log: <code>rowMax 5.1 ms</code> over 42 samples (<code>rowsMax 1.2 ms</code>, one full pass). The extension code is unchanged; one row check was descheduled or hit a GC pause on a shared runner. The test asserted the maximum of all samples against 2 ms.</p>
+  <h2>What changes for users</h2>
+  <ul><li>Nothing: a test-only change. The CI on main is green again.</li></ul>
+  <h2>Changes by file</h2>
+  <table><tr><th>File</th><th>Change</th><th>Why</th></tr>
+  <tr><td><code>test/e2e/split-one-column-late.spec.js</code></td><td>Row check cost: assert the <b>median</b> ≤ 2 ms (the real cost, about 0.1 ms) and the maximum ≤ 15 ms. Batch check (two samples, no median): maximum ≤ 50 ms. Failure messages print the samples.</td><td>A single outlier no longer fails the run; a per-row cost that scales with the 2,500 rows still fails the median, and a full pass per change still fails <code>ghsoc:full === 1</code>.</td></tr></table>
+  <h2>Test plan</h2>
+  <table><tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+  <tr><td>CI passes on main</td><td>e2e on fixture, <code>--repeat-each=3</code> through <code>eng-heavy</code></td><td>both "two-sided: a thread, a typed reply, …" tests (hashed and classic)</td></tr>
+  <tr><td>Root cause fixed, no test skipped or weakened only to go green</td><td>review of the diff</td><td>the cost assertion is kept on the median, outliers are bounded, none is removed</td></tr>
+  <tr><td>No token permission change</td><td>n/a</td><td>test-only change</td></tr></table>
+  <h2>Out of scope</h2>
+  <ul><li>The 100 ms bound of the 2,500-row full pass (single sample, passed on CI); the other <code>split-one-column-*</code> timing tests.</li></ul>
+</main></body></html>
