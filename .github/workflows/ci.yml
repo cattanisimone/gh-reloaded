@@ -17,8 +17,33 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  unit:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+  # The e2e suite is serial inside one browser (see playwright.config.js) and took 36 minutes in one job.
+  # Each shard is its own runner, so every test still runs alone in its browser; only the files are split.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    name: e2e (${{ matrix.shard }}/8)
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -38,14 +63,25 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Run unit + e2e tests
-        run: npm test
+      - name: Run e2e tests (shard ${{ matrix.shard }}/8)
+        run: npx playwright test --shard=${{ matrix.shard }}/8
 
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
+
+  # One check named `test`, as before: green only when the unit tests and every e2e shard passed.
+  test:
+    if: always()
+    needs: [unit, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All suites passed
+        run: |
+          echo "unit: ${{ needs.unit.result }}, e2e: ${{ needs.e2e.result }}"
+          test "${{ needs.unit.result }}" = success && test "${{ needs.e2e.result }}" = success

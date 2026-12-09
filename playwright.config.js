@@ -8,10 +8,11 @@ export default defineConfig({
   testDir: "./test/e2e",
   // The extension runs in a single persistent context per test; keep the
   // suite serial so the headless Chromium stays predictable. The complete
-  // suite (about 700 tests) takes 20+ minutes on CI and 40+ minutes in the
-  // factory worker container, so develop with the specs of the area you
-  // touched (`npx playwright test test/e2e/<file>.spec.js`). The complete
-  // run is the CI check on a pull request and the run before a release.
+  // suite (about 1,800 tests) takes 35+ minutes in one process, so develop
+  // with the specs of the area you touched (`npx playwright test
+  // test/e2e/<file>.spec.js`). CI runs the complete suite split by file
+  // into 8 parallel jobs (`--shard`, see .github/workflows/ci.yml), about
+  // 12 minutes or less; the complete run is also the run before a release.
   workers: 1,
   fullyParallel: false,
   timeout: 30_000,
