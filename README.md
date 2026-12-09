@@ -32,9 +32,9 @@ Most features work on public repositories without a token. A token adds private 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="features/dependency-graph"><img src="screenshots/dependency-graph.svg" alt="Dependency graph mockup: a left-to-right graph of sub-issue cards with the critical path highlighted"></a><br>
+      <a href="features/dependency-graph"><img src="screenshots/dependency-graph.svg" alt="Dependency graph mockup: a Graph | Gantt switch above a left-to-right graph of sub-issue cards with the critical path highlighted"></a><br>
       <b><a href="features/dependency-graph">Dependency graph</a></b><br>
-      A left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted.
+      A left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, or the same issues as a Gantt timeline of their Effort.
     </td>
     <td width="50%" valign="top">
       <a href="features/standup-mode"><img src="screenshots/standup-mode.svg" alt="Standup mode mockup: a kanban board under a slim bar with summary chips"></a><br>
@@ -76,7 +76,7 @@ Each entry links to its own page with the details, settings and permissions.
 
 ### Projects
 
-- [Dependency graph](features/dependency-graph): a left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted.
+- [Dependency graph](features/dependency-graph): a left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, plus a Graph | Gantt switch for a timeline of their Effort.
 - [Standup mode](features/standup-mode): a compact board presentation that points at stale reviews, orphan blocks, critical path at risk and bottlenecks.
 - [My Issues by project](features/my-issues): adds a List | Group by project switch to the My Issues dashboard, with one tile per Project.
 - [Board dependency arrows](features/board-dependencies) (experimental): draws an arrow between visible board cards where one blocks the other; off by default.
