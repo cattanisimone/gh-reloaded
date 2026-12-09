@@ -290,7 +290,7 @@ test("block html: every field of the view is rendered, buttons and links are nat
   }
   assert.match(html, /<button[^>]*data-act="add-owner"[^>]*data-owner="acme"[^>]*>Add token for acme<\/button>/);
   assert.match(html, /<details[^>]*class="nb-details/);
-  assert.match(html, /href="https:\/\/github\.com\/cattanisimone\/gh-reloaded#optional-the-notifications-permission-classic-token"/);
+  assert.match(html, /href="https:\/\/github\.com\/cattanisimone\/gh-reloaded\/blob\/main\/docs\/setup\.md#optional-the-notifications-permission-classic-token"/);
   assert.doesNotMatch(html, /tabindex="[1-9]/);
   assert.doesNotMatch(html, /ghp_|github_pat_/);
 });

@@ -72,7 +72,7 @@
     return el("span", { class: `ghnt-thumb ghnt-thumb-${id}`, "aria-hidden": "true" }, parts);
   }
 
-  const README_PERMISSIONS = "https://github.com/cattanisimone/gh-reloaded#optional-the-notifications-permission-classic-token";
+  const README_PERMISSIONS = "https://github.com/cattanisimone/gh-reloaded/blob/main/docs/setup.md#optional-the-notifications-permission-classic-token";
   const HINT = "Counts cover this page, and outside it when the default token is classic (notifications scope). Missing data: \u201cUnverifiable\u201d.";
 
   // Time of a rate limit's end, as the panel says it ("14:05").

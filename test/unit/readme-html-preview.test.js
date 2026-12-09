@@ -1,4 +1,5 @@
-// The README describes HTML preview as a regular feature (gh-reloaded#159):
+// The HTML preview page (features/html-preview/README.md, moved there from the root
+// README in gh-reloaded#167) describes it as a regular feature (gh-reloaded#159):
 // no "experimental", still on by default, and the sandbox isolation stated.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,18 +7,12 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("../../", import.meta.url).pathname;
-const readme = readFileSync(join(root, "README.md"), "utf8");
-
-const section = (() => {
-  const start = readme.search(/^### HTML preview\b/m);
-  assert.ok(start >= 0, "HTML preview section exists");
-  const end = readme.indexOf("\n### ", start + 1);
-  return readme.slice(start, end);
-})();
+const section = readFileSync(join(root, "features/html-preview/README.md"), "utf8");
+const limitations = readFileSync(join(root, "docs/troubleshooting.md"), "utf8");
 
 test("the HTML preview section is not called experimental", () => {
   assert.doesNotMatch(section, /experimental/i);
-  assert.match(section.split("\n")[0], /^### HTML preview — \[features\/html-preview\]\(features\/html-preview\)$/);
+  assert.equal(section.split("\n")[0], "# HTML preview");
 });
 
 test("the HTML preview section keeps the default, the token note and states the isolation", () => {
@@ -29,7 +24,7 @@ test("the HTML preview section keeps the default, the token note and states the 
 });
 
 test("Known limitations describes HTML preview without calling it experimental", () => {
-  const limits = readme.slice(readme.indexOf("## Known limitations"), readme.indexOf("## Troubleshooting"));
+  const limits = limitations.slice(limitations.indexOf("## Known limitations"), limitations.indexOf("## Troubleshooting"));
   const bullet = limits.split("\n").find((l) => /HTML preview/.test(l));
   assert.ok(bullet, "an HTML preview bullet exists");
   assert.doesNotMatch(bullet, /experimental/i);

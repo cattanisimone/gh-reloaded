@@ -8,6 +8,10 @@ Off by default. An icon button in the filter row, just left of GitHub's **View**
 
 _Mockup illustrating the layout and colors — not a literal screenshot._
 
+## What users see
+
+On a GitHub Projects **Board** (kanban) view, draws an arrow directly between any two currently-visible cards where one blocks the other — red if the blocker is behind the card it blocks, gray otherwise — no need to open either issue to see the dependency. Arrows run in the gutters beside the cards and pass behind the cards they cross instead of through their text, a link between two closed (or merged) items is not drawn, and hovering or focusing a card highlights its arrows and fades the rest. Off by default; an icon button in the filter row, just left of GitHub's **View** button (shown only while a Board view is selected), turns it on, and the choice is remembered (also switchable from Settings).
+
 ## What it does
 
 - Finds every issue/PR link currently in the DOM — card discovery itself is layout-agnostic (just "any issue/PR link on the page right now"), but the button that turns the feature on only appears on a Board view, detected from the selected view tab's own icon.

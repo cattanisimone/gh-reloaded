@@ -94,7 +94,7 @@ test("proven missing permission with Triage or Tags on: Access denied, Missing p
   const how = block(page).locator('[data-nb="how"]');
   await expect(how).toHaveAttribute("open", "");
   await expect(how.locator("li")).toHaveCount(4);
-  await expect(block(page).getByRole("link", { name: /Permissions in the README/ })).toHaveAttribute("href", "https://github.com/cattanisimone/gh-reloaded#optional-the-notifications-permission-classic-token");
+  await expect(block(page).getByRole("link", { name: /Permissions in the README/ })).toHaveAttribute("href", "https://github.com/cattanisimone/gh-reloaded/blob/main/docs/setup.md#optional-the-notifications-permission-classic-token");
   await block(page).locator('[data-nb="how"] > summary').click();
   await expect(how).not.toHaveAttribute("open", "");
   await warning.getByRole("button", { name: "How to add it" }).click();

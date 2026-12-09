@@ -120,7 +120,7 @@ export function tokenView({ entries, tests, results, runs, required, features, v
 
 // --- The Notifications block (#tokens-more) ---
 
-export const README_NOTIFICATIONS = "https://github.com/cattanisimone/gh-reloaded#optional-the-notifications-permission-classic-token";
+export const README_NOTIFICATIONS = "https://github.com/cattanisimone/gh-reloaded/blob/main/docs/setup.md#optional-the-notifications-permission-classic-token";
 const NB_NO_TOKEN = "No default token is set. Only a default token can read this list.";
 const NEEDS = [
   { title: "Triage", text: "Sorts what GitHub shows on the page with no token. Review requests and mentions need a token that can read the owner's pull requests and issues. Data: the inbox page, then the pull request or issue." },
