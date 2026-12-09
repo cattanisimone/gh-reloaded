@@ -299,6 +299,10 @@
   background: var(--ghdg-notice-bg);
   border-bottom: 1px solid var(--ghdg-notice-border);
 }
+/* The author display above would otherwise beat the hidden attribute. */
+.ghdg-scope .ghdg-notice[hidden] {
+  display: none;
+}
 #ghdg-fs .ghdg-notice {
   flex: 0 0 auto;
 }

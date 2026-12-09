@@ -345,7 +345,13 @@
     if (typeof ResizeObserver === "function") {
       const seen = scroll.clientWidth;
       const ro = new ResizeObserver(() => {
-        if (!body.isConnected || scroll.clientWidth === seen) return;
+        if (!body.isConnected || !scroll.isConnected) {
+          // The body now shows something else (the node view, a status line): stop watching.
+          ro.disconnect();
+          if (observers.get(body) === ro) observers.delete(body);
+          return;
+        }
+        if (scroll.clientWidth === seen) return;
         renderNow(body, model, theme, large, { scrollLeft: scroll.scrollLeft });
       });
       ro.observe(scroll);
