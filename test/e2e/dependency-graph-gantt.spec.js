@@ -254,15 +254,36 @@ test("auto-refresh keeps the view and the scroll position, and redraws a changed
   await page.addStyleTag({ content: "#ghdg-root { box-sizing: border-box; width: 464px; }" });
   const scroller = root.locator(".ghdg-gantt-scroll");
   await expect.poll(() => scroller.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(178);
-  await scroller.evaluate((e) => { e.scrollLeft = 120; });
-  expect(await scroller.evaluate((e) => e.scrollLeft)).toBe(120);
+  // Auto-refresh replaces the scroller every 250ms, so the scroll is set and watched inside the page
+  // (a locator can resolve to the old node for one call and the new one for the next).
+  // From the moment of the set, every scroller the page shows, old or new, must stay at 120.
+  await page.evaluate(() => {
+    const seen = new Set();
+    const samples = [];
+    const cur = document.querySelector(".ghdg-gantt-scroll");
+    cur.scrollLeft = 120;
+    window.__ghdgScroll = { seen, samples };
+    window.__ghdgScrollTimer = setInterval(() => {
+      const e = document.querySelector(".ghdg-gantt-scroll");
+      if (!e) return;
+      seen.add(e);
+      samples.push(e.scrollLeft);
+    }, 4);
+    seen.add(cur);
+  });
   const widthOf = () => root.locator('.ghdg-gantt-bar[data-id="119"] rect[data-box]').getAttribute("width");
   const w0 = Number(await widthOf());
-  await page.waitForTimeout(600); // a few refreshes with the same data: the scroll holds
-  expect(await scroller.evaluate((e) => e.scrollLeft)).toBe(120);
+  // A few refreshes with the same data: the scroll holds on the redrawn chart.
+  await expect.poll(() => page.evaluate(() => window.__ghdgScroll.seen.size), { timeout: 15000 }).toBeGreaterThanOrEqual(3);
   changed = true;
 
   await expect.poll(async () => Number(await widthOf()), { timeout: 15000 }).not.toBe(w0); // Effort 3 → 4: redrawn
   expect(await pressed(root)).toEqual({ graph: "false", gantt: "true" });
-  expect(Math.abs((await scroller.evaluate((e) => e.scrollLeft)) - 120)).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() => window.__ghdgScroll.seen.size), { timeout: 15000 }).toBeGreaterThanOrEqual(4);
+  const { samples } = await page.evaluate(() => {
+    clearInterval(window.__ghdgScrollTimer);
+    return { samples: window.__ghdgScroll.samples };
+  });
+  expect(samples.length).toBeGreaterThan(10);
+  expect(samples.filter((v) => Math.abs(v - 120) > 1)).toEqual([]);
 });
