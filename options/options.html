@@ -33,7 +33,7 @@
               <span class="row-title">Dependency graph</span>
               <span class="row-desc">Blockers and the critical path, below an issue's sub-issues.</span>
             </div>
-            
+            <a class="cfg" href="#advanced-dependency-graph">Configure <span aria-hidden="true">→</span></a>
             <button id="feature-ghdg" type="button" role="switch" aria-checked="false" aria-label="Dependency graph" class="switch">
               <span class="switch-track"><span class="switch-knob"></span></span>
             </button>
@@ -314,6 +314,22 @@
         <section class="panel-view" id="advanced-section" aria-labelledby="advanced-title" hidden>
           <h1 id="advanced-title" tabindex="-1">Advanced</h1>
           <p class="lead">Fine-tuning for individual features. Values stay saved when a feature is switched off. Changes apply straight away; leave a field empty to keep the default.</p>
+
+          <div class="group" id="advanced-dependency-graph">
+            <h2 id="advanced-dependency-graph-title" tabindex="-1">Dependency graph</h2>
+            <div class="card list">
+              <div class="row">
+                <div class="row-text">
+                  <label class="row-title" for="ghdg-default-view">Default dependency graph view</label>
+                  <span class="row-desc">The view a dependency graph opens in. Graph is the node view; Gantt lays the issues out on a timeline of their Effort. The Graph | Gantt switch on the graph changes only the graph you are looking at.</span>
+                </div>
+                <span class="select-field"><select id="ghdg-default-view">
+                  <option value="graph">Graph</option>
+                  <option value="gantt">Gantt</option>
+                </select></span>
+              </div>
+            </div>
+          </div>
 
           <div class="group" id="advanced-standup">
             <h2 id="advanced-standup-title" tabindex="-1">Standup mode</h2>

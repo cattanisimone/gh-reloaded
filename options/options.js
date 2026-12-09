@@ -1195,6 +1195,19 @@ async function loadTileWidths() {
 }
 loadTileWidths();
 
+// Default dependency graph view (Advanced). Only "gantt" selects Gantt; a
+// missing or unknown stored value shows Graph and is not written on load, so
+// opening Settings never changes what is stored. The switch on the graph itself
+// never writes this key.
+const defaultViewSelect = document.getElementById("ghdg-default-view");
+trackEdits(defaultViewSelect);
+async function loadDefaultView() {
+  const { ghdgDefaultView } = await chrome.storage.local.get("ghdgDefaultView");
+  if (!editedFields.has(defaultViewSelect)) defaultViewSelect.value = ghdgDefaultView === "gantt" ? "gantt" : "graph";
+}
+defaultViewSelect.addEventListener("change", () => chrome.storage.local.set({ ghdgDefaultView: defaultViewSelect.value === "gantt" ? "gantt" : "graph" }));
+loadDefaultView();
+
 // --- Navigation ---
 // One panel at a time, chosen by the URL hash so links, Configure shortcuts,
 // back/forward and old bookmarks all work natively. Hidden panels are only
