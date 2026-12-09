@@ -5,7 +5,7 @@
 // dependency-graph-gantt-layout.spec.js, its data states in
 // dependency-graph-gantt-states.spec.js.
 import { test, expect, routeGithub, routeApi, seedStorage, backgroundWorker } from "./support/extension.js";
-import { ganttApi, MAIN, GANTT_URL } from "./support/gantt.js";
+import { ganttApi, logged, MAIN, GANTT_URL } from "./support/gantt.js";
 
 const switchBtn = (root, view) => root.locator(`.ghdg-view-btn[data-view="${view}"]`);
 const pressed = async (root) => ({
@@ -58,8 +58,8 @@ test("an unknown stored setting opens on Graph", async ({ context, page }) => {
 test("setting Gantt opens Gantt; the switch is local: Graph, back, no storage write, no request, and a reload reopens on the setting", async ({ context, page }) => {
   const worker = await backgroundWorker(context);
   const requests = [];
-  page.context().on("request", (r) => r.url().startsWith("https://api.github.com/") && requests.push(new URL(r.url()).pathname));
-  const root = await open(context, page, { storage: { ghdgDefaultView: "gantt" } });
+  const root = await open(context, page, { storage: { ghdgDefaultView: "gantt" }, handlers: logged(ganttApi(MAIN, { statusErrors: {} }), requests) });
+  await expect.poll(() => requests.length).toBeGreaterThan(20); // the load itself reached the mocked boundary
   await expect(root.locator(".ghdg-gantt-bar")).toHaveCount(7);
   expect(await pressed(root)).toEqual({ graph: "false", gantt: "true" });
   // Node-only controls are hidden in Gantt; refresh and full screen stay.
@@ -75,6 +75,7 @@ test("setting Gantt opens Gantt; the switch is local: Graph, back, no storage wr
   await switchBtn(root, "gantt").click();
   await expect(root.locator(".ghdg-gantt-bar")).toHaveCount(7);
 
+  await page.waitForTimeout(500);
   expect(requests.length).toBe(before); // switching never asks GitHub for anything
   expect(await stored(worker)).toEqual({ ghdgDefaultView: "gantt" }); // and never writes the setting
 

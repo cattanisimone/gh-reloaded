@@ -102,3 +102,16 @@ export const CLOSED_CHAIN = [
 ];
 
 export const GANTT_URL = "https://github.com/acme/web/issues/1";
+
+// Wraps handlers so every API request the extension makes is recorded in `log`
+// ("METHOD /path"). The extension's fetches come from its service worker, which
+// Playwright's page events do not see; the mocked boundary does.
+export function logged(handlers, log) {
+  return handlers.map((h) => ({
+    ...h,
+    json: (url, req) => {
+      log.push(`${req.method()} ${url.pathname}`);
+      return typeof h.json === "function" ? h.json(url, req) : h.json;
+    },
+  }));
+}
