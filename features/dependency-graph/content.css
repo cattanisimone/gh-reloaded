@@ -20,6 +20,17 @@
   --ghdg-edge: #8c959f;
   --ghdg-node-bg: #f6f8fa;
   --ghdg-node-hover: #eef1f4;
+  /* Mouse-down state of the Graph | Gantt switch: one step further from the
+     rest fill than hover (darker in light). */
+  --ghdg-node-active: #e6eaef;
+  /* Gantt: group band, grid, the 1px edge of Team-coloured marks (it lifts the
+     palest Team fill, YELLOW, to 3.8:1 on white), the estimated hatch. */
+  --ghdg-gantt-band: #f6f8fa;
+  --ghdg-gantt-grid: #d0d7de;
+  --ghdg-gantt-mark-edge: rgba(31, 35, 40, 0.3);
+  --ghdg-gantt-hatch-bg: #ddf4ff;
+  --ghdg-gantt-hatch-line: #54aeff;
+  --ghdg-gantt-closed: #8c959f;
   /* External (out-of-set) cards sit on a plain white surface so they read
      as clearly separate from the tinted internal sub-issue cards, not just
      a fainter shade of them. */
@@ -41,6 +52,15 @@
   --ghdg-edge: #6e7681;
   --ghdg-node-bg: #161b22;
   --ghdg-node-hover: #1c232b;
+  /* One step further from the rest fill than hover: lighter in dark, as
+     Primer's own dark buttons. */
+  --ghdg-node-active: #262c36;
+  --ghdg-gantt-band: #161b22;
+  --ghdg-gantt-grid: #30363d;
+  --ghdg-gantt-mark-edge: transparent; /* every dark Team fill is already at least 5.1:1 on the card */
+  --ghdg-gantt-hatch-bg: rgba(56, 139, 253, 0.15);
+  --ghdg-gantt-hatch-line: #388bfd;
+  --ghdg-gantt-closed: #6e7681;
   /* The dark-theme equivalent of the white external surface: the plain
      page background, a step below the elevated internal cards. */
   --ghdg-external-bg: #0d1117;
@@ -179,6 +199,61 @@
   cursor: pointer;
 }
 
+/* Graph | Gantt switch: first control of the toolbar. 24px high like the icon
+   buttons beside it, 5px radius, no margin (the row's gap spaces it). */
+.ghdg-scope .ghdg-view-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--ghdg-border);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--ghdg-node-bg);
+}
+.ghdg-scope .ghdg-view-btn {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ghdg-node-bg);
+  color: var(--ghdg-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 22px;
+  cursor: pointer;
+}
+.ghdg-scope .ghdg-view-btn + .ghdg-view-btn {
+  border-left: 1px solid var(--ghdg-border);
+}
+.ghdg-scope .ghdg-view-btn:hover {
+  background: var(--ghdg-node-hover);
+}
+.ghdg-scope .ghdg-view-btn:active {
+  background: var(--ghdg-node-active);
+}
+.ghdg-scope .ghdg-view-btn[aria-pressed="true"],
+.ghdg-scope .ghdg-view-btn[aria-pressed="true"]:hover,
+.ghdg-scope .ghdg-view-btn[aria-pressed="true"]:active {
+  background: var(--ghdg-text);
+  color: var(--ghdg-bg);
+  font-weight: 600;
+  cursor: default;
+}
+.ghdg-scope .ghdg-view-btn:focus-visible {
+  outline: 2px solid #0969da;
+  outline-offset: -2px;
+}
+/* Node-only controls are hidden in Gantt (their values are kept). */
+.ghdg-scope .ghdg-align-select[hidden],
+.ghdg-scope .ghdg-mode-select[hidden],
+.ghdg-scope .ghdg-transitive-toggle[hidden] {
+  display: none;
+}
+
 /* Refresh / full-screen / close icon buttons. */
 .ghdg-scope .ghdg-icon-btn {
   display: inline-flex;
@@ -213,7 +288,8 @@
 
 /* Retry banner shown when a background refresh fails — it sits above the
    graph, which is left on screen untouched. */
-.ghdg-scope .ghdg-notice {
+.ghdg-scope .ghdg-notice,
+.ghdg-scope .ghdg-gantt-notice {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -493,4 +569,250 @@
 .ghdg-scope .ghdg-node.is-external .ghdg-node-num,
 .ghdg-scope .ghdg-node.is-external .ghdg-node-title {
   color: var(--ghdg-muted);
+}
+
+/* --- Gantt view. Rows are 26px, bars 14px; every coordinate is computed in
+   gantt.js, so these rules only style what it places. --- */
+.ghdg-scope .ghdg-gantt {
+  min-width: 0;
+}
+#ghdg-fs .ghdg-gantt {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 28px;
+}
+.ghdg-scope .ghdg-gantt-notices[hidden] {
+  display: none;
+}
+.ghdg-scope .ghdg-gantt-notice {
+  display: block;
+  line-height: 1.4;
+}
+.ghdg-scope .ghdg-gantt-scroll {
+  overflow-x: auto;
+}
+.ghdg-scope .ghdg-gantt-inner {
+  position: relative;
+  font-size: 12px;
+}
+.ghdg-scope .ghdg-gantt-chart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.ghdg-scope .ghdg-gantt-chart text {
+  font-size: 11px;
+  fill: var(--ghdg-muted);
+}
+.ghdg-scope .ghdg-gantt-chart .ghdg-gantt-end-label {
+  font-weight: 700;
+  fill: var(--ghdg-critical);
+}
+.ghdg-scope .ghdg-gantt-chart .ghdg-gantt-est-text {
+  font-size: 10px;
+  font-style: italic;
+  fill: var(--ghdg-text);
+}
+.ghdg-scope .ghdg-gantt-chart .ghdg-gantt-count {
+  font-size: 10px;
+}
+.ghdg-scope .ghdg-gantt-rule {
+  stroke: var(--ghdg-border);
+  stroke-width: 1;
+}
+.ghdg-scope .ghdg-gantt-grid {
+  stroke: var(--ghdg-gantt-grid);
+  stroke-dasharray: 2 3;
+}
+.ghdg-scope .ghdg-gantt-end-marker {
+  stroke: var(--ghdg-critical);
+  stroke-dasharray: 3 3;
+}
+.ghdg-scope .ghdg-gantt-band {
+  fill: var(--ghdg-gantt-band);
+}
+.ghdg-scope .ghdg-gantt-arrow {
+  fill: none;
+  stroke: var(--ghdg-edge);
+  stroke-width: 1.5;
+}
+.ghdg-scope .ghdg-gantt-arrow.is-critical {
+  stroke: var(--ghdg-critical);
+}
+.ghdg-scope .ghdg-gantt-arrowhead {
+  fill: var(--ghdg-edge);
+}
+.ghdg-scope .ghdg-gantt-arrowhead-critical {
+  fill: var(--ghdg-critical);
+}
+.ghdg-scope .ghdg-gantt-base {
+  fill: var(--ghdg-bg);
+}
+.ghdg-scope .ghdg-gantt-ring {
+  stroke: var(--ghdg-critical);
+}
+.ghdg-scope .ghdg-gantt-ring-fill {
+  fill: var(--ghdg-critical);
+}
+.ghdg-scope .ghdg-gantt-mark-edge {
+  stroke: var(--ghdg-gantt-mark-edge);
+  stroke-width: 1;
+}
+.ghdg-scope .ghdg-gantt-est-edge {
+  stroke: var(--ghdg-gantt-hatch-line);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+.ghdg-scope .ghdg-gantt-hatch-bg {
+  fill: var(--ghdg-gantt-hatch-bg);
+}
+.ghdg-scope .ghdg-gantt-hatch-line {
+  stroke: var(--ghdg-gantt-hatch-line);
+}
+
+/* Text layer: absolutely placed cells, one line each. */
+.ghdg-scope .ghdg-gantt-col-title,
+.ghdg-scope .ghdg-gantt-group,
+.ghdg-scope .ghdg-gantt-group-sum,
+.ghdg-scope .ghdg-gantt-label,
+.ghdg-scope .ghdg-gantt-effort,
+.ghdg-scope .ghdg-gantt-total-label,
+.ghdg-scope .ghdg-gantt-total-value,
+.ghdg-scope .ghdg-gantt-note {
+  position: absolute;
+  box-sizing: border-box;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 26px;
+}
+.ghdg-scope .ghdg-gantt-col-title {
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ghdg-muted);
+}
+.ghdg-scope .ghdg-gantt-col-issue {
+  padding-left: 12px;
+}
+.ghdg-scope .ghdg-gantt-col-effort {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding-right: 8px;
+  overflow: visible; /* "Effort (pts)" is wider than its column: it grows leftwards */
+}
+.ghdg-scope .ghdg-gantt-group,
+.ghdg-scope .ghdg-gantt-total-label {
+  padding-left: 12px;
+  font-weight: 600;
+}
+.ghdg-scope .ghdg-gantt-group-sum,
+.ghdg-scope .ghdg-gantt-effort,
+.ghdg-scope .ghdg-gantt-total-value {
+  padding-right: 8px;
+  text-align: right;
+}
+.ghdg-scope .ghdg-gantt-group-sum {
+  font-weight: 600;
+}
+.ghdg-scope .ghdg-gantt-total-label,
+.ghdg-scope .ghdg-gantt-total-value {
+  font-weight: 700;
+}
+.ghdg-scope .ghdg-gantt-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 12px;
+}
+.ghdg-scope .ghdg-gantt-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.ghdg-scope .ghdg-gantt-dot.is-open {
+  background: var(--ghdg-open);
+}
+.ghdg-scope .ghdg-gantt-dot.is-closed {
+  background: var(--ghdg-closed);
+}
+.ghdg-scope .ghdg-gantt-link {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.ghdg-scope .ghdg-gantt-link:hover {
+  text-decoration: underline;
+}
+.ghdg-scope .ghdg-gantt-num {
+  flex: 0 0 auto;
+}
+.ghdg-scope .ghdg-gantt-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ghdg-scope .ghdg-gantt-label.is-critical,
+.ghdg-scope .ghdg-gantt-effort.is-critical {
+  color: var(--ghdg-critical);
+  font-weight: 600;
+}
+.ghdg-scope .ghdg-gantt-label.is-closed,
+.ghdg-scope .ghdg-gantt-effort.is-closed {
+  color: var(--ghdg-gantt-closed);
+}
+.ghdg-scope .ghdg-gantt-label.is-closed .ghdg-gantt-title {
+  text-decoration: line-through;
+}
+.ghdg-scope .ghdg-gantt-note {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--ghdg-muted);
+}
+.ghdg-scope .ghdg-gantt-hist-label {
+  position: absolute;
+  overflow: hidden;
+  padding-left: 12px;
+  box-sizing: border-box;
+}
+.ghdg-scope .ghdg-gantt-hist-title {
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ghdg-scope .ghdg-gantt-hist-sub {
+  font-size: 11px;
+  color: var(--ghdg-muted);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* Legend: wraps at the card's width, below the scroll area. */
+.ghdg-scope .ghdg-gantt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ghdg-border);
+  font-size: 11px;
+}
+.ghdg-scope .ghdg-gantt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ghdg-scope .ghdg-gantt-swatch {
+  flex: 0 0 auto;
+  overflow: visible;
 }

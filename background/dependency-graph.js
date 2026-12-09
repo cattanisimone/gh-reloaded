@@ -3,7 +3,7 @@
 // through lib/github-api.js and exports a handler that background.js's
 // generic message router dispatches to.
 
-import { ghFetch, safeDeps, safeStatus, safeFields, repoFromUrl } from "../lib/github-api.js";
+import { ghFetch, safeDeps, safeStatus, safeFields, readStatus, readFields, repoFromUrl } from "../lib/github-api.js";
 
 export const MESSAGE_TYPE = "GHDG_FETCH_GRAPH";
 
@@ -130,7 +130,10 @@ async function fetchParent(owner, repo, issueNumber, { fresh } = {}) {
       safeFields(owner, repo, issueNumber, { fresh }),
     ]);
     if (!issue || typeof issue.title !== "string") return null;
+    const total = issue.sub_issues_summary?.total;
     return {
+      subIssuesTotal: Number.isFinite(total) ? total : null, // for the Gantt's incomplete-list notice
+
       number: issue.number ?? issueNumber,
       title: issue.title,
       state: issue.state,
@@ -161,13 +164,15 @@ async function fetchParent(owner, repo, issueNumber, { fresh } = {}) {
  * internal sub-issues (those are only added once, from the blocked_by side).
  */
 async function fetchDependencyGraph({ owner, repo, issueNumber, fresh }) {
-  const [subIssues, parent] = await Promise.all([
+  const [subIssues, parentRead] = await Promise.all([
     ghFetch(`/repos/${owner}/${repo}/issues/${issueNumber}/sub_issues?per_page=100`, {
       owner,
       fresh,
     }),
     fetchParent(owner, repo, issueNumber, { fresh }),
   ]);
+  const { subIssuesTotal = null, ...parentFields } = parentRead || {};
+  const parent = parentRead ? parentFields : null;
   const numbers = new Set(subIssues.map((i) => i.number));
 
   const edges = [];
@@ -216,10 +221,18 @@ async function fetchDependencyGraph({ owner, repo, issueNumber, fresh }) {
   const [internalNodes, externalNodes] = await Promise.all([
     Promise.all(
       subIssues.map(async (issue) => {
-        const [status, fields] = await Promise.all([
-          safeStatus(owner, repo, issue.number, { fresh }),
-          safeFields(owner, repo, issue.number, { fresh }),
+        // These reads tell "could not be read" from "no value": the Gantt
+        // refuses to draw a schedule from data it could not read.
+        const [statusRead, fieldsRead] = await Promise.all([
+          readStatus(owner, repo, issue.number, { fresh }),
+          readFields(owner, repo, issue.number, { fresh }),
         ]);
+        const status = statusRead.value;
+        const fields = fieldsRead.value;
+        const readFailed = [];
+        if (fieldsRead.failed) readFailed.push("Effort", "Team");
+        if (statusRead.failed) readFailed.push("Status");
+        const ms = issue.milestone;
         return {
           id: issue.number,
           number: issue.number,
@@ -230,6 +243,13 @@ async function fetchDependencyGraph({ owner, repo, issueNumber, fresh }) {
           businessValue: fields["Business Value"] || null, // { value, color } | null
           team: fields["Team"]?.value || null,
           effort: fields["Effort"]?.value ?? null,
+          teamColor: fields["Team"]?.color ?? null, // the Team option's own colour, for the Gantt
+          milestone:
+            ms && typeof ms === "object"
+              ? { id: ms.id ?? ms.number ?? ms.title, title: ms.title ?? "", dueOn: ms.due_on ?? null }
+              : null,
+          milestoneKnown: "milestone" in issue, // false: the response carried no milestone key at all
+          readFailed, // subset of Effort, Team, Status: the reads that failed
         };
       })
     ),
@@ -256,6 +276,7 @@ async function fetchDependencyGraph({ owner, repo, issueNumber, fresh }) {
 
   return {
     parent, // the issue whose sub-issues are graphed, for the full-screen header
+    subIssuesTotal, // null when the parent read failed (or carried no summary)
     nodes,
     edges: markedEdges,
     criticalPathEffort: critical.totalEffort,

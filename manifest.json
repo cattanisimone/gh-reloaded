@@ -48,11 +48,14 @@
         "https://github.com/users/*/projects/*"
       ],
       "js": [
+        "features/dependency-graph/palette.js",
         "features/dependency-graph/order.js",
         "features/dependency-graph/route.js",
         "features/dependency-graph/layout.js",
         "features/dependency-graph/transitive.js",
         "features/dependency-graph/lineage.js",
+        "features/dependency-graph/gantt-model.js",
+        "features/dependency-graph/gantt.js",
         "features/dependency-graph/content.js"
       ],
       "css": [

@@ -7,7 +7,7 @@ import "../support/chrome-stub.js"; // must come first: installs globalThis.chro
 import { resetStorage } from "../support/chrome-stub.js";
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { resolveTokenRecord, ghFetchRaw, ghFetch, ghGraphQL, GQL_ERRORS, repoFromUrl, safeFields, mapWithLimit } from "../../lib/github-api.js";
+import { resolveTokenRecord, ghFetchRaw, ghFetch, ghGraphQL, GQL_ERRORS, repoFromUrl, safeFields, safeStatus, readFields, readStatus, isProjectScopeDenial, mapWithLimit } from "../../lib/github-api.js";
 
 const TOKENS = [
   { id: "tok_default", name: "Default", token: "secret-default", owner: "" },
@@ -279,4 +279,119 @@ test("ghFetchRaw returns a 304 only when the caller accepts it; existing callers
   const r = await ghFetchRaw("/notifications", { notModified: true });
   assert.deepEqual([r.status, r.data], [304, null]);
   await assert.rejects(() => ghFetchRaw("/notifications"), (e) => e.status === 304);
+});
+
+// --- readFields / readStatus: "no value" vs "could not be read" (#172) ---
+
+const jsonRes = (status, body) => async () => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: new Headers(),
+  json: async () => body,
+  text: async () => JSON.stringify(body),
+});
+
+test("readFields: 200 [], a missing Effort and a 404 are no value, not a failure", async () => {
+  globalThis.fetch = jsonRes(200, []);
+  assert.deepEqual(await readFields("acme", "web", 201), { value: {}, failed: false });
+  globalThis.fetch = jsonRes(200, [{ issue_field_name: "Team", value: "Data", single_select_option: null }]);
+  const r = await readFields("acme", "web", 202);
+  assert.equal(r.failed, false);
+  assert.equal(r.value.Effort, undefined);
+  assert.equal(r.value.Team.value, "Data");
+  globalThis.fetch = jsonRes(404, {});
+  assert.deepEqual(await readFields("acme", "web", 203), { value: {}, failed: false });
+});
+
+test("readFields: 403, 500, 422 and a rejected fetch are failures", async () => {
+  for (const [i, status] of [403, 500, 422].entries()) {
+    globalThis.fetch = jsonRes(status, { message: "nope" });
+    assert.equal((await readFields("acme", "web", 210 + i)).failed, true, `status ${status}`);
+  }
+  globalThis.fetch = async () => {
+    throw new TypeError("network down");
+  };
+  assert.equal((await readFields("acme", "web", 214)).failed, true);
+});
+
+test("a failed field read is not cached: the next call fetches again", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return calls === 1
+      ? { ok: false, status: 500, headers: new Headers(), json: async () => ({}), text: async () => "" }
+      : { ok: true, status: 200, headers: new Headers(), json: async () => [] };
+  };
+  assert.equal((await readFields("acme", "web", 220)).failed, true);
+  assert.equal((await readFields("acme", "web", 220)).failed, false);
+  assert.equal(calls, 2);
+});
+
+test("safeFields keeps its result for every case readFields distinguishes", async () => {
+  globalThis.fetch = jsonRes(500, {});
+  assert.deepEqual(await safeFields("acme", "web", 230), {});
+  globalThis.fetch = jsonRes(403, {});
+  assert.deepEqual(await safeFields("acme", "web", 231), {});
+});
+
+const statusNodes = (nodes) => jsonRes(200, { data: { repository: { issue: { projectItems: { nodes } } } } });
+const PI = ["repository", "issue", "projectItems"];
+
+test("readStatus: empty project items and an item without Status are no value", async () => {
+  globalThis.fetch = statusNodes([]);
+  assert.deepEqual(await readStatus("acme", "web", 301), { value: null, failed: false });
+  globalThis.fetch = statusNodes([{ fieldValueByName: null }]);
+  assert.deepEqual(await readStatus("acme", "web", 302), { value: null, failed: false });
+  globalThis.fetch = statusNodes([{ fieldValueByName: { name: "Done", color: "GREEN" } }]);
+  assert.deepEqual(await readStatus("acme", "web", 303), { value: { name: "Done", color: "GREEN" }, failed: false });
+});
+
+test("readStatus: a missing Projects scope is no value, with and without data", async () => {
+  const denials = [
+    [{ type: "INSUFFICIENT_SCOPES", message: "needs read:project" }],
+    [{ type: "INSUFFICIENT_SCOPES", path: PI, message: "needs read:project" }],
+    [{ type: "FORBIDDEN", path: [...PI, "nodes", 0], message: "denied" }],
+  ];
+  let n = 310;
+  for (const errors of denials) {
+    for (const data of [undefined, { repository: { issue: { projectItems: null } } }]) {
+      globalThis.fetch = jsonRes(200, { data, errors });
+      assert.deepEqual(await readStatus("acme", "web", n++), { value: null, failed: false }, JSON.stringify({ errors, data }));
+    }
+  }
+});
+
+test("readStatus: HTTP errors, network, rate limit and any other error are failures", async () => {
+  const bad = [
+    jsonRes(502, {}),
+    async () => {
+      throw new TypeError("network down");
+    },
+    jsonRes(200, { errors: [{ type: "RATE_LIMITED", message: "slow down" }] }),
+    jsonRes(200, { errors: [{ type: "INTERNAL", message: "x" }] }),
+    jsonRes(200, { errors: [{ message: "Something went wrong" }] }),
+    jsonRes(200, { errors: [{ type: "FORBIDDEN", path: ["repository"], message: "SAML" }] }),
+    jsonRes(200, { errors: [{ type: "INSUFFICIENT_SCOPES", path: PI }, { type: "NOT_FOUND", path: ["repository"] }] }),
+    jsonRes(200, { errors: [{ type: "INSUFFICIENT_SCOPES", path: ["repository", "issue", "title"] }] }),
+  ];
+  let n = 330;
+  for (const f of bad) {
+    globalThis.fetch = f;
+    assert.equal((await readStatus("acme", "web", n++)).failed, true, `case ${n - 331}`);
+  }
+});
+
+test("safeStatus keeps returning null for every failure and the value on success", async () => {
+  globalThis.fetch = jsonRes(502, {});
+  assert.equal(await safeStatus("acme", "web", 350), null);
+  globalThis.fetch = jsonRes(200, { errors: [{ type: "INSUFFICIENT_SCOPES" }] });
+  assert.equal(await safeStatus("acme", "web", 351), null);
+  globalThis.fetch = statusNodes([{ fieldValueByName: { name: "Todo", color: "GRAY" } }]);
+  assert.deepEqual(await safeStatus("acme", "web", 352), { name: "Todo", color: "GRAY" });
+});
+
+test("isProjectScopeDenial needs a non-empty list of errors", () => {
+  assert.equal(isProjectScopeDenial(undefined), false);
+  assert.equal(isProjectScopeDenial([]), false);
+  assert.equal(isProjectScopeDenial([{ type: "INSUFFICIENT_SCOPES" }]), true);
 });

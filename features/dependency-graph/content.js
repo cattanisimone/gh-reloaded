@@ -18,38 +18,9 @@
     }
   }
 
-  // Approximating the actual pastel pill colors GitHub's own Projects board
-  // renders for each single-select option color, not the punchier Primer
-  // "text" scale (which reads fine as text but is too loud as a fill).
-  // Colors come back as e.g. "BLUE"/"blue" depending on the API (GraphQL vs
-  // REST) — always upper-cased before lookup.
-  const STATUS_PALETTE = {
-    light: {
-      GRAY: { fg: "#6e7781", bg: "#eef0f2" },
-      BLUE: { fg: "#1f6feb", bg: "#ddf4ff" },
-      GREEN: { fg: "#2da44e", bg: "#dafbe1" },
-      YELLOW: { fg: "#d4a72c", bg: "#fff8c5" },
-      ORANGE: { fg: "#e16f24", bg: "#fff1e5" },
-      RED: { fg: "#d1242f", bg: "#ffebe9" },
-      PINK: { fg: "#c66eaf", bg: "#ffeff7" },
-      PURPLE: { fg: "#8250df", bg: "#fbefff" },
-    },
-    dark: {
-      GRAY: { fg: "#9198a1", bg: "rgba(145,152,161,.16)" },
-      BLUE: { fg: "#4493f8", bg: "rgba(68,147,248,.16)" },
-      GREEN: { fg: "#57ab5a", bg: "rgba(87,171,90,.16)" },
-      YELLOW: { fg: "#daaa3f", bg: "rgba(218,170,63,.18)" },
-      ORANGE: { fg: "#e0823d", bg: "rgba(224,130,61,.16)" },
-      RED: { fg: "#e5534b", bg: "rgba(229,83,75,.16)" },
-      PINK: { fg: "#e078b3", bg: "rgba(224,120,179,.16)" },
-      PURPLE: { fg: "#a371f7", bg: "rgba(163,113,247,.16)" },
-    },
-  };
-
-  function paletteFor(colorName, theme) {
-    const t = STATUS_PALETTE[theme] || STATUS_PALETTE.light;
-    return t[(colorName || "GRAY").toUpperCase()] || t.GRAY;
-  }
+  // The Status / Business Value / Team colours come from palette.js, the one
+  // colour table the node view and the Gantt share.
+  const paletteFor = (colorName, theme) => window.GHDG_PALETTE.paletteFor(colorName, theme);
 
   // Shared between internal and external cards so status reads identically
   // either way. Always trusts whatever the board's own Status field says —
@@ -425,7 +396,12 @@
   // next to the URL-polling fallback) must not both decide to fetch+insert:
   // that produced two duplicate graphs in testing. Claiming the key
   // synchronously, before the first `await`, closes that race.
-  let state = { key: null, phase: "idle" }; // phase: 'idle' | 'pending' | 'done'
+  // `view` is the explicit Graph | Gantt choice the user made on this issue
+  // (null = none yet, so the Advanced setting decides). It lives next to the
+  // key because GitHub can re-render the same issue and rebuild the card on a
+  // new controller; an automatic default must never override that choice. It is
+  // reset with the key, and never written to storage.
+  let state = { key: null, phase: "idle", view: null }; // phase: 'idle' | 'pending' | 'done'
 
   // Tears down the controller for the currently-injected graph: its
   // auto-refresh timer, its document-level listeners, and any open
@@ -503,6 +479,10 @@
   // controls and can't drift apart.
   function controlsHtml({ fullscreen }) {
     return (
+      '<span class="ghdg-view-switch" role="group" aria-label="View">' +
+      '<button type="button" class="ghdg-view-btn" data-view="graph" aria-pressed="true">Graph</button>' +
+      '<button type="button" class="ghdg-view-btn" data-view="gantt" aria-pressed="false">Gantt</button>' +
+      "</span>" +
       '<select class="ghdg-align-select" title="Column alignment">' +
       '<option value="right">Align: near dependents</option>' +
       '<option value="left">Align: as early as possible</option>' +
@@ -528,7 +508,7 @@
     const { ghdgEnabled } = await chrome.storage.local.get("ghdgEnabled");
     if (ghdgEnabled === false) {
       removeRoot();
-      state = { key: null, phase: "idle" };
+      state = { key: null, phase: "idle", view: null };
       return;
     }
     const info = parseIssueUrl();
@@ -536,7 +516,7 @@
 
     if (!info) {
       removeRoot();
-      state = { key: null, phase: "idle" };
+      state = { key: null, phase: "idle", view: null };
       return;
     }
 
@@ -551,11 +531,12 @@
       removeRoot(); // navigated to a different issue — drop the stale graph now
     }
 
-    state = { key, phase: "pending" }; // claim this key before any await
+    const keptView = state.key === key ? state.view : null; // read before the first await
+    state = { key, phase: "pending", view: keptView }; // claim this key before any await
 
     const anchor = await waitFor(findSubIssuesAnchor);
     if (!anchor) {
-      state = { key, phase: "idle" }; // no sub-issues (yet) — allow a later retry on this same key
+      state = { key, phase: "idle", view: keptView }; // no sub-issues (yet) — allow a later retry on this same key
       return;
     }
 
@@ -564,12 +545,17 @@
 
     removeRoot(); // clear any leftover (and its controller) from a previous attempt
 
-    const { ghdgDepMode, ghdgAlignMode, ghdgHideTransitive, ghdgAutoRefreshMs } = await chrome.storage.local.get([
+    const { ghdgDepMode, ghdgAlignMode, ghdgHideTransitive, ghdgAutoRefreshMs, ghdgDefaultView } = await chrome.storage.local.get([
       "ghdgDepMode",
       "ghdgAlignMode",
       "ghdgHideTransitive",
       "ghdgAutoRefreshMs",
+      "ghdgDefaultView",
     ]);
+    // The view a graph opens in: only "gantt" selects Gantt, anything else
+    // (unset, unknown) is the node view. Read once per init(); used only while
+    // the user has made no explicit choice for this issue.
+    const settingView = ghdgDefaultView === "gantt" ? "gantt" : "graph";
     let depMode = ghdgDepMode || "full";
     let alignMode = ghdgAlignMode || "right";
     // Enabled by default: an unset preference means "hide transitive edges".
@@ -599,7 +585,7 @@
     anchor.insertAdjacentElement("afterend", container);
 
     const embeddedBody = container.querySelector(".ghdg-body");
-    state = { key, phase: "done" };
+    state = { key, phase: "done", view: keptView };
 
     // ---- controller: shared state for the embedded graph and its
     // optional full-screen twin, plus the refresh lifecycle ----
@@ -622,6 +608,23 @@
       return scopes().flatMap((root) => [...root.querySelectorAll(selector)]);
     }
 
+    const currentView = () => state.view ?? settingView;
+
+    // Pressed state of the switch, and the controls that only make sense for
+    // the node view (their values are kept; they come back with the node view).
+    function syncView() {
+      const view = currentView();
+      for (const b of allOf(".ghdg-view-btn")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+      for (const el of allOf(".ghdg-align-select, .ghdg-mode-select, .ghdg-transitive-toggle")) el.hidden = view === "gantt";
+    }
+
+    function setView(view) {
+      if (isStale() || view === currentView()) return;
+      state.view = view; // an explicit choice; the setting is never written
+      syncView();
+      renderAll();
+    }
+
     function syncSelects() {
       for (const s of allOf(".ghdg-align-select")) s.value = alignMode;
       for (const s of allOf(".ghdg-mode-select")) s.value = depMode;
@@ -635,6 +638,15 @@
 
     function renderInto(bodyEl, titleEl, dims, large) {
       const g = applyTransitiveMode(applyDependencyMode(currentGraph, depMode), hideTransitive);
+      if (currentView() === "gantt") {
+        // Gantt: computed from the graph as fetched (every relation, external
+        // dependencies left out), so the node view's own controls do not apply.
+        const oldScroll = bodyEl.querySelector(".ghdg-gantt-scroll");
+        const model = window.GHDG_GANTT_MODEL.build(currentGraph);
+        window.GHDG_GANTT.render(bodyEl, model, theme, large, { scrollLeft: oldScroll ? oldScroll.scrollLeft : 0 });
+        if (titleEl) titleEl.textContent = headerTitleText(currentGraph);
+        return g;
+      }
       // A selection only survives while its card is still on screen.
       if (selectedId != null && !g.nodes.some((n) => String(n.id) === selectedId)) selectedId = null;
       const view = `${alignMode}|${depMode}|${hideTransitive}`;
@@ -813,6 +825,7 @@
       document.body.appendChild(overlay);
       fsOverlay = overlay;
       wireControls(overlay);
+      syncView();
       overlay.addEventListener("click", onGraphClick);
       overlay.addEventListener("keydown", onGraphKeydown);
       if (noticeText) showNotice(noticeText); // mirror an outstanding refresh error
@@ -850,6 +863,7 @@
         syncSelects();
         renderAll();
       });
+      for (const b of root.querySelectorAll(".ghdg-view-btn")) b.addEventListener("click", () => setView(b.dataset.view));
       root.querySelector(".ghdg-refresh-btn").addEventListener("click", () => refresh());
       root.querySelector(".ghdg-fs-btn")?.addEventListener("click", openFullscreen);
       root.querySelector(".ghdg-close-btn")?.addEventListener("click", closeFullscreen);
@@ -868,6 +882,7 @@
     }
 
     wireControls(container);
+    syncView();
     container.addEventListener("click", onGraphClick);
     container.addEventListener("keydown", onGraphKeydown);
     document.addEventListener("visibilitychange", onVisibility);
