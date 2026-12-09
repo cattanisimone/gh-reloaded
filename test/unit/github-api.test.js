@@ -7,7 +7,7 @@ import "../support/chrome-stub.js"; // must come first: installs globalThis.chro
 import { resetStorage } from "../support/chrome-stub.js";
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { resolveTokenRecord, ghFetchRaw, ghFetch, ghGraphQL, GQL_ERRORS, repoFromUrl, safeFields, safeStatus, readFields, readStatus, isProjectScopeDenial, mapWithLimit } from "../../lib/github-api.js";
+import { resolveTokenRecord, ghFetchRaw, ghFetch, ghGraphQL, GQL_ERRORS, repoFromUrl, safeFields, safeStatus, readFields, readStatus, isProjectScopeDenial, isMissingIssue, mapWithLimit } from "../../lib/github-api.js";
 
 const TOKENS = [
   { id: "tok_default", name: "Default", token: "secret-default", owner: "" },
@@ -379,6 +379,29 @@ test("readStatus: HTTP errors, network, rate limit and any other error are failu
     globalThis.fetch = f;
     assert.equal((await readStatus("acme", "web", n++)).failed, true, `case ${n - 331}`);
   }
+});
+
+test("readStatus: a missing issue at the asked path is no value, like the REST 404", async () => {
+  globalThis.fetch = jsonRes(200, { data: { repository: { issue: null } }, errors: [{ type: "NOT_FOUND", path: ["repository", "issue"], message: "Could not resolve" }] });
+  assert.deepEqual(await readStatus("acme", "web", 340), { value: null, failed: false });
+  // a missing repository, or a mix, is still a failure
+  globalThis.fetch = jsonRes(200, { errors: [{ type: "NOT_FOUND", path: ["repository"] }] });
+  assert.equal((await readStatus("acme", "web", 341)).failed, true);
+  globalThis.fetch = jsonRes(200, { errors: [{ type: "NOT_FOUND", path: ["repository", "issue"] }, { type: "INTERNAL" }] });
+  assert.equal((await readStatus("acme", "web", 342)).failed, true);
+  assert.equal(isMissingIssue(undefined), false);
+  assert.equal(isMissingIssue([]), false);
+});
+
+test("readStatus: with no token saved GitHub's 401 is no value; a saved token that is rejected is a failure", async () => {
+  resetStorage({});
+  globalThis.fetch = jsonRes(401, { message: "Requires authentication" });
+  assert.deepEqual(await readStatus("acme", "web", 343), { value: null, failed: false });
+  globalThis.fetch = jsonRes(502, {});
+  assert.equal((await readStatus("acme", "web", 344)).failed, true, "an anonymous 502 is still a failure");
+  resetStorage({ githubTokens: TOKENS, defaultTokenId: "tok_default" });
+  globalThis.fetch = jsonRes(401, { message: "Bad credentials" });
+  assert.equal((await readStatus("acme", "web", 345)).failed, true);
 });
 
 test("safeStatus keeps returning null for every failure and the value on success", async () => {
