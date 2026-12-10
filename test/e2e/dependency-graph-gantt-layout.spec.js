@@ -95,7 +95,8 @@ for (const theme of ["light", "dark"]) {
         expect(b.b).toBeLessThanOrEqual(header.b + 0.5);
         expect(b.x).toBeGreaterThanOrEqual(header.x - 0.5);
       }
-      if (width === 1280) expect(header.h).toBe(62);
+      // The select's native height follows the platform's font: 62 on macOS, 61 on Linux.
+      if (width === 1280) expect(Math.abs(header.h - 62)).toBeLessThanOrEqual(1);
     }
   });
 }
@@ -111,10 +112,12 @@ test("full screen: at 1280 the plot is the Gantt width − 408 and nothing scrol
     const inner = r.querySelector(".ghdg-gantt-inner");
     const zero = [...r.querySelectorAll(".ghdg-gantt-tick")].find((t) => t.dataset.tick === "0");
     const end = r.querySelector(".ghdg-gantt-end-marker");
-    return { w: Math.round(inner.getBoundingClientRect().width), plot: Number(end.getAttribute("x1")) - Number(zero.getAttribute("x")), sw: sc.scrollWidth, cw: sc.clientWidth, label: r.querySelector(".ghdg-gantt-col-issue").getBoundingClientRect().width, effort: r.querySelector(".ghdg-gantt-col-effort").getBoundingClientRect().width };
+    const pane = r.querySelector(".ghdg-gantt");
+    return { gutter: pane.offsetWidth - pane.clientWidth, w: Math.round(inner.getBoundingClientRect().width), plot: Number(end.getAttribute("x1")) - Number(zero.getAttribute("x")), sw: sc.scrollWidth, cw: sc.clientWidth, label: r.querySelector(".ghdg-gantt-col-issue").getBoundingClientRect().width, effort: r.querySelector(".ghdg-gantt-col-effort").getBoundingClientRect().width };
   });
   let m = await read();
-  expect(m.w).toBe(1224);
+  // 1224 is the window less 56px of margins; a classic scrollbar (15px on Linux, none on macOS) is reserved out of it.
+  expect(m.w + m.gutter).toBe(1224);
   expect(Math.abs(m.plot - (m.w - 408))).toBeLessThanOrEqual(1);
   expect(m.sw).toBe(m.cw);
   expect([Math.round(m.label), Math.round(m.effort)]).toEqual([320, 64]);

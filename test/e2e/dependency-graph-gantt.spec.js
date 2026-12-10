@@ -46,7 +46,8 @@ test("opens on Graph with the setting untouched: the node view is unchanged and 
     130: ["24px", "150.4px"], 119: ["24px", "48px"], 120: ["238px", "48px"], 121: ["238px", "150px"],
     123: ["452px", "150px"], 122: ["452px", "48px"], 124: ["666px", "48px"], 126: ["880px", "48px"],
   });
-  expect(geom.header).toBe(62);
+  // The select's native height follows the platform's font: 62 on macOS, 61 on Linux.
+  expect(Math.abs(geom.header - 62)).toBeLessThanOrEqual(1);
 });
 
 test("an unknown stored setting opens on Graph", async ({ context, page }) => {
