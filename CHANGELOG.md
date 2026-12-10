@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.13.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.12.2...v1.13.0) (2026-12-10)
+
+
+### Features
+
+* **dependency-graph:** add a Gantt view and a default-view setting ([#173](https://github.com/cattanisimone/gh-reloaded/issues/173)) ([e08182b](https://github.com/cattanisimone/gh-reloaded/commit/e08182b1b21d08f898d876fada6673fa0f6c8ff2))
+
+
+### Bug Fixes
+
+* **ci:** bound the split row cost by its median and one outlier ([#170](https://github.com/cattanisimone/gh-reloaded/issues/170)) ([4900920](https://github.com/cattanisimone/gh-reloaded/commit/49009203e5b759595aa430613955ca7ce106e5e8))
+
 ## [1.12.2](https://github.com/cattanisimone/gh-reloaded/compare/v1.12.1...v1.12.2) (2026-12-07)
 
 
