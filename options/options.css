@@ -612,8 +612,9 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .qj-controls { display: flex; flex-direction: column; gap: 8px; }
 .qj-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .qj-label { font-weight: 600; }
-.qj-select { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.qj-select::after {
+.qj-select, .select-field { position: relative; display: inline-flex; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.select-field { flex: none; }
+.qj-select::after, .select-field::after {
   content: "";
   position: absolute;
   right: 13px;
@@ -625,7 +626,7 @@ input[aria-invalid="true"] { border-color: var(--bad); }
   transform: rotate(45deg);
   pointer-events: none;
 }
-.qj-pick select {
+.qj-pick select, .select-field select {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
@@ -640,7 +641,7 @@ input[aria-invalid="true"] { border-color: var(--bad); }
   -webkit-appearance: none;
   cursor: pointer;
 }
-.qj-pick select:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
+.qj-pick select:focus-visible, .select-field select:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
 .qj-link {
   display: inline;
   padding: 0;

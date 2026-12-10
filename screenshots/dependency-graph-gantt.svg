@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="530" viewBox="0 0 1200 530" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6e7681"/></marker>
+    <marker id="arrow-crit" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#db6d28"/></marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#12263f"/><line x1="0" y1="0" x2="0" y2="6" stroke="#388bfd" stroke-width="2"/></pattern>
+    <clipPath id="view-switch"><rect x="374" y="32" width="100" height="24" rx="5"/></clipPath>
+  </defs>
+  <rect x="0" y="0" width="1200" height="530" fill="#0d1117"/>
+  <!-- injected panel: #ghdg-root, Gantt view -->
+  <rect x="16" y="16" width="1168" height="498" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <line x1="16" y1="62" x2="1184" y2="62" stroke="#30363d"/>
+  <text x="32" y="45" fill="#8b949e" font-size="11" font-weight="700" letter-spacing="0.6">DEPENDENCY GRAPH</text>
+  <!-- Graph | Gantt switch, Gantt shown (pressed); Align, External and Hide transitive are hidden in Gantt -->
+  <g clip-path="url(#view-switch)"><rect x="374" y="32" width="50" height="24" fill="#161b22"/><rect x="424" y="32" width="50" height="24" fill="#e6edf3"/></g>
+  <rect x="374.5" y="32.5" width="99" height="23" rx="5" fill="none" stroke="#30363d"/>
+  <line x1="424.5" y1="33" x2="424.5" y2="55" stroke="#30363d"/>
+  <text x="399" y="48" fill="#e6edf3" font-size="11" text-anchor="middle">Graph</text>
+  <text x="449" y="48" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">Gantt</text>
+  <!-- refresh graph -->
+  <rect x="1094" y="32" width="26" height="24" rx="5" fill="#161b22" stroke="#30363d"/>
+  <g transform="translate(1100,37) scale(0.875)" fill="#8b949e"><path d="M8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7 7 0 1 1 1.05 9.11a.75.75 0 1 1 1.49-.172A5.501 5.501 0 1 0 8 2.5Z"/></g>
+  <!-- open full screen -->
+  <rect x="1126" y="32" width="26" height="24" rx="5" fill="#161b22" stroke="#30363d"/>
+  <g transform="translate(1132,37) scale(0.875)" fill="#8b949e"><path d="M3.25 1h3a.75.75 0 0 1 0 1.5H4.56l2.22 2.22a.75.75 0 1 1-1.06 1.06L3.5 3.56v1.69a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 2.75 1Zm10 0a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V3.56l-2.22 2.22a.75.75 0 1 1-1.06-1.06l2.22-2.22H9.75a.75.75 0 0 1 0-1.5ZM2.75 9.75a.75.75 0 0 1 .75.75v1.69l2.22-2.22a.75.75 0 1 1 1.06 1.06L4.56 13.25h1.69a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 .75-.75Zm10.5 0a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.69l-2.22-2.22a.75.75 0 1 1 1.06-1.06l2.22 2.22V10.5a.75.75 0 0 1 .75-.75Z"/></g>
+  <!-- axis header -->
+  <text x="28" y="78" fill="#8b949e" font-size="11" font-weight="600">Issue</text>
+  <text x="304" y="78" fill="#8b949e" font-size="11" font-weight="600" text-anchor="end">Effort (pts)</text>
+  <g fill="#8b949e" font-size="11" text-anchor="middle"><text x="320" y="78">0</text><text x="414" y="78">2</text><text x="508" y="78">4</text><text x="602" y="78">6</text><text x="696" y="78">8</text><text x="790" y="78">10</text><text x="884" y="78">12</text><text x="978" y="78">14</text><text x="1072" y="78">16</text></g>
+  <text x="1172" y="78" fill="#db6d28" font-size="11" font-weight="700" text-anchor="end">18 pts</text>
+  <line x1="16" y1="86" x2="1184" y2="86" stroke="#30363d"/>
+  <!-- milestone group bands -->
+  <rect x="16.5" y="86" width="1167" height="26" fill="#161b22"/>
+  <rect x="16.5" y="216" width="1167" height="26" fill="#161b22"/>
+  <rect x="16.5" y="320" width="1167" height="26" fill="#161b22"/>
+  <g stroke="#30363d" stroke-dasharray="2 3"><line x1="414" y1="86" x2="414" y2="398"/><line x1="508" y1="86" x2="508" y2="398"/><line x1="602" y1="86" x2="602" y2="398"/><line x1="696" y1="86" x2="696" y2="398"/><line x1="790" y1="86" x2="790" y2="398"/><line x1="884" y1="86" x2="884" y2="398"/><line x1="978" y1="86" x2="978" y2="398"/><line x1="1072" y1="86" x2="1072" y2="398"/></g>
+  <line x1="320" y1="86" x2="320" y2="398" stroke="#30363d"/>
+  <!-- labels and the Effort column -->
+  <text x="28" y="103" fill="#e6edf3" font-size="12" font-weight="600">M1 Foundations</text><text x="304" y="103" fill="#e6edf3" font-size="12" font-weight="600" text-anchor="end">10</text>
+  <circle cx="34" cy="125" r="3.5" fill="#a371f7"/><text x="42" y="129" fill="#8b949e" font-size="12">#130 <tspan text-decoration="line-through">Remove legacy exporter</tspan></text><text x="304" y="129" fill="#8b949e" font-size="12" text-anchor="end">—</text>
+  <text x="328" y="129" fill="#8b949e" font-size="11" font-style="italic">closed: not scheduled, dependency satisfied</text>
+  <circle cx="34" cy="151" r="3.5" fill="#3fb950"/><text x="42" y="155" fill="#db6d28" font-size="12" font-weight="600">#119 Define export schema</text><text x="304" y="155" fill="#db6d28" font-size="12" font-weight="600" text-anchor="end">3</text>
+  <circle cx="34" cy="177" r="3.5" fill="#3fb950"/><text x="42" y="181" fill="#db6d28" font-size="12" font-weight="600">#120 Set up export queue</text><text x="304" y="181" fill="#db6d28" font-size="12" font-weight="600" text-anchor="end">5</text>
+  <circle cx="34" cy="203" r="3.5" fill="#3fb950"/><text x="42" y="207" fill="#e6edf3" font-size="12">#121 Audit log hooks</text><text x="304" y="207" fill="#e6edf3" font-size="12" text-anchor="end">2</text>
+  <circle cx="34" cy="255" r="3.5" fill="#3fb950"/><text x="42" y="259" fill="#e6edf3" font-size="12">#123 Retry policy</text><text x="304" y="259" fill="#e6edf3" font-size="12" text-anchor="end">3</text>
+  <circle cx="34" cy="281" r="3.5" fill="#3fb950"/><text x="42" y="285" fill="#db6d28" font-size="12" font-weight="600">#122 CSV writer</text><text x="304" y="285" fill="#db6d28" font-size="12" font-weight="600" text-anchor="end">5</text>
+  <circle cx="34" cy="307" r="3.5" fill="#3fb950"/><text x="42" y="311" fill="#db6d28" font-size="12" font-weight="600">#124 Email delivery</text><text x="304" y="311" fill="#db6d28" font-size="12" font-weight="600" text-anchor="end">~3</text>
+  <circle cx="34" cy="359" r="3.5" fill="#3fb950"/><text x="42" y="363" fill="#db6d28" font-size="12" font-weight="600">#126 Load test</text><text x="304" y="363" fill="#db6d28" font-size="12" font-weight="600" text-anchor="end">2</text>
+  <text x="28" y="233" fill="#e6edf3" font-size="12" font-weight="600">M2 Integration</text><text x="304" y="233" fill="#e6edf3" font-size="12" font-weight="600" text-anchor="end">~11</text>
+  <text x="28" y="337" fill="#e6edf3" font-size="12" font-weight="600">No milestone</text><text x="304" y="337" fill="#e6edf3" font-size="12" font-weight="600" text-anchor="end">2</text>
+  <line x1="16" y1="372" x2="1184" y2="372" stroke="#30363d"/>
+  <text x="28" y="389" fill="#e6edf3" font-size="12" font-weight="700">Total effort</text><text x="304" y="389" fill="#e6edf3" font-size="12" font-weight="700" text-anchor="end">~23</text>
+  <!-- dependency arrows (under the bars), each ending on the blocked bar's left edge -->
+  <g fill="none" stroke-width="1.5"><path d="M461 151H469V190H453V203H461" stroke="#6e7681" marker-end="url(#arrow)"/><path d="M555 203H563V242H547V255H555" stroke="#6e7681" marker-end="url(#arrow)"/><path d="M696 255H704V307H931" stroke="#6e7681" marker-end="url(#arrow)"/><path d="M461 151H469V164H453V177H461" stroke="#db6d28" marker-end="url(#arrow-crit)"/><path d="M696 177H704V268H688V281H696" stroke="#db6d28" marker-end="url(#arrow-crit)"/><path d="M931 281H939V294H923V307H931" stroke="#db6d28" marker-end="url(#arrow-crit)"/><path d="M1072 307H1080V346H1064V359H1072" stroke="#db6d28" marker-end="url(#arrow-crit)"/></g>
+  <!-- bars: as long as Effort, filled with the Team colour; critical path ringed in orange; the estimated bar hatched -->
+  <rect x="320" y="144" width="141" height="14" rx="3" fill="#0d1117"/>
+  <rect x="321" y="145" width="139" height="12" rx="2" fill="none" stroke="#db6d28" stroke-width="2"/>
+  <rect x="323.5" y="147.5" width="134" height="7" rx="1" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <rect x="461" y="170" width="235" height="14" rx="3" fill="#0d1117"/>
+  <rect x="462" y="171" width="233" height="12" rx="2" fill="none" stroke="#db6d28" stroke-width="2"/>
+  <rect x="464.5" y="173.5" width="228" height="7" rx="1" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <rect x="461.5" y="196.5" width="93" height="13" rx="3" fill="#4493f8" stroke="rgba(240,246,252,.2)"/>
+  <rect x="555.5" y="248.5" width="140" height="13" rx="3" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <rect x="696" y="274" width="235" height="14" rx="3" fill="#0d1117"/>
+  <rect x="697" y="275" width="233" height="12" rx="2" fill="none" stroke="#db6d28" stroke-width="2"/>
+  <rect x="699.5" y="277.5" width="228" height="7" rx="1" fill="#4493f8" stroke="rgba(240,246,252,.2)"/>
+  <rect x="931" y="300" width="141" height="14" rx="3" fill="#0d1117"/>
+  <rect x="932" y="301" width="139" height="12" rx="2" fill="none" stroke="#db6d28" stroke-width="2" stroke-dasharray="4 2"/>
+  <rect x="934" y="303" width="135" height="8" fill="url(#hatch)"/><text x="1001.5" y="310.5" fill="#e6edf3" font-size="10" font-style="italic" text-anchor="middle">estimated</text>
+  <rect x="1072" y="352" width="94" height="14" rx="3" fill="#0d1117"/>
+  <rect x="1073" y="353" width="92" height="12" rx="2" fill="none" stroke="#db6d28" stroke-width="2"/>
+  <rect x="1075.5" y="355.5" width="87" height="7" rx="1" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <!-- Issues at once: open issues scheduled together, by Team -->
+  <line x1="16" y1="402" x2="1184" y2="402" stroke="#30363d"/>
+  <text x="28" y="426" fill="#e6edf3" font-size="12" font-weight="600">Issues at once</text>
+  <text x="28" y="442" fill="#8b949e" font-size="11">open issues scheduled together, by Team</text>
+  <rect x="320.5" y="444.5" width="139" height="16" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <text x="390" y="440" fill="#8b949e" font-size="11" text-anchor="middle">1</text>
+  <rect x="461.5" y="444.5" width="92" height="16" fill="#4493f8" stroke="rgba(240,246,252,.2)"/>
+  <rect x="461.5" y="426.5" width="92" height="16" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <text x="507.5" y="422" fill="#8b949e" font-size="11" text-anchor="middle">2</text>
+  <rect x="555.5" y="426.5" width="139" height="34" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <text x="625" y="422" fill="#8b949e" font-size="11" text-anchor="middle">2</text>
+  <rect x="696.5" y="444.5" width="233" height="16" fill="#4493f8" stroke="rgba(240,246,252,.2)"/>
+  <text x="813" y="440" fill="#8b949e" font-size="11" text-anchor="middle">1</text>
+  <rect x="931.5" y="444.5" width="139" height="16" fill="#57ab5a" stroke="rgba(240,246,252,.2)"/>
+  <text x="1001" y="440" fill="#8b949e" font-size="11" text-anchor="middle">1</text>
+  <rect x="1072.5" y="444.5" width="92" height="16" fill="#a371f7" stroke="rgba(240,246,252,.2)"/>
+  <text x="1118.5" y="440" fill="#8b949e" font-size="11" text-anchor="middle">1</text>
+  <line x1="320" y1="462" x2="1166" y2="462" stroke="#30363d"/>
+  <line x1="1166" y1="86" x2="1166" y2="462" stroke="#db6d28" stroke-dasharray="3 3"/>
+  <!-- legend -->
+  <g font-size="11" fill="#8b949e">
+    <rect x="28" y="484" width="12" height="10" fill="#4493f8" stroke="rgba(240,246,252,.2)"/><text x="46" y="493">Data</text>
+    <rect x="91.6" y="484" width="12" height="10" fill="#a371f7" stroke="rgba(240,246,252,.2)"/><text x="109.6" y="493">Platform</text>
+    <rect x="180.8" y="484" width="12" height="10" fill="#57ab5a" stroke="rgba(240,246,252,.2)"/><text x="198.8" y="493">Web</text>
+    <rect x="238" y="484" width="14" height="10" rx="2" fill="none" stroke="#db6d28" stroke-width="2"/><text x="258" y="493">Critical path</text>
+    <rect x="361.2" y="484" width="14" height="10" fill="url(#hatch)" stroke="#388bfd"/><text x="381.2" y="493">Estimated (median Effort)</text>
+    <path d="M561.2 489H575.2" stroke="#6e7681" stroke-width="1.5" marker-end="url(#arrow)"/><text x="585.2" y="493">Dependency</text>
+  </g>
+</svg>

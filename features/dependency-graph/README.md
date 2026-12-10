@@ -2,9 +2,11 @@
 
 Injects a left-to-right dependency graph below the "Sub-issues" section on a GitHub issue page, and inside a GitHub Projects board's issue-preview side panel.
 
-![Dependency graph mockup](../../screenshots/dependency-graph.svg)
+![Dependency graph mockup: the Graph view, with the Graph | Gantt switch first in the toolbar](../../screenshots/dependency-graph.svg)
 
-_Mockup illustrating the layout and colors — not a literal screenshot._
+![Dependency graph mockup: the Gantt view, bars as long as Effort grouped by milestone, with an Issues at once histogram by Team](../../screenshots/dependency-graph-gantt.svg)
+
+_Mockups illustrating the layout and colors with fictional data — not literal screenshots._
 
 ## What users see
 
@@ -14,6 +16,7 @@ On a GitHub issue page (or a Projects board's issue-preview side panel) that has
 - Lays the graph out left → right with the cards ordered to minimise crossings, long edges routed between the cards instead of through them, a straight critical path and stable positions across refreshes (a cycle in the data is drawn as a dotted back edge), colored by each card's real board status, with dependencies outside the sub-issue set shown as dimmed, dashed "external" nodes on a plain surface (their Status shows in the border and dot, not as a tinted fill).
 - Highlights the critical path (longest chain by total Effort — unestimated stories are assumed to cost the median of whatever else in the feature is sized, so a couple of missing estimates don't distort it) and lets you toggle how much of that external context to show, how columns are aligned, and whether to hide transitive dependencies (edges already implied by a longer chain, at any depth — hidden by default, uncheck to see every explicit dependency). Click a card (or focus it with Tab and press Enter or Space) to fade everything except its upstream and downstream (click it again, click the background or press Escape to clear).
 - A full-screen control opens the same graph viewport-sized, with larger cards (showing Status and Team as well as the color fill), a header with the graphed issue's title and metadata (Status, Business Value, Effort, Team), and more room for long chains; close it with its button or Escape, without reloading the page or losing the current view.
+- A **Graph | Gantt** switch at the start of the toolbar (embedded card and full screen) shows the same sub-issues as a Gantt timeline, computed from the data the graph already fetched, so it makes no extra request. The switch changes only the graph on screen: it never changes the saved setting, an explicit choice survives GitHub re-rendering the same issue, and it resets when you open another issue. While Gantt is shown, Align, External dependencies and Hide transitive dependencies are hidden (their values are kept); refresh and full screen stay.
 - A refresh control rebuilds the graph in the background — and does so periodically on its own (about once a minute), so adding a sub-issue or a dependency shows up without reloading the page; returning to a tab refreshes it right away. The current graph stays visible until the new one is ready, a failed refresh keeps the last graph with a retry button, and automatic refreshing pauses while the tab is hidden and backs off when a refresh fails (hardest when GitHub signals a rate limit) so steady-state polling stays within GitHub's API quota.
 
 ## What it does
@@ -30,6 +33,20 @@ On a GitHub issue page (or a Projects board's issue-preview side panel) that has
 - A link icon (not the whole card) navigates to the issue, so clicking the card itself can select it.
 - A full-screen control opens the same graph in a viewport-sized overlay with larger, more informative cards (they spell out the board Status and Team as well as the color fill), wider spacing, and a header with the graphed issue's title and metadata (Status, Business Value, Effort, Team), for inspecting long or complex chains; close it with its button or the Escape key. Entering and leaving full-screen reuses the already-loaded graph, so it never reloads the page or loses the current state.
 - A refresh control (in both the embedded and full-screen views) rebuilds the graph from GitHub, and it also refreshes itself periodically so a newly added sub-issue or dependency shows up without a page reload. The rebuild happens in the background: the current graph stays visible and interactive and is swapped in one step only once the new one is ready, and a failed refresh keeps the last graph on screen with a retry button rather than replacing it with an error. Automatic refreshing bypasses the shared API cache so it sees new data, pauses while the tab is hidden, and never overlaps an in-flight rebuild; its interval defaults to 15s and can be tuned with the `ghdgAutoRefreshMs` value in `chrome.storage.local`.
+
+## The Gantt view
+
+- One row per sub-issue, grouped by milestone (issues without one under "No milestone"). Each open issue is a bar as long as its Effort (points) that starts at the latest end of its blockers; a closed issue is not scheduled and counts as done for what it blocked. Rows in a group list closed issues first, then open ones by start and number.
+- An open issue with no Effort is drawn as a hatched "estimated" bar that costs the median of the sized issues (one step when nothing at all has an Effort, and the column then reads "Steps"). Effort that is not a usable number counts as missing.
+- The Effort column shows each issue's points, a sum per milestone and a **Total effort** row; sums that include an estimate are prefixed with `~`. The axis ends at the length of the schedule, which can be shorter than the total because independent issues run side by side.
+- Dependency arrows run from the end of a blocker to the left edge of the blocked bar; only the arrows that matter are drawn (the same transitive reduction as the graph), a dependency cycle is drawn dotted and ignored for the schedule, and the node view's own critical path is drawn in orange, bars ringed and arrows coloured, with the same header (Critical path effort and steps) as the graph.
+- **Issues at once** is a histogram of how many open issues are scheduled together, stacked by Team in the Team field's own colours (or counted together when no issue has a Team), with a legend under the chart. Team colours come from one shared table (`palette.js`) that the node view uses too.
+- The chart fills the card's width and scrolls sideways inside the card below a minimum width, so the page never scrolls sideways; full screen uses the viewport width. It is redrawn on every automatic refresh without losing the scroll position.
+- When the Effort, Team or Status of an issue could not be read (a failed request, not a missing value), the Gantt is not drawn and says so, with the refresh control to try again, rather than drawing a schedule from partial data. A missing value (no field, no Projects scope, a repository without Projects) is not a failure: the issue is drawn without it. Notices also say when a dependency cycle was ignored or when more than 100 sub-issues exist (only the first 100 are scheduled).
+
+## Setting
+
+Settings → Advanced → Dependency graph → **Default dependency graph view** (Graph by default, or Gantt) picks the view a dependency graph opens in; Configure on the Dependency graph row of Features jumps there. It is stored as `ghdgDefaultView` in `chrome.storage.local` and is kept when the feature is switched off.
 
 ## Known limitations
 

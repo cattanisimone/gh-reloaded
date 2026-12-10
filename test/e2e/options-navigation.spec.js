@@ -6,18 +6,26 @@ const visiblePanels = (page) => page.locator(".panel-view:not([hidden])").evalua
 
 test("Configure opens the group and focuses it", async ({ context, page }) => {
   await openOptions(context, page);
-  await page.locator("#features a.cfg").nth(1).click();
+  await page.locator("#features a.cfg").nth(2).click();
   await expect.poll(() => visiblePanels(page)).toEqual(["advanced-section"]);
   await expect(page.locator("#advanced-standup h2")).toBeFocused();
   await expect(page.locator("#advanced-standup h2")).toBeInViewport();
   await page.goBack();
-  await page.locator("#features a.cfg").nth(2).click();
+  await page.locator("#features a.cfg").nth(3).click();
   await expect(page.locator("#advanced-my-issues h2")).toBeFocused();
+});
+
+test("Configure on the Dependency graph row opens its Advanced group", async ({ context, page }) => {
+  await openOptions(context, page);
+  await page.locator("#features a.cfg").nth(0).click();
+  await expect.poll(() => visiblePanels(page)).toEqual(["advanced-section"]);
+  await expect(page.locator("#advanced-dependency-graph h2")).toBeFocused();
+  await expect(page.locator("#advanced-dependency-graph h2")).toBeInViewport();
 });
 
 test("Enter on a focused Configure", async ({ context, page }) => {
   await openOptions(context, page);
-  await page.locator("#features a.cfg").nth(0).focus();
+  await page.locator("#features a.cfg").nth(1).focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => visiblePanels(page)).toEqual(["shortcuts-section"]);
   await expect(page.locator("#shortcuts-title")).toBeFocused();

@@ -273,3 +273,45 @@ test("HTML preview switch is not experimental, defaults on, has no Configure lin
   await page.reload();
   await expect(sw).toHaveAttribute("aria-checked", "true");
 });
+
+const storedView = (worker) => worker.evaluate(() => chrome.storage.local.get("ghdgDefaultView"));
+
+test("Dependency graph: the Advanced group holds Default dependency graph view, Graph preselected, and nothing is written on load", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#advanced-dependency-graph");
+  const select = page.locator("#advanced-dependency-graph #ghdg-default-view");
+  await expect(page.locator("#advanced-dependency-graph h2")).toHaveText("Dependency graph");
+  await expect(page.locator('#advanced-dependency-graph label[for="ghdg-default-view"]')).toHaveText("Default dependency graph view");
+  await expect(page.locator("#advanced-dependency-graph .row-desc")).toContainText("The Graph | Gantt switch on the graph changes only the graph you are looking at.");
+  await expect(select).toHaveValue("graph");
+  await expect(select.locator("option")).toHaveText(["Graph", "Gantt"]);
+  expect(await storedView(worker)).toEqual({});
+});
+
+test("Dependency graph: choosing Gantt saves ghdgDefaultView; an unknown stored value shows Graph and stays untouched", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#advanced-dependency-graph");
+  const select = page.locator("#ghdg-default-view");
+  await select.selectOption("gantt");
+  await expect.poll(() => storedView(worker)).toEqual({ ghdgDefaultView: "gantt" });
+  await select.selectOption("graph");
+  await expect.poll(() => storedView(worker)).toEqual({ ghdgDefaultView: "graph" });
+
+  await worker.evaluate(() => chrome.storage.local.set({ ghdgDefaultView: "timeline" }));
+  await page.reload();
+  await expect(select).toHaveValue("graph");
+  expect(await storedView(worker)).toEqual({ ghdgDefaultView: "timeline" });
+});
+
+test("Dependency graph: the field stays editable and saved when the feature is switched off", async ({ context, page }) => {
+  const worker = await backgroundWorker(context);
+  await worker.evaluate(() => chrome.storage.local.set({ ghdgEnabled: false, ghdgDefaultView: "gantt" }));
+  await openOptions(context, page, "#advanced-dependency-graph");
+  const select = page.locator("#ghdg-default-view");
+  await expect(select).toBeEnabled();
+  await expect(select).toHaveValue("gantt");
+});
+
+test("Dependency graph: the select looks like the Quick jump select (height, radius, border)", async ({ context, page }) => {
+  await openOptions(context, page, "#advanced-dependency-graph");
+  const look = (sel) => page.locator(sel).evaluate((e) => { const c = getComputedStyle(e); return { height: c.height, radius: c.borderTopLeftRadius, border: c.borderTopWidth, appearance: c.appearance }; });
+  expect(await look("#ghdg-default-view")).toEqual({ height: "32px", radius: "6px", border: "1px", appearance: "none" });
+});
