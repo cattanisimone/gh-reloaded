@@ -46,9 +46,15 @@ for (const theme of ["light", "dark"]) {
       const inner = CARD[width] - 2;
       const expectedW = Math.max(640, inner);
       await expect.poll(() => root.locator(".ghdg-gantt-inner").evaluate((e) => Math.round(e.getBoundingClientRect().width))).toBe(expectedW);
-      const m = await scroller.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
-      if (width === 1280) expect(m.sw, "no sideways scroll at 1280").toBe(m.cw);
-      else expect(m.sw - m.cw, `sideways scroll at ${width}`).toBe(width === 800 ? 178 : 308);
+      // The card follows the window one frame later (the Gantt re-lays itself out when
+      // its width changes), so the sideways overflow is polled, and a miss prints every
+      // value it compares: the overflow, the scroller, the card and the window.
+      const read = () => root.evaluate((r) => {
+        const sc = r.querySelector(".ghdg-gantt-scroll");
+        return { overflow: sc.scrollWidth - sc.clientWidth, sw: sc.scrollWidth, cw: sc.clientWidth, card: Math.round(r.getBoundingClientRect().width), inner: Math.round(r.querySelector(".ghdg-gantt-inner").getBoundingClientRect().width), vw: window.innerWidth, doc: document.documentElement.scrollWidth };
+      });
+      await expect.poll(read, { message: `sideways scroll at ${width}` }).toMatchObject({ overflow: width === 1280 ? 0 : width === 800 ? 178 : 308 });
+      const m = await read();
       expect(m.doc, "the page itself never scrolls sideways").toBeLessThanOrEqual(m.vw);
 
       // Plot = Gantt width − 320 (±1), from tick 0 to the end marker.
