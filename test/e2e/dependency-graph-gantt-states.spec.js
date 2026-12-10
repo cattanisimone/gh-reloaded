@@ -146,7 +146,7 @@ test("no Team on any issue: one neutral 'Open issues' series and a note", async 
   const root = await open(context, page, { subs: [{ n: 1, effort: 2 }, { n: 2, effort: 3, deps: [1] }] });
   await gantt(root, 2);
   expect(await text(root.locator('[data-legend="team"]'))).toEqual(["Open issues"]);
-  await expect(root.locator(".ghdg-gantt-notice")).toContainText("No Team field values on these issues");
+  await expect(root.locator(".ghdg-gantt-notice")).toContainText("No Team field found on these issues: all open issues are shown as one series.");
   await expect(root.locator(".ghdg-gantt-hist-title")).toHaveText("Issues at once");
 });
 
@@ -216,7 +216,7 @@ test("no value stays drawable: field values 200 [] on every issue gives steps mo
   await gantt(root, 7);
   const notices = await text(root.locator(".ghdg-gantt-notice"));
   expect(notices.some((n) => n.startsWith("No Effort values on these issues"))).toBe(true);
-  expect(notices.some((n) => n.startsWith("No Team field values on these issues"))).toBe(true);
+  expect(notices.some((n) => n.startsWith("No Team field found on these issues"))).toBe(true);
   await expect(root.locator(".ghdg-gantt-notice", { hasText: "could not be read" })).toHaveCount(0);
 });
 

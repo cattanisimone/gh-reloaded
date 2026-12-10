@@ -281,7 +281,7 @@
     }
     const teamOf = (n) => (typeof n.team === "string" && n.team.trim() ? n.team.trim() : null);
     if (openNodes.length && !openNodes.some(teamOf)) {
-      notices.push({ kind: "team", text: "No Team field values on these issues: the histogram counts all open issues together." });
+      notices.push({ kind: "team", text: "No Team field found on these issues: all open issues are shown as one series." });
     }
 
     // --- Histogram series and their colour names ---
