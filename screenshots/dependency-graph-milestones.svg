@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="564" viewBox="0 0 1200 564" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L8,4 L0,8 z" fill="#6e7681"/>
+    </marker>
+    <marker id="arrow-crit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L8,4 L0,8 z" fill="#db6d28"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="564" fill="#0d1117"/>
+
+  <!-- fake issue-page context above the injected panel -->
+  <text x="24" y="34" fill="#e6edf3" font-size="16" font-weight="600">Sub-issues</text>
+  <text x="1176" y="34" fill="#8b949e" font-size="13" text-anchor="end">3 of 8</text>
+  <rect x="24" y="46" width="1152" height="1" fill="#21262d"/>
+
+  <!-- injected panel: #ghdg-root -->
+  <rect x="16" y="66" width="1168" height="478" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <line x1="16" y1="112" x2="1184" y2="112" stroke="#30363d"/>
+  <text x="32" y="95" fill="#8b949e" font-size="11" font-weight="700" letter-spacing="0.6">DEPENDENCY GRAPH</text>
+
+  <!-- toolbar: Graph | Gantt switch, Graph shown (pressed) -->
+  <clipPath id="view-switch"><rect x="374" y="82" width="100" height="24" rx="5"/></clipPath>
+  <g clip-path="url(#view-switch)">
+    <rect x="374" y="82" width="50" height="24" fill="#e6edf3"/>
+    <rect x="424" y="82" width="50" height="24" fill="#161b22"/>
+  </g>
+  <rect x="374.5" y="82.5" width="99" height="23" rx="5" fill="none" stroke="#30363d"/>
+  <line x1="424.5" y1="83" x2="424.5" y2="105" stroke="#30363d"/>
+  <text x="399" y="98" fill="#0d1117" font-size="11" font-weight="600" text-anchor="middle">Graph</text>
+  <text x="449" y="98" fill="#e6edf3" font-size="11" text-anchor="middle">Gantt</text>
+  <rect x="480" y="82" width="170" height="24" rx="5" fill="#161b22" stroke="#30363d"/>
+  <text x="494" y="98" fill="#e6edf3" font-size="11">Pull toward dependents ▾</text>
+  <rect x="656" y="82" width="120" height="24" rx="5" fill="#161b22" stroke="#30363d"/>
+  <text x="670" y="98" fill="#e6edf3" font-size="11">Show external ▾</text>
+  <!-- Hide transitive dependencies — a checkbox, on -->
+  <rect x="782" y="87" width="14" height="14" rx="3" fill="#1f6feb" stroke="#1f6feb"/>
+  <path d="M785,94 l2.5,2.5 l4.5,-5" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="802" y="98" fill="#e6edf3" font-size="11">Hide transitive dependencies</text>
+  <!-- Milestone boxes — a checkbox right after it, checked here -->
+  <rect x="958" y="87" width="14" height="14" rx="3" fill="#1f6feb" stroke="#1f6feb"/>
+  <path d="M961,94 l2.5,2.5 l4.5,-5" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="978" y="98" fill="#e6edf3" font-size="11">Milestone boxes</text>
+  <!-- refresh graph -->
+  <rect x="1094" y="82" width="26" height="24" rx="5" fill="#161b22" stroke="#30363d"/>
+  <g transform="translate(1100,87) scale(0.875)" fill="#8b949e"><path d="M8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7 7 0 1 1 1.05 9.11a.75.75 0 1 1 1.49-.172A5.501 5.501 0 1 0 8 2.5Z"/></g>
+  <!-- open full screen -->
+  <rect x="1126" y="82" width="26" height="24" rx="5" fill="#161b22" stroke="#30363d"/>
+  <g transform="translate(1132,87) scale(0.875)" fill="#8b949e"><path d="M3.25 1h3a.75.75 0 0 1 0 1.5H4.56l2.22 2.22a.75.75 0 1 1-1.06 1.06L3.5 3.56v1.69a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 2.75 1Zm10 0a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V3.56l-2.22 2.22a.75.75 0 1 1-1.06-1.06l2.22-2.22H9.75a.75.75 0 0 1 0-1.5ZM2.75 9.75a.75.75 0 0 1 .75.75v1.69l2.22-2.22a.75.75 0 1 1 1.06 1.06L4.56 13.25h1.69a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 .75-.75Zm10.5 0a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.69l-2.22-2.22a.75.75 0 1 1 1.06-1.06l2.22 2.22V10.5a.75.75 0 0 1 .75-.75Z"/></g>
+
+  <!-- layer 1: milestone boxes, dashed and unfilled, under the arrows. Each hugs exactly its own cards: 10px around them and a header strip above for the label. The last band (no milestone, external cards) has no box. -->
+  <rect x="30" y="144" width="668" height="180" rx="10" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="270" y="340" width="668" height="98" rx="10" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <!-- layer 2: arrows, the critical path drawn last, on top -->
+  <path d="M208,194 C244,194 244,282 280,282" fill="none" stroke="#6e7681" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M208,206 C244,206 244,396 280,396" fill="none" stroke="#6e7681" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M448,396 L520,396" fill="none" stroke="#6e7681" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M688,404 C724,404 724,400 760,400" fill="none" stroke="#6e7681" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M688,482 C724,482 724,412 760,412" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" marker-end="url(#arrow)"/>
+  <path d="M208,200 L280,200" fill="none" stroke="#db6d28" stroke-width="2.5" marker-end="url(#arrow-crit)"/>
+  <path d="M448,200 L520,200" fill="none" stroke="#db6d28" stroke-width="2.5" marker-end="url(#arrow-crit)"/>
+  <path d="M688,200 C724,200 724,388 760,388" fill="none" stroke="#db6d28" stroke-width="2.5" marker-end="url(#arrow-crit)"/>
+
+  <!-- layer 3: box labels, on a solid background, above every arrow -->
+  <rect x="36" y="147" width="176" height="18" rx="4" fill="#0d1117"/>
+  <text x="40" y="160" fill="#e6edf3" font-size="11" font-weight="600">Catalog · due Jan 20, 2027</text>
+  <rect x="276" y="343" width="184" height="18" rx="4" fill="#0d1117"/>
+  <text x="280" y="356" fill="#e6edf3" font-size="11" font-weight="600">Checkout · due Feb 17, 2027</text>
+
+  <!-- layer 4: cards (same look as the graph mockup) -->
+  <!-- #143, critical, Catalog -->
+  <g>
+    <rect x="38" y="166" width="172" height="68" rx="7" fill="none" stroke="#db6d28" stroke-width="2"/>
+    <rect x="40" y="168" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="55" cy="184" r="3.5" fill="#a371f7"/>
+    <text x="64" y="188" fill="#8b949e" font-size="10" font-weight="600">#143</text>
+    <rect x="184" y="176" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="193" y="186" fill="#8b949e" font-size="9" font-weight="700" text-anchor="middle">3</text>
+    <text x="52" y="204" fill="#8b949e" font-size="11">Define product</text>
+    <text x="52" y="218" fill="#8b949e" font-size="11">schema</text>
+  </g>
+  <!-- #144, critical, Catalog -->
+  <g>
+    <rect x="278" y="166" width="172" height="68" rx="7" fill="none" stroke="#db6d28" stroke-width="2"/>
+    <rect x="280" y="168" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="295" cy="184" r="3.5" fill="#3fb950"/>
+    <text x="304" y="188" fill="#8b949e" font-size="10" font-weight="600">#144</text>
+    <rect x="424" y="176" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="433" y="186" fill="#e6edf3" font-size="9" font-weight="700" text-anchor="middle">5</text>
+    <text x="292" y="204" fill="#e6edf3" font-size="11">Import sample</text>
+    <text x="292" y="218" fill="#e6edf3" font-size="11">catalog</text>
+  </g>
+  <!-- #145, critical, Catalog -->
+  <g>
+    <rect x="518" y="166" width="172" height="68" rx="7" fill="none" stroke="#db6d28" stroke-width="2"/>
+    <rect x="520" y="168" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="535" cy="184" r="3.5" fill="#3fb950"/>
+    <text x="544" y="188" fill="#8b949e" font-size="10" font-weight="600">#145</text>
+    <rect x="664" y="176" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="673" y="186" fill="#e6edf3" font-size="9" font-weight="700" text-anchor="middle">8</text>
+    <text x="532" y="204" fill="#e6edf3" font-size="11">Build search</text>
+    <text x="532" y="218" fill="#e6edf3" font-size="11">index</text>
+  </g>
+  <!-- #153, Catalog, second row -->
+  <g transform="translate(0,28)">
+    <rect x="280" y="222" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="295" cy="238" r="3.5" fill="#3fb950"/>
+    <text x="304" y="242" fill="#8b949e" font-size="10" font-weight="600">#153</text>
+    <rect x="424" y="230" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="433" y="240" fill="#e6edf3" font-size="9" font-weight="700" text-anchor="middle">2</text>
+    <text x="292" y="258" fill="#e6edf3" font-size="11">Resize product</text>
+    <text x="292" y="272" fill="#e6edf3" font-size="11">images</text>
+  </g>
+  <!-- #155, Checkout -->
+  <g transform="translate(0,24)">
+    <rect x="280" y="340" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="295" cy="356" r="3.5" fill="#3fb950"/>
+    <text x="304" y="360" fill="#8b949e" font-size="10" font-weight="600">#155</text>
+    <rect x="424" y="348" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="433" y="358" fill="#e6edf3" font-size="9" font-weight="700" text-anchor="middle">3</text>
+    <text x="292" y="376" fill="#e6edf3" font-size="11">Define tax rules</text>
+  </g>
+  <!-- #149, Checkout -->
+  <g transform="translate(0,24)">
+    <rect x="520" y="340" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="535" cy="356" r="3.5" fill="#3fb950"/>
+    <text x="544" y="360" fill="#8b949e" font-size="10" font-weight="600">#149</text>
+    <rect x="664" y="348" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="673" y="358" fill="#e6edf3" font-size="9" font-weight="700" text-anchor="middle">5</text>
+    <text x="532" y="376" fill="#e6edf3" font-size="11">Capture payments</text>
+  </g>
+  <!-- #146, critical, Checkout -->
+  <g transform="translate(0,24)">
+    <rect x="758" y="338" width="172" height="68" rx="7" fill="none" stroke="#db6d28" stroke-width="2"/>
+    <rect x="760" y="340" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="775" cy="356" r="3.5" fill="#3fb950"/>
+    <text x="784" y="360" fill="#8b949e" font-size="10" font-weight="600">#146</text>
+    <rect x="904" y="348" width="18" height="14" rx="3" fill="#0d1117" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.13"/>
+    <text x="913" y="358" fill="#e6edf3" font-size="9" font-weight="700" text-anchor="middle">5</text>
+    <text x="772" y="376" fill="#e6edf3" font-size="11">Run launch</text>
+    <text x="772" y="390" fill="#e6edf3" font-size="11">rehearsal</text>
+  </g>
+
+  <!-- last band: no milestone and external cards, no box -->
+  <g transform="translate(0,24)">
+    <rect x="40" y="426" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d"/>
+    <circle cx="55" cy="442" r="3.5" fill="#3fb950"/>
+    <text x="64" y="446" fill="#8b949e" font-size="10" font-weight="600">#159</text>
+    <text x="52" y="462" fill="#e6edf3" font-size="11">Fix flaky smoke</text>
+    <text x="52" y="476" fill="#e6edf3" font-size="11">test</text>
+  </g>
+  <g transform="translate(0,24)">
+    <rect x="520" y="426" width="168" height="64" rx="6" fill="#0d1117" stroke="#30363d" stroke-dasharray="4 3"/>
+    <circle cx="535" cy="442" r="3.5" fill="#8b949e"/>
+    <text x="544" y="446" fill="#8b949e" font-size="10" font-weight="600">acme/pay#12</text>
+    <text x="532" y="464" fill="#8b949e" font-size="11">Sandbox keys</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="11" fill="#8b949e">
+    <rect x="990" y="190" width="22" height="14" rx="3" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="1020" y="201">milestone box</text>
+    <rect x="990" y="222" width="14" height="3" fill="#db6d28"/>
+    <text x="1020" y="227">critical path</text>
+    <line x1="990" y1="248" x2="1004" y2="248" stroke="#6e7681" stroke-width="1.5" stroke-dasharray="3 2"/>
+    <text x="1020" y="252">external dep.</text>
+    <text x="990" y="286" font-size="10">columns stay as they are; each</text>
+    <text x="990" y="300" font-size="10">column is split into one band</text>
+    <text x="990" y="314" font-size="10">per milestone, in the Gantt's</text>
+    <text x="990" y="328" font-size="10">order (due date, then title)</text>
+    <text x="990" y="352" font-size="10">cards with no milestone and</text>
+    <text x="990" y="366" font-size="10">external cards sit last, unboxed</text>
+  </g>
+</svg>
