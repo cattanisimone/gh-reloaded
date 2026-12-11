@@ -35,6 +35,18 @@ const geometry = (page) =>
     return {
       toolbar: r(tb),
       ctl: r(c),
+      icon: (() => {
+        const i = c && c.querySelector(".ghrcf-icon");
+        const b = i && i.getBoundingClientRect();
+        return i ? { display: getComputedStyle(i).display, w: b.width, h: b.height } : null;
+      })(),
+      label: (() => {
+        const l = c && c.querySelector(".ghrcf-label");
+        if (!l) return null;
+        const range = document.createRange();
+        range.selectNodeContents(l);
+        return { text: range.getBoundingClientRect().width, padL: cs.paddingLeft, padR: cs.paddingRight };
+      })(),
       style: cs && { radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, mL: cs.marginLeft, mR: cs.marginRight, fontFamily: cs.fontFamily },
       tree: r(label("Show file tree")),
       counter: r(find("[class*='file-controls']")),
@@ -85,6 +97,18 @@ for (const dark of [false, true]) {
       if (s.compact) expect(Math.abs(after.ctl.w - after.ctl.h), `square ${ctx}`).toBeLessThanOrEqual(0.5);
       else expect(after.ctl.w, `hugs the label ${ctx}`).toBeGreaterThan(110);
       if (!s.compact) expect(after.ctl.w).toBeLessThan(180);
+      if (s.compact) {
+        // Icon-only: the icon is shown at 16px.
+        expect(after.icon.display, `icon ${ctx}`).toBe("block");
+        expect(after.icon.w).toBe(16);
+      } else {
+        // Labelled: text only (the icon would repeat the label), 0 12px padding, 1px border.
+        expect(after.icon.display, `no icon next to the label ${ctx}`).toBe("none");
+        expect(after.icon.w).toBe(0);
+        expect(after.label.padL).toBe("12px");
+        expect(after.label.padR).toBe("12px");
+        expect(after.ctl.w, `no wider than text + 24px padding + 2px border ${ctx}`).toBeLessThanOrEqual(after.label.text + 24 + 2 + 1);
+      }
       await expect(page.getByRole("button", { name: "Collapse all resolved", exact: true })).toHaveCount(1);
 
       // The toolbar keeps its height and nothing overflows; every native control keeps its x.
