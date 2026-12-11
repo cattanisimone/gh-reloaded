@@ -167,11 +167,25 @@ test("the sticky toolbar after scrolling keeps the control in the same place", a
 // States, in each theme: the control's computed colours equal the native gear button's in the
 // same state (Primer's variables decide the direction, darker in light and lighter in dark), the
 // three states differ from one another, and only in light "darker" is asserted.
-const colours = (loc) =>
+const read = (loc) =>
   loc.evaluate((e) => {
     const s = getComputedStyle(e);
     return { bg: s.backgroundColor, border: s.borderTopColor };
   });
+// The colours of a new state: wait until they differ from the previous state's (the browser may take
+// frames to apply :hover or :active under load), then until two reads in a row agree (the 80ms transition).
+async function colours(loc, previous) {
+  const seen = [].concat(previous || []).map((c) => c.bg);
+  if (seen.length) await expect.poll(async () => seen.includes((await read(loc)).bg), { timeout: 8000 }).toBe(false);
+  let last = await read(loc);
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    const now = await read(loc);
+    if (now.bg === last.bg && now.border === last.border) return now;
+    last = now;
+  }
+  return last;
+}
 const luminance = (rgb) => {
   const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map(Number);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -183,27 +197,21 @@ for (const dark of [false, true]) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${FILES}${dark ? "?dark" : "?x"}`);
     await expect(ctl(page)).toHaveText("Collapse all resolved");
-    const settle = () => page.waitForTimeout(250); // the 80ms colour transition
     const state = {};
     await page.mouse.move(5, 500);
-    await settle();
     state.rest = { ctl: await colours(ctl(page)), gear: await colours(gear(page)) };
     await ctl(page).hover();
-    await settle();
-    const hoverCtl = await colours(ctl(page));
+    const hoverCtl = await colours(ctl(page), state.rest.ctl);
     await gear(page).hover();
-    await settle();
-    state.hover = { ctl: hoverCtl, gear: await colours(gear(page)) };
+    state.hover = { ctl: hoverCtl, gear: await colours(gear(page), state.rest.gear) };
     await ctl(page).hover();
     await page.mouse.down();
-    await settle();
-    const pressedCtl = await colours(ctl(page));
+    const pressedCtl = await colours(ctl(page), [state.rest.ctl, state.hover.ctl]);
     await page.mouse.move(5, 500); // released away from the button: no click
     await page.mouse.up();
     await gear(page).hover();
     await page.mouse.down();
-    await settle();
-    state.pressed = { ctl: pressedCtl, gear: await colours(gear(page)) };
+    state.pressed = { ctl: pressedCtl, gear: await colours(gear(page), [state.rest.gear, state.hover.gear]) };
     await page.mouse.move(5, 500);
     await page.mouse.up();
     for (const k of ["rest", "hover", "pressed"]) expect(state[k].ctl, `${k} equals the gear button's`).toEqual(state[k].gear);
