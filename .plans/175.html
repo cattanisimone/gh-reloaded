@@ -26,6 +26,13 @@
   <h1>#175 · Dependency graph: milestone boxes</h1>
   <p class="meta"><a href="https://github.com/cattanisimone/gh-reloaded/issues/175">cattanisimone/gh-reloaded#175</a> · Size: normal · Goal: an opt-in <b>Milestone boxes</b> checkbox in the Graph view that groups each column's cards into one horizontal band per milestone and draws a dashed, labelled box around each milestone's cards, leaving the graph exactly as today when it is off.</p>
 
+  <div class="box"><b>Revision 2</b> (after the plan review of <code>da17d17</code>):
+    <ul>
+      <li><b>Effective flag.</b> The banded path runs only when the saved value is true <b>and</b> the checkbox is offered (some sub-issue has a milestone): <code>boxesOn = saved === true &amp;&amp; offered</code>. Only then does <code>layout()</code> get <code>bandOf</code>, the critical arrows move last and boxes are drawn. A saved <code>true</code> with no milestone anywhere renders exactly today's graph (geometry and arrow order); the boxes come back when a refresh brings a milestone. New unit and e2e cases pin this.</li>
+      <li><b>Mockups decided.</b> New <code>screenshots/dependency-graph-milestones.svg</code> (boxes on, fictional data, same style), linked from <code>features/dependency-graph/README.md</code>; <code>screenshots/dependency-graph.svg</code> gains the unchecked checkbox in its toolbar.</li>
+    </ul>
+  </div>
+
   <h2>What changes for users</h2>
   <ul>
     <li>A <b>Milestone boxes</b> checkbox appears right after <b>Hide transitive dependencies</b>, only when at least one sub-issue has a milestone. Off on a first visit, remembered like Hide transitive dependencies (<code>chrome.storage.local</code>).</li>
@@ -40,7 +47,7 @@
     <div class="tb"><span class="t">Dependency graph · Critical path: 4 steps</span><span class="sw"><span class="on">Graph</span><span>Gantt</span></span><span class="sel">Align: near dependents ▾</span><span class="sel">Full dependencies ▾</span><span class="chk"><i class="y"></i>Hide transitive dependencies</span><span class="ib">⟳</span><span class="ib">⤢</span></div>
     <div class="tb"><span class="t">Dependency graph · Critical path: 4 steps</span><span class="sw"><span class="on">Graph</span><span>Gantt</span></span><span class="sel">Align: near dependents ▾</span><span class="sel">Full dependencies ▾</span><span class="chk"><i class="y"></i>Hide transitive dependencies</span><span class="chk new"><i class="y"></i>Milestone boxes</span><span class="ib">⟳</span><span class="ib">⤢</span></div>
   </div>
-  <p class="cap">New part outlined in blue. With no milestone on any sub-issue the second row is identical to the first. In Gantt the checkbox is hidden with Align, External dependencies and Hide transitive dependencies (its value is kept).</p>
+  <p class="cap">New part outlined in blue. With no milestone on any sub-issue the second row is identical to the first, and so is the graph even when the saved value is checked. In Gantt the checkbox is hidden with Align, External dependencies and Hide transitive dependencies (its value is kept).</p>
 
   <h3>Graph with boxes on (embedded geometry, fictional data)</h3>
   <div class="scroll">
@@ -118,7 +125,7 @@
     <tr><th>Responsive</th><td>1500 / 1100 / 800 px: the toolbar wraps as today (flex-wrap), the checkbox and its text move as one item; the graph keeps its computed width and scrolls horizontally inside the card when wider. 390 px: the toolbar wraps on several rows, the stage scrolls horizontally with boxes and labels inside it; nothing overlaps. Full screen: viewport-sized, scrolls both ways as today.</td></tr>
     <tr><th>Native controls</th><td>GitHub's own page is untouched: the card stays below the Sub-issues section, no new anchor. In the toolbar, Graph | Gantt, Align, External dependencies, Hide transitive dependencies, refresh and full screen keep their size, order and states; unacceptable: any of them clipped, crushed or pushed out of the row, or the new checkbox shown in Gantt or when no sub-issue has a milestone.</td></tr>
     <tr><th>Evidence</th><td>Not verified on live github.com: the graph only renders with a GitHub token on an issue whose sub-issues have milestones, which an anonymous factory session cannot open; the maintainer should check a real parent issue with three milestones in light and dark, embedded and full screen. Fixture tests: e2e on <code>test/e2e/fixtures/issue.html</code> with mocked sub-issues carrying milestones, before (toggle off) and after (toggle on) at the same state and the same viewport (1280 × 900 and 390 × 844).</td></tr>
-    <tr><th>Expected</th><td>Checkbox height = Hide transitive height ±0.5 px, baseline offset 0 ±1px, gap to it 6 ±0.5 px, no margin. Box border 1.5 px dashed in <code>--ghdg-muted</code>, radius 10 ±0.5 px, card clearance 10 ±1px on every side that faces the box edge; label inside the header strip (0 px overlap with any card). Toggle off: every card's left/top and the stage height differ by 0 px from the same graph without milestone data, and no box element exists.</td></tr>
+    <tr><th>Expected</th><td>Checkbox height = Hide transitive height ±0.5 px, baseline offset 0 ±1px, gap to it 6 ±0.5 px, no margin. Box border 1.5 px dashed in <code>--ghdg-muted</code>, radius 10 ±0.5 px, card clearance 10 ±1px on every side that faces the box edge; label inside the header strip (0 px overlap with any card). Toggle off, or saved on with no milestone anywhere: every card's left/top and the stage height differ by 0 px from the same graph without milestone data, and no box element exists.</td></tr>
   </table>
 
   <h2>How it works</h2>
@@ -143,7 +150,14 @@
     <tr><td>5. Routes, width</td><td>Unchanged <code>buildRoutes</code> on the new y values; back edges stay in the lane under all cards. Width unchanged; height grows.</td></tr>
     <tr><td>6. Boxes</td><td>One per milestone band: x from its leftmost card column − 10 to its rightmost card column + 150 + 10, y = stripe. Boxes cannot overlap (disjoint stripes) and contain only their own cards (other cards are in other stripes; lanes are not cards).</td></tr>
   </table>
-  <p>With the toggle off, <code>layout()</code> is called exactly as today (no 6th argument) and runs the current code path; the result is pinned by a golden digest test.</p>
+  <p><b>When the banded path runs.</b> <code>offered</code> = at least one sub-issue (not an external card) of the current graph has a milestone, computed on every render from the data in memory. <code>boxesOn = savedMilestoneBoxes === true &amp;&amp; offered</code>. The checkbox shows the saved value; everything else reads <code>boxesOn</code> only:</p>
+  <table>
+    <tr><th>Saved value</th><th>Offered</th><th>Checkbox</th><th><code>layout()</code></th><th>Arrow order</th><th>Boxes</th></tr>
+    <tr><td>unset / false</td><td>any</td><td>shown unchecked if offered, else hidden</td><td>as today (5 arguments)</td><td>as today</td><td>none</td></tr>
+    <tr><td>true</td><td>no</td><td>hidden (value kept)</td><td>as today (5 arguments)</td><td>as today</td><td>none</td></tr>
+    <tr><td>true</td><td>yes</td><td>shown checked</td><td>6th argument <code>{ bandOf }</code></td><td>critical last</td><td>drawn</td></tr>
+  </table>
+  <p>When <code>boxesOn</code> is false, <code>layout()</code> is called exactly as today (no 6th argument) and runs the current code path; the result is pinned by a golden digest test. A refresh that brings or removes the last milestone re-evaluates <code>offered</code> and re-renders.</p>
 
   <h3>Views and states</h3>
   <table>
@@ -152,20 +166,21 @@
     <tr><td>Full screen Graph</td><td>same, synced with embedded</td><td>same, full-screen dims</td><td>close keeps the state</td></tr>
     <tr><td>Gantt (both)</td><td>hidden, value kept</td><td>n/a (Gantt unchanged)</td><td>Graph shows it again</td></tr>
     <tr><td>Projects issue side panel</td><td>same as embedded (same content script)</td><td>same</td><td>same</td></tr>
-    <tr><td>No milestone on any sub-issue</td><td>not rendered visible (hidden), saved value kept</td><td>none</td><td>appears when a refresh brings a milestone</td></tr>
+    <tr><td>No milestone on any sub-issue</td><td>hidden, saved value kept</td><td>none, today's layout and arrow order even if the saved value is true</td><td>appears (with the saved value) and boxes return when a refresh brings a milestone</td></tr>
   </table>
 
   <h2>Changes by file</h2>
   <table>
     <tr><th>File</th><th>Change</th><th>Why</th></tr>
-    <tr><td><code>features/dependency-graph/milestones.js</code> (new)</td><td>Pure IIFE <code>GHDG_MILESTONES</code>: <code>bandsOf(nodes)</code> (bands in Gantt order, <code>bandOf</code> map), <code>labelOf(m)</code> (<code>Title · due Jan 20, 2027</code> via <code>Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"})</code>), <code>boxesOf(result, bands, dims)</code>.</td><td>Testable without DOM; one source for band order and label text.</td></tr>
+    <tr><td><code>features/dependency-graph/milestones.js</code> (new)</td><td>Pure IIFE <code>GHDG_MILESTONES</code>: <code>isOffered(graph)</code> (a non-external node has a milestone), <code>isActive(saved, graph)</code> (<code>saved === true &amp;&amp; isOffered(graph)</code>), <code>bandsOf(nodes)</code> (bands in Gantt order, <code>bandOf</code> map), <code>labelOf(m)</code> (<code>Title · due Jan 20, 2027</code> via <code>Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", year:"numeric", timeZone:"UTC"})</code>), <code>boxesOf(result, bands, dims)</code>.</td><td>Testable without DOM; one source for band order and label text.</td></tr>
     <tr><td><code>features/dependency-graph/layout.js</code></td><td>Optional 6th argument <code>{ bandOf }</code>: steps 2 to 4 above, result gains <code>bands</code> (stripes). <code>BOX_PAD</code>, <code>BOX_HEAD</code>, <code>BAND_GAP</code> added to both dims. No change when the argument is absent.</td><td>Columns from the existing ranks, bands on top.</td></tr>
-    <tr><td><code>features/dependency-graph/content.js</code></td><td>Checkbox in <code>controlsHtml</code>; <code>ghdgMilestoneBoxes</code> read in <code>init()</code> and written on change (like <code>ghdgHideTransitive</code>); offered state in <code>syncView</code>; <code>renderGraph</code> draws <code>.ghdg-milestone-boxes</code> before the SVG and <code>.ghdg-milestone-labels</code> after it, critical paths appended last; <code>lastOrders</code> key includes the flag.</td><td>Toggle, persistence, rendering.</td></tr>
+    <tr><td><code>features/dependency-graph/content.js</code></td><td>Checkbox in <code>controlsHtml</code>; <code>ghdgMilestoneBoxes</code> read in <code>init()</code> and written on change (like <code>ghdgHideTransitive</code>); offered state in <code>syncView</code>; <code>renderGraph</code> computes <code>boxesOn = GHDG_MILESTONES.isActive(saved, currentGraph)</code> and, only when it is true, passes <code>{ bandOf }</code> to <code>layout()</code>, draws <code>.ghdg-milestone-boxes</code> before the SVG and <code>.ghdg-milestone-labels</code> after it and appends the critical paths last; when false it runs today's code verbatim; <code>lastOrders</code> key includes <code>boxesOn</code> (not the saved value).</td><td>Toggle, persistence, rendering.</td></tr>
     <tr><td><code>features/dependency-graph/content.css</code></td><td>Toggle shares the Hide transitive rule (11 px, gap 4 px, no margin, hidden rule); <code>.ghdg-milestone-box</code> (1.5 px dashed <code>--ghdg-muted</code>, radius 10 px, no fill, <code>pointer-events:none</code>); <code>.ghdg-milestone-label</code> (11 px / 600, <code>--ghdg-text</code> on <code>--ghdg-bg</code>, ellipsis).</td><td>Theme variables give light and dark.</td></tr>
     <tr><td><code>manifest.json</code> <b>(shared)</b></td><td>Add <code>milestones.js</code> before <code>layout.js</code> in the dependency-graph content script.</td><td>Content scripts cannot import.</td></tr>
-    <tr><td><code>README.md</code>, <code>features/dependency-graph/README.md</code></td><td>Describe the toggle and boxes.</td><td>Docs in the same pass.</td></tr>
+    <tr><td><code>README.md</code>, <code>features/dependency-graph/README.md</code></td><td>Describe the toggle and boxes; the feature README embeds the new <code>dependency-graph-milestones.svg</code> after the Graph mockup.</td><td>Docs in the same pass.</td></tr>
     <tr><td><code>PRIVACY.md</code></td><td>Add "whether milestone boxes are drawn (<code>ghdgMilestoneBoxes</code>)" to the UI preferences.</td><td>A new local preference.</td></tr>
-    <tr><td><code>screenshots/dependency-graph.svg</code></td><td>Toolbar shows the checkbox; or a new <code>dependency-graph-milestones.svg</code> with boxes on, linked from the feature README.</td><td>The change is visible.</td></tr>
+    <tr><td><code>screenshots/dependency-graph-milestones.svg</code> (new)</td><td>The Graph view with boxes on: three labelled dashed boxes stacked as bands, an unboxed last band with a milestone-less card and an external card, the critical path on top across boxes, the checkbox checked in the toolbar. Fictional data, same canvas, palette and card style as <code>dependency-graph.svg</code>.</td><td>The visible change is the boxes.</td></tr>
+    <tr><td><code>screenshots/dependency-graph.svg</code></td><td>Toolbar gains the unchecked <b>Milestone boxes</b> checkbox after Hide transitive dependencies (the row is rearranged to fit, e.g. narrower selects); the graph itself is unchanged.</td><td>Shows the control where it lives.</td></tr>
     <tr><td>Tests</td><td><code>test/unit/dependency-graph-milestones.test.js</code> (new), <code>test/unit/graph-layout.test.js</code> + golden <code>test/unit/fixtures/graph-layout-golden.json</code> (recorded from <code>main</code> before <code>layout.js</code> changes), <code>test/e2e/dependency-graph-milestones.spec.js</code> (new, reuses <code>test/e2e/support/gantt.js</code>).</td><td>See the test plan.</td></tr>
   </table>
 
@@ -176,7 +191,7 @@
   <table>
     <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
     <tr><td>Toggle offered</td><td>e2e</td><td><code>dependency-graph-milestones.spec.js</code>: "Milestone boxes follows Hide transitive dependencies when a sub-issue has a milestone"; "no milestone anywhere: the control bar is unchanged" (same visible controls, checkbox hidden); "hidden in Gantt, back in Graph"</td></tr>
-    <tr><td>Off is today</td><td>unit + e2e</td><td>unit "layout without bands matches the 1.13.0 golden digest" (positions, routes, width, height of the 9 bench kinds × sizes 8 / 40 × both aligns × both dims, recorded from <code>main</code> before the change); e2e "toggle off: same geometry as the graph without milestone data, no box element"</td></tr>
+    <tr><td>Off is today</td><td>unit + e2e</td><td>unit "layout without bands matches the 1.13.0 golden digest" (positions, routes, width, height of the 9 bench kinds × sizes 8 / 40 × both aligns × both dims, recorded from <code>main</code> before the change); e2e "toggle off: same geometry as the graph without milestone data, no box element"; unit "isActive is true only when saved is true and a non-external node has a milestone" (saved unset / false / true × no milestone / milestone only on an external card / milestone on a sub-issue); e2e "saved true and no milestone anywhere: checkbox hidden, same card rects, stage height and edge path order (<code>d</code> list) as the toggle off, no box element; after a refresh that brings a milestone the checkbox is shown checked and the boxes are drawn"</td></tr>
     <tr><td>Persistence</td><td>e2e</td><td>"checked state survives a reload exactly like Hide transitive dependencies" (<code>ghdgMilestoneBoxes</code> written on change); "embedded and full screen stay in sync"</td></tr>
     <tr><td>Columns unchanged</td><td>unit</td><td>"bands keep every node's column" over the issue scenario, the cycle + skip-column fixture and the bench kinds with seeded random milestones, both aligns</td></tr>
     <tr><td>Bands</td><td>unit</td><td>"each milestone is one contiguous band per column, same order everywhere"; "band order equals GHDG_GANTT_MODEL.build(graph).groups"; "no milestone and external cards are in the last band"</td></tr>
@@ -196,7 +211,7 @@
     <li>Due date format <code>Jan 20, 2027</code> read in UTC (GitHub sends <code>due_on</code> as a UTC timestamp of the day) - rejected: browser locale, because the issue asks for the extension's English format and a local time zone can shift the day.</li>
     <li>Long labels: ellipsize the title, always keep the date, full text as tooltip - rejected: wrapping, because a two-line label would need a taller header.</li>
     <li>Critical paths drawn last only when the toggle is on - rejected: always, because "off" must be identical to today.</li>
-    <li>Without any milestone the checkbox is hidden but its saved value is kept - rejected: resetting it, because a preference is never cleared by data.</li>
+    <li>Without any milestone the checkbox is hidden, its saved value is kept and ignored (today's graph is drawn) until a milestone appears - rejected: resetting it, because a preference is never cleared by data; and applying it, because the user could neither see nor clear a setting that changes the graph.</li>
   </ul>
 
   <h2>Risks and open questions</h2>
