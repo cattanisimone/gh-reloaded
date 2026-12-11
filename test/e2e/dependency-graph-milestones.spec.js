@@ -143,12 +143,13 @@ test("toggle off: the same geometry as the graph without milestone data, no box 
   expect(off.nodes).toEqual(plain.nodes);
   expect(off.height).toBe(plain.height);
   expect(off.width).toBe(plain.width);
-  expect(off.edges).toEqual(plain.edges);
+  // the order of the arrows is the order GitHub's answers came back in (it varies from load to load): compare the paths
+  expect([...off.edges].sort()).toEqual([...plain.edges].sort());
   expect(off.boxes).toEqual([]);
   expect(off.layers).toEqual(plain.layers);
 });
 
-test("saved on with no milestone anywhere: checkbox hidden, today's geometry and arrow order; the boxes come back with a milestone", async ({ context, page }) => {
+test("saved on with no milestone anywhere: checkbox hidden, today's geometry; the boxes come back with a milestone", async ({ context, page }) => {
   const worker = await backgroundWorker(context);
   let data = api(withoutMilestones(SUBS));
   const root = await open(context, page, { storage: { ghdgHideTransitive: false, ghdgMilestoneBoxes: true }, handlers: switchable(() => data) });
@@ -165,7 +166,7 @@ test("saved on with no milestone anywhere: checkbox hidden, today's geometry and
   const asOff = await geometry(off);
   expect(plain.nodes).toEqual(asOff.nodes);
   expect(plain.height).toBe(asOff.height);
-  expect(plain.edges).toEqual(asOff.edges);
+  expect([...plain.edges].sort()).toEqual([...asOff.edges].sort());
   // and with the saved value true again, a refresh that brings a milestone shows the checkbox checked and draws the boxes
   await seedStorage(context, { ghdgHideTransitive: false, ghdgMilestoneBoxes: true });
   await page.reload();
