@@ -23,6 +23,11 @@
     ROW_GAP: 18,
     PADDING: 24,
     TOP_EXTRA: 24,
+    // Milestone boxes (only read when layout() gets `bands`): space left around
+    // the cards of a box, the strip above them that holds its label, and the gap between two bands.
+    BOX_PAD: 10,
+    BOX_HEAD: 24,
+    BAND_GAP: 16,
   };
   // Full-screen cards are larger than the inline ones and carry more
   // metadata (status name and team as well as the color fill), but only as
@@ -38,6 +43,9 @@
     ROW_GAP: 22,
     PADDING: 28,
     TOP_EXTRA: 28,
+    BOX_PAD: 12,
+    BOX_HEAD: 28,
+    BAND_GAP: 20,
   };
 
   // Column assignment. `align` picks between two schemes:
@@ -126,8 +134,16 @@
 
   // `prevOrder` (optional): the `order` a previous call returned. It keeps the
   // cards that were already there in place when the graph changes a little.
-  function layout(nodes, edges, align = "right", dims = EMBEDDED_DIMS, prevOrder = null) {
-    const { NODE_W, NODE_H, COL_GAP, ROW_GAP, PADDING, TOP_EXTRA } = dims;
+  //
+  // `bands` (optional, `{ bandOf: Map card id (string) -> band index, last }`):
+  // the milestone bands. Every card keeps its column; inside each column the
+  // items are stacked one band after the other (the critical ones first within
+  // a band) and every band is placed on its own, one stripe below the other.
+  // The result then also holds `stripes`: the y and height of each band from
+  // 0 to `last - 1` (the band `last` has no box). Without `bands` nothing below
+  // changes: the code path is the one of release 1.13.0.
+  function layout(nodes, edges, align = "right", dims = EMBEDDED_DIMS, prevOrder = null, bands = null) {
+    const { NODE_W, NODE_H, COL_GAP, ROW_GAP, PADDING, TOP_EXTRA, BOX_PAD, BOX_HEAD, BAND_GAP } = dims;
     const O = global.GHDG_ORDER;
     const R = global.GHDG_ROUTE;
 
@@ -145,43 +161,71 @@
       degree.set(e.from, degree.get(e.from) + 1);
       degree.set(e.to, degree.get(e.to) + 1);
     }
-    const columns = O.orderItems(layers, degree, prevOrder);
+    let columns = O.orderItems(layers, degree, prevOrder);
+
+    // 4b. bands: a stable partition of every column by band, the critical
+    // cards and lanes first within a band. A lane takes the band of whichever
+    // end of its edge is later, so lanes of edges to or from cards outside every box stay outside.
+    let bandIdx = null;
+    if (bands) {
+      const lastBand = bands.last;
+      const bandOfCard = (id) => bands.bandOf.get(String(id)) ?? lastBand;
+      const critical = new Set(nodes.filter((n) => n.critical).map((n) => String(n.id)));
+      for (const e of graph.edges) if (e.critical) critical.add(e.from).add(e.to);
+      const edgeOfLane = new Map();
+      for (const e of graph.forwardEdges) for (const d of layers.chains.get(e.key) || []) edgeOfLane.set(d, e);
+      bandIdx = (id) => {
+        if (!O.isDummy(id)) return bandOfCard(id);
+        const e = edgeOfLane.get(id);
+        return e ? Math.max(bandOfCard(e.from), bandOfCard(e.to)) : lastBand;
+      };
+      const isCritical = (id) => (O.isDummy(id) ? !!edgeOfLane.get(id)?.critical : critical.has(id));
+      columns = columns.map((col) =>
+        col
+          .map((id, i) => ({ id, i }))
+          .sort((a, b) => bandIdx(a.id) - bandIdx(b.id) || Number(isCritical(b.id)) - Number(isCritical(a.id)) || a.i - b.i)
+          .map((x) => x.id)
+      );
+    }
 
     // 5. coordinates.
     const colX = (c) => PADDING + c * (NODE_W + COL_GAP);
     const height = (id) => (O.isDummy(id) ? LANE_H : NODE_H);
     const gapOf = (a, b) => (O.isDummy(a) || O.isDummy(b) ? LANE_GAP : ROW_GAP);
-    const left = new Map();
-    const right = new Map();
-    const link = (m, k, v) => (m.has(k) ? m.get(k).push(v) : m.set(k, [v]));
-    for (const hop of layers.hops) {
-      for (const h of hop) {
-        const w = h.edge.critical ? 100 : 1;
-        link(right, h.from, { id: h.to, w });
-        link(left, h.to, { id: h.from, w });
+    // Places the items of `cols` (the columns, or the part of them in one band)
+    // joined by `hops`, and returns each item's top in a frame of its own.
+    const place = (columns, hops) => {
+      const left = new Map();
+      const right = new Map();
+      const link = (m, k, v) => (m.has(k) ? m.get(k).push(v) : m.set(k, [v]));
+      for (const hop of hops) {
+        for (const h of hop) {
+          const w = h.edge.critical ? 100 : 1;
+          link(right, h.from, { id: h.to, w });
+          link(left, h.to, { id: h.from, w });
+        }
       }
-    }
-    const top = new Map();
-    for (const col of columns) {
-      let y = 0;
-      col.forEach((id, i) => {
-        if (i) y += gapOf(col[i - 1], id);
-        top.set(id, y);
-        y += height(id);
-      });
-    }
-    const centreOf = (id) => top.get(id) + height(id) / 2;
-    const pull = (col, sources) => {
-      const desired = new Map();
-      const weight = new Map();
-      for (const id of col) {
-        const ns = sources.flatMap((m) => m.get(id) || []);
-        const w = ns.reduce((s, n) => s + n.w, 0);
-        const wanted = w ? ns.reduce((s, n) => s + centreOf(n.id) * n.w, 0) / w : centreOf(id);
-        desired.set(id, wanted - height(id) / 2);
-        weight.set(id, w || 0.1);
+      const top = new Map();
+      for (const col of columns) {
+        let y = 0;
+        col.forEach((id, i) => {
+          if (i) y += gapOf(col[i - 1], id);
+          top.set(id, y);
+          y += height(id);
+        });
       }
-      for (const [id, y] of placeColumn(col, desired, weight, height, gapOf)) top.set(id, y);
+      const centreOf = (id) => top.get(id) + height(id) / 2;
+      const pull = (col, sources) => {
+        const desired = new Map();
+        const weight = new Map();
+        for (const id of col) {
+          const ns = sources.flatMap((m) => m.get(id) || []);
+          const w = ns.reduce((s, n) => s + n.w, 0);
+          const wanted = w ? ns.reduce((s, n) => s + centreOf(n.id) * n.w, 0) / w : centreOf(id);
+          desired.set(id, wanted - height(id) / 2);
+          weight.set(id, w || 0.1);
+        }
+        for (const [id, y] of placeColumn(col, desired, weight, height, gapOf)) top.set(id, y);
     };
     for (let iter = 0; iter < 10; iter++) {
       for (let c = 1; c < columns.length; c++) pull(columns[c], [left]);
@@ -198,9 +242,9 @@
       return a;
     };
     for (const id of top.keys()) parent.set(id, id);
-    for (const hop of layers.hops) for (const h of hop) if (h.edge.critical) parent.set(find(h.from), find(h.to));
+    for (const hop of hops) for (const h of hop) if (h.edge.critical) parent.set(find(h.from), find(h.to));
     const groups = new Map();
-    for (const hop of layers.hops) {
+    for (const hop of hops) {
       for (const h of hop) {
         if (!h.edge.critical) continue;
         const g = find(h.from);
@@ -222,19 +266,55 @@
       }
       for (const [id, y] of placeColumn(col, desired, weight, height, gapOf)) top.set(id, y);
     }
+    return top;
+    };
 
-    let minTop = Infinity;
-    let maxBottom = 0;
-    for (const [id, y] of top) {
-      minTop = Math.min(minTop, y);
-      maxBottom = Math.max(maxBottom, y + height(id));
-    }
-    if (!isFinite(minTop)) minTop = 0;
     const base = PADDING + TOP_EXTRA;
-    const shift = base - minTop;
+    const round2 = (v) => Math.round(v * 100) / 100;
+    // Without bands: one frame for the whole graph, its first row at `base`.
+    // With bands: one frame per band, stacked in stripes, each below the last.
+    const top = new Map();
+    let shift;
+    let bottom;
+    let stripes = null;
+    if (!bands) {
+      for (const [id, y] of place(columns, layers.hops)) top.set(id, y);
+      let minTop = Infinity;
+      let maxBottom = 0;
+      for (const [id, y] of top) {
+        minTop = Math.min(minTop, y);
+        maxBottom = Math.max(maxBottom, y + height(id));
+      }
+      if (!isFinite(minTop)) minTop = 0;
+      shift = base - minTop;
+      bottom = maxBottom + shift;
+    } else {
+      shift = 0;
+      stripes = [];
+      bottom = base;
+      let started = false;
+      for (let b = 0; b <= bands.last; b++) {
+        const cols = columns.map((col) => col.filter((id) => bandIdx(id) === b));
+        if (!cols.some((col) => col.length)) continue;
+        const hops = layers.hops.map((hop) => hop.filter((h) => bandIdx(h.from) === b && bandIdx(h.to) === b));
+        const local = place(cols, hops);
+        let minTop = Infinity;
+        let maxBottom = 0;
+        for (const [id, y] of local) {
+          minTop = Math.min(minTop, y);
+          maxBottom = Math.max(maxBottom, y + height(id));
+        }
+        const boxed = b < bands.last;
+        const stripeY = started ? bottom + BAND_GAP : base;
+        const itemsY = stripeY + (boxed ? BOX_HEAD : 0);
+        for (const [id, y] of local) top.set(id, y - minTop + itemsY);
+        bottom = itemsY + (maxBottom - minTop) + (boxed ? BOX_PAD : 0);
+        if (boxed) stripes.push({ band: b, y: round2(stripeY), h: round2(bottom - stripeY) });
+        started = true;
+      }
+    }
     const items = new Map();
     columns.forEach((col, c) => col.forEach((id) => items.set(id, { col: c, y: Math.round((top.get(id) + shift) * 100) / 100, h: height(id) })));
-    const bottom = maxBottom + shift;
 
     const original = new Map(nodes.map((n) => [String(n.id), n.id]));
     const positions = new Map();
@@ -258,7 +338,9 @@
     const heightPx = Math.max(PADDING * 2 + TOP_EXTRA + NODE_H, bottom + backBand + PADDING);
 
     // `routes` is keyed by "from\0to" with the card ids as strings.
-    return { positions, width, height: heightPx, routes, order: columns, backEdges: graph.backEdges };
+    const result = { positions, width, height: heightPx, routes, order: columns, backEdges: graph.backEdges };
+    if (stripes) result.stripes = stripes;
+    return result;
   }
 
   global.GHDG_LAYOUT = { layout, EMBEDDED_DIMS, FULLSCREEN_DIMS };

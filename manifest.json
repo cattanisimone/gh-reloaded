@@ -51,6 +51,7 @@
         "features/dependency-graph/palette.js",
         "features/dependency-graph/order.js",
         "features/dependency-graph/route.js",
+        "features/dependency-graph/milestones.js",
         "features/dependency-graph/layout.js",
         "features/dependency-graph/transitive.js",
         "features/dependency-graph/lineage.js",
