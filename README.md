@@ -76,7 +76,7 @@ Each entry links to its own page with the details, settings and permissions.
 
 ### Projects
 
-- [Dependency graph](features/dependency-graph): a left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, plus a Graph | Gantt switch for a timeline of their Effort.
+- [Dependency graph](features/dependency-graph): a left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, an optional Milestone boxes view that groups the cards by milestone, plus a Graph | Gantt switch for a timeline of their Effort.
 - [Standup mode](features/standup-mode): a compact board presentation that points at stale reviews, orphan blocks, critical path at risk and bottlenecks.
 - [My Issues by project](features/my-issues): adds a List | Group by project switch to the My Issues dashboard, with one tile per Project.
 - [Board dependency arrows](features/board-dependencies) (experimental): draws an arrow between visible board cards where one blocks the other; off by default.
