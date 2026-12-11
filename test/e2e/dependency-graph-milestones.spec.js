@@ -158,7 +158,7 @@ test("saved on with no milestone anywhere: checkbox hidden, today's geometry; th
   const plain = await geometry(root);
   expect(plain.boxes).toEqual([]);
   expect(plain.layers).toEqual(["ghdg-edges", "ghdg-nodes"]);
-  // the same graph with the saved value false: card rects, stage height and the path list (in order) are equal
+  // the same graph with the saved value false: card rects, stage height and the paths are equal
   await seedStorage(context, { ghdgHideTransitive: false, ghdgMilestoneBoxes: false });
   await page.reload();
   const off = page.locator("#ghdg-root");
@@ -179,6 +179,20 @@ test("saved on with no milestone anywhere: checkbox hidden, today's geometry; th
   await expect(check(again)).toBeChecked();
   await expect(again.locator(".ghdg-milestone-box")).toHaveCount(4);
   expect((await stored(worker)).ghdgMilestoneBoxes).toBe(true); // the value was kept the whole time
+});
+
+test("toggling keeps the arrows' incoming order off, and moves only the critical ones last on", async ({ context, page }) => {
+  const root = await open(context, page);
+  await expect(root.locator(".ghdg-node")).toHaveCount(9);
+  const order = () => root.locator("path.ghdg-edge").evaluateAll((ps) => ps.map((p) => `${p.dataset.from}>${p.dataset.to}${p.classList.contains("is-critical") ? "*" : ""}`));
+  const off = await order();
+  await check(root).check();
+  await expect(root.locator(".ghdg-milestone-box")).toHaveCount(4);
+  const on = await order();
+  expect(on).toEqual([...off.filter((e) => !e.endsWith("*")), ...off.filter((e) => e.endsWith("*"))]);
+  await check(root).uncheck();
+  await expect(root.locator(".ghdg-milestone-box")).toHaveCount(0);
+  expect(await order()).toEqual(off); // back to the incoming order, not the one with the critical arrows last
 });
 
 // ---- persistence ------------------------------------------------------------------------------

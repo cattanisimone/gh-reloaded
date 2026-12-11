@@ -326,3 +326,11 @@ test("with bands, a refresh seeded with the previous order keeps every card wher
   const again = layout(nodes, edges, "right", EMBEDDED_DIMS, first.order, bands);
   assert.deepEqual([...again.positions], [...first.positions]);
 });
+
+test("drawOrder: off keeps the incoming order, on puts the critical arrows last in their own order", () => {
+  const edges = [edge(1, 2, { critical: true }), edge(2, 3), edge(3, 4, { critical: true }), edge(1, 4), edge(4, 5)];
+  assert.equal(M.drawOrder(edges, false), edges); // the very same array: nothing is reordered
+  same(M.drawOrder(edges, true).map((e) => `${e.from}>${e.to}`), ["2>3", "1>4", "4>5", "1>2", "3>4"]);
+  assert.equal(edges.length, 5); // the input is not changed
+  same(M.drawOrder([], true), []);
+});

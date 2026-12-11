@@ -311,7 +311,7 @@
       </defs>`;
 
     // With the boxes on the critical path is drawn after the other arrows, on top of them.
-    const drawn = boxesOn ? [...edges.filter((e) => !e.critical), ...edges.filter((e) => e.critical)] : edges;
+    const drawn = window.GHDG_MILESTONES.drawOrder(edges, boxesOn);
     for (const e of drawn) {
       // Routes are keyed by the ids as strings; an edge whose end is not a
       // card (or a repeated edge) has none or shares one.

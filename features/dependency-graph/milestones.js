@@ -85,5 +85,12 @@
     return out;
   }
 
-  global.GHDG_MILESTONES = { isOffered, isActive, bandsOf, labelOf, boxesOf };
+  // The order the arrows are drawn in. Off: the order they came in, untouched.
+  // On: the critical ones last (drawn on top), each group in its incoming order.
+  function drawOrder(edges, boxesOn) {
+    if (!boxesOn) return edges;
+    return [...edges.filter((e) => !e.critical), ...edges.filter((e) => e.critical)];
+  }
+
+  global.GHDG_MILESTONES = { isOffered, isActive, bandsOf, labelOf, boxesOf, drawOrder };
 })(typeof window !== "undefined" ? window : globalThis);
