@@ -1,0 +1,296 @@
+<!doctype html>
+<!--
+  The new "Files changed" page of a pull request (fictional repository acme/web) with review threads,
+  for "Resolved conversations" (Collapse all resolved / Expand all resolved on Files changed).
+
+  Real markup (captured signed in on 2026-11-24 on public cattanisimone/gh-reloaded#141, kept verbatim from
+  pr-files-tree.html): section.stickyHeader__OQ39Id.toolbar__UgdeAp > div.d-flex.file-controls__C6Wwfn >
+  div.d-flex.flex-row.flex-items-center.hide-viewed-progress-on-small__u9jCpF > svg + span.ProgressContainer__b1ofBm
+  + span.sr-only ("N of M files viewed"). Added around it, NOT captured (marked as additions in the fixtures README):
+  the left controls (file tree toggle, "All commits", the title), and after the counter a divider, "Submit review"
+  ("Review" below 800px), the gear button, a divider, an info button and the Comments button; a sticky toolbar;
+  below 400px the counter box is display:none (still in the DOM), below 600px "All commits" and the title go.
+  The review threads follow the issue's signed-in observation of 2026-12-11, not a live capture (reading them needs
+  a signed-in session): thread container [data-marker-id], per-thread toggle button[data-is-first-collapse-button]
+  named "Expand comment" / "Collapse comment" with aria-expanded, the resolved state shown only by a "Resolved"
+  label in the thread header. The diff table is trimmed (data-line-number cells, one row per line).
+  An inline stub opens and closes a thread when its toggle is pressed and remembers it in localStorage like GitHub
+  does ("ghr-thread:<id>"); it counts every press in window.__clicks[<id>].
+
+  The gear button uses Primer's --button-default-bgColor-* / --button-default-borderColor-* variables for rest,
+  :hover and :active, defined with Primer's light values and, under ?dark, its dark values (which get LIGHTER on
+  hover and press), so the native reference behaves as on github.com in both themes.
+
+  URL options (all optional):
+    none           no review thread
+    unresolved     only an unresolved thread (and a closed unresolved one)
+    lazy           the second file is behind "Load diff" (its only thread is resolved)
+    nocounter      no "N / M viewed" counter box (the control goes before "Submit review" / "Review")
+    noanchor       neither counter nor "Submit review" / "Review"
+    deep           the counter box is one level deeper (an extra wrapper div)
+    grouped        "Submit review" is inside file-controls, next to the counter box
+    panel          the Comments panel is open (400px; it holds its own thread cards, one resolved)
+    dark           dark theme
+    naming=legacy  CSS-module names with the old prefix (Name-module__name--hash)
+    sticky1        GitHub ignores the first press of a toggle after load
+    permalink      arrived from a link to a resolved comment: that thread open, the other resolved ones closed
+    noaria         toggles have no aria-expanded, only aria-label
+    bodyresolved   adds an unresolved thread whose comment says "Resolved"
+    big            one 2,500-line diff, no "Load diff"; resolved threads at lines 40 and 2400, unresolved at 1200
+    outdated       one resolved + outdated thread and one unresolved + outdated thread, both open
+    lang=fr        headers and buttons in French
+    lines=N        lines per file (default 60)
+  Test hooks: window.__buildMain(opts) -> html of <main>, window.__clicks, window.__applyMedia().
+-->
+<html lang="en" data-color-mode="light">
+<head>
+<meta charset="utf-8">
+<title>Files changed · acme/web#7</title>
+<style>
+  :root {
+    --fgColor-default: #1f2328; --fgColor-muted: #59636e; --fgColor-success: #1a7f37; --borderColor-default: #d1d9e0;
+    --borderColor-muted: #d1d9e0b3; --bgColor-default: #ffffff; --bgColor-muted: #f6f8fa; --bgColor-emphasis: #25292e;
+    --fgColor-onEmphasis: #ffffff; --bgColor-success-emphasis: #1f883d; --bgColor-open-muted: #dafbe1; --bgColor-attention-muted: #fff8c5;
+    --button-default-fgColor-rest: #25292e;
+    --button-default-bgColor-rest: #f6f8fa; --button-default-bgColor-hover: #eff2f5; --button-default-bgColor-active: #e6eaef;
+    --button-default-borderColor-rest: #d1d9e0; --button-default-borderColor-hover: #d1d9e0; --button-default-borderColor-active: #d1d9e0;
+    --focus-outlineColor: #0969da;
+  }
+  html[data-color-mode="dark"] {
+    --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --fgColor-success: #3fb950; --borderColor-default: #3d444d;
+    --borderColor-muted: #3d444db3; --bgColor-default: #0d1117; --bgColor-muted: #151b23; --bgColor-emphasis: #3d444d;
+    --fgColor-onEmphasis: #ffffff; --bgColor-success-emphasis: #238636; --bgColor-open-muted: #12261e; --bgColor-attention-muted: #2a2000;
+    --button-default-fgColor-rest: #f0f6fc;
+    --button-default-bgColor-rest: #212830; --button-default-bgColor-hover: #262c36; --button-default-bgColor-active: #2a313c;
+    --button-default-borderColor-rest: #3d444d; --button-default-borderColor-hover: #3d444d; --button-default-borderColor-active: #3d444d;
+  }
+  html { overflow-anchor: none; }
+  html, body { margin: 0; background: var(--bgColor-default); color: var(--fgColor-default); font: 14px/21px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .d-flex { display: flex; } .flex-row { flex-direction: row; } .flex-items-center { align-items: center; } .ml-1 { margin-left: 4px; }
+
+  .wrap { display: flex; align-items: flex-start; }
+  .content { flex: 1 1 auto; min-width: 0; }
+  .panel { flex: none; width: 400px; box-sizing: border-box; border-left: 1px solid var(--borderColor-default); padding: 16px; position: sticky; top: 0; min-height: 100vh; }
+  .panel h2 { margin: 0 0 8px; font-size: 14px; }
+  .panel .card { border: 1px solid var(--borderColor-default); border-radius: 6px; margin-bottom: 8px; }
+
+  /* the toolbar: the section is a flex row with an 8px gap, as on the live page */
+  .stickyHeader__OQ39Id, .StickyHeader-module__stickyHeader--k3Fq9 {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+    height: 48px; padding: 0 16px; background: var(--bgColor-default); border-bottom: 1px solid var(--borderColor-default);
+  }
+  .pr-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .file-controls__C6Wwfn, .FileControls-module__fileControls--u8Wz1 { flex: none; }
+  .hide-viewed-progress-on-small__u9jCpF, .Progress-module__hideViewedProgressOnSmall--m2Xd7 { position: relative; display: flex; align-items: center; white-space: nowrap; }
+  .FilesCountText__QkVEDj { font-weight: 600; }
+  .divider { flex: none; width: 1px; height: 16px; background: var(--borderColor-default); }
+  .native-btn {
+    box-sizing: border-box; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; min-width: 28px; margin: 0; padding: 0 8px;
+    font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap;
+    color: var(--button-default-fgColor-rest); background-color: var(--button-default-bgColor-rest);
+    border: 1px solid var(--button-default-borderColor-rest); border-radius: 6px; box-shadow: 0 1px 0 rgba(31,35,40,.04); cursor: pointer;
+    transition: background-color 80ms cubic-bezier(0.65, 0, 0.35, 1), border-color 80ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .native-btn:hover { background-color: var(--button-default-bgColor-hover); border-color: var(--button-default-borderColor-hover); }
+  .native-btn:active { background-color: var(--button-default-bgColor-active); border-color: var(--button-default-borderColor-active); box-shadow: none; }
+  .native-btn:focus-visible { outline: 2px solid var(--focus-outlineColor); outline-offset: -2px; }
+  .native-btn.icon { padding: 0; width: 28px; }
+  .native-btn.primary { color: #fff; background-color: var(--bgColor-success-emphasis); border-color: rgba(31,35,40,.15); }
+  @media (max-width: 600px) { .hide-small { display: none !important; } }
+  @media (max-width: 480px) { .hide-xs { display: none !important; } }
+  @media (max-width: 400px) { .hide-viewed-progress-on-small__u9jCpF, .Progress-module__hideViewedProgressOnSmall--m2Xd7 { display: none; } }
+  @media (max-width: 800px) { .ViewedText__2SeNUb { display: none; } }
+
+  /* diffs */
+  .diffs { padding: 16px; }
+  [role=region] { border: 1px solid var(--borderColor-default); border-radius: 6px; margin-bottom: 16px; }
+  .diff-file-header__CV6GPS { display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--bgColor-muted); border-radius: 6px 6px 0 0; }
+  .diff-file-header__CV6GPS h3 { margin: 0; font-size: 12px; flex: 1; }
+  table.diff { width: 100%; border-collapse: collapse; table-layout: fixed; font: 12px/20px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.diff col.n { width: 48px; }
+  td.num { color: var(--fgColor-muted); text-align: right; padding-right: 8px; height: 20px; }
+  td.code { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  td.thread-cell { padding: 8px; background: var(--bgColor-muted); font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 21px; }
+  .load-diff { margin: 16px; }
+
+  /* a review thread */
+  .thread { border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); }
+  .thread-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+  .thread-toggle { all: unset; box-sizing: border-box; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 6px; }
+  .thread-title { font-size: 12px; color: var(--fgColor-muted); }
+  .Label { font-size: 12px; font-weight: 500; line-height: 18px; padding: 0 7px; border: 1px solid var(--borderColor-default); border-radius: 2em; }
+  .thread-body { padding: 8px 12px; border-top: 1px solid var(--borderColor-default); }
+  .thread-body[hidden] { display: none; }
+  .thread-body p { margin: 0 0 8px; }
+  .thread-body textarea { width: 100%; box-sizing: border-box; height: 32px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const URL_OPTS = {};
+  for (const k of ["none", "unresolved", "lazy", "nocounter", "noanchor", "deep", "grouped", "panel", "sticky1", "permalink", "noaria", "bodyresolved", "big", "outdated"]) URL_OPTS[k] = q.has(k);
+  URL_OPTS.legacy = q.get("naming") === "legacy";
+  URL_OPTS.fr = q.get("lang") === "fr";
+  URL_OPTS.lines = Number(q.get("lines") || 60);
+  if (q.has("dark")) document.documentElement.dataset.colorMode = "dark";
+
+  window.__clicks = {};
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const key = (id) => "ghr-thread:" + id;
+  const remembered = (id) => { try { return localStorage.getItem(key(id)); } catch { return null; } };
+
+  const TEXT = {
+    en: { resolved: "Resolved", outdated: "Outdated", collapse: "Collapse comment", expand: "Expand comment", onLine: "Comment on line", all: "All commits", review: "Submit review", reviewShort: "Review", tree: "Show file tree", settings: "Diff settings", info: "Keyboard shortcuts", comments: "Comments", viewed: "viewed", sr: (n, m) => n + " of " + m + " files viewed", load: "Load diff", loaded: "Load diff" },
+    fr: { resolved: "Résolu", outdated: "Obsolète", collapse: "Réduire le commentaire", expand: "Développer le commentaire", onLine: "Commentaire sur la ligne", all: "Tous les commits", review: "Envoyer la revue", reviewShort: "Revue", tree: "Afficher l'arborescence", settings: "Paramètres du diff", info: "Raccourcis clavier", comments: "Commentaires", viewed: "consultés", sr: (n, m) => n + " sur " + m + " fichiers consultés", load: "Charger le diff", loaded: "Charger le diff" },
+  };
+
+  const CHEVRON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"></path></svg>';
+  const GLYPH = (d) => '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="' + d + '"></path></svg>';
+  const GEAR = "M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm-.571 1.525c-.036.003-.108.036-.123.098l-.289 1.106c-.17.646-.64 1.114-1.176 1.378a4.346 4.346 0 0 0-.485.28c-.505.34-1.139.385-1.723.225l-1.103-.303c-.066-.019-.176-.011-.299.071a6.44 6.44 0 0 0-.56.969c-.045.113-.011.18.047.239l.815.806c.43.426.652 1.01.617 1.616a4.63 4.63 0 0 0 0 .575c.035.606-.187 1.19-.617 1.616l-.815.806c-.058.059-.092.126-.047.239.162.348.35.673.56.969.123.082.233.09.299.071l1.103-.303c.584-.16 1.218-.115 1.723.225.153.103.314.196.485.28.536.264 1.007.732 1.176 1.378l.29 1.106c.014.062.086.095.122.098a6.6 6.6 0 0 0 1.142 0c.036-.003.108-.036.123-.098l.289-1.106c.17-.646.64-1.114 1.176-1.378.171-.084.333-.177.485-.28.505-.34 1.139-.385 1.723-.225l1.103.303c.066.019.176.011.299-.071.21-.296.398-.621.56-.969.045-.113.011-.18-.047-.239l-.815-.806c-.43-.426-.652-1.01-.617-1.616a4.63 4.63 0 0 0 0-.575c-.035-.606.187-1.19.617-1.616l.815-.806c.058-.059.092-.126.047-.239a6.44 6.44 0 0 0-.56-.969c-.123-.082-.233-.09-.299-.071l-1.103.303c-.584.16-1.218.115-1.723-.225a4.346 4.346 0 0 0-.485-.28c-.536-.264-1.007-.732-1.176-1.378l-.29-1.106c-.014-.062-.086-.095-.122-.098a6.6 6.6 0 0 0-1.142 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z";
+  const INFO = "M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z";
+  const TREE = "M1.5 1.75v12.5c0 .138.112.25.25.25H5v-13H1.75a.25.25 0 0 0-.25.25ZM6.5 1.5v13h7.75a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25ZM0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25Z";
+
+  // ---- threads ----
+  // { id, line, resolved, open, outdated, body }
+  function plan(o) {
+    if (o.none) return { f1: [], f2: [] };
+    if (o.unresolved) return { f1: [{ id: "t3", line: 9, resolved: false, open: true, body: "Acme note 3: unresolved, never touched" }, { id: "t8", line: 12, resolved: false, open: false, body: "Acme note 8: unresolved and closed" }], f2: [] };
+    if (o.outdated) return { f1: [{ id: "t5", line: 5, resolved: true, outdated: true, open: true, body: "Acme note 5: resolved and outdated" }, { id: "t6", line: 9, resolved: false, outdated: true, open: true, body: "Acme note 6: unresolved and outdated" }], f2: [] };
+    if (o.big) return { f1: [{ id: "t1", line: 40, resolved: true, open: true, body: "Acme note 1: resolved, early" }, { id: "t3", line: 1200, resolved: false, open: true, body: "Acme note 3: unresolved, middle" }, { id: "t2", line: 2400, resolved: true, open: true, body: "Acme note 2: resolved, late" }], f2: [] };
+    if (o.permalink) return { f1: [{ id: "t1", line: 3, resolved: true, open: true, body: "Acme note 1: please rename this line" }, { id: "t2", line: 6, resolved: true, open: false, body: "Acme note 2: resolved" }, { id: "t3", line: 9, resolved: false, open: true, body: "Acme note 3: unresolved, never touched" }], f2: [{ id: "t4", line: 4, resolved: true, open: false, body: "Acme note 4: resolved" }] };
+    const f1 = [
+      { id: "t1", line: 3, resolved: true, open: true, body: "Acme note 1: please rename this line" },
+      { id: "t2", line: 6, resolved: true, open: true, body: "Acme note 2: resolved" },
+      { id: "t3", line: 9, resolved: false, open: true, body: "Acme note 3: unresolved, never touched" },
+    ];
+    if (o.bodyresolved) f1.push({ id: "t7", line: 12, resolved: false, open: true, body: "Resolved" });
+    const f2 = [{ id: "t4", line: 4, resolved: true, open: true, body: "Acme note 4: resolved" }];
+    if (o.lazy) return { f1: [f1[2]], f2 };
+    return { f1, f2 };
+  }
+
+  function threadHtml(t, o) {
+    const T = TEXT[o.fr ? "fr" : "en"];
+    const stored = remembered(t.id);
+    const open = stored === "open" ? true : stored === "closed" ? false : t.open;
+    const labels = (t.outdated ? '<span class="Label">' + T.outdated + "</span>" : "") + (t.resolved ? '<span class="Label">' + T.resolved + "</span>" : "");
+    const aria = (o.noaria ? "" : ' aria-expanded="' + open + '"') + ' aria-label="' + (open ? T.collapse : T.expand) + '"';
+    return '<div data-marker-id="' + t.id + '" class="thread review-thread__x7">' +
+      '<div class="thread-header"><button type="button" class="thread-toggle" data-is-first-collapse-button' + aria + ">" + CHEVRON + "</button>" +
+      '<span class="thread-title">' + T.onLine + " R" + t.line + "</span>" + labels + "</div>" +
+      '<div class="thread-body"' + (open ? "" : " hidden") + '><div class="markdown-body"><p>' + esc(t.body) + '</p></div><form><textarea aria-label="Reply"></textarea></form></div></div>';
+  }
+
+  // ---- diffs ----
+  function tableHtml(path, count, threads, o) {
+    const byLine = new Map(threads.map((t) => [t.line, t]));
+    let rows = "";
+    for (let i = 1; i <= count; i++) {
+      rows += '<tr class="diffLineRow__K43czL"><td class="num newDiffLineNumber__zAip2k" data-diff-cell="line-number" data-line-number="' + i + '">' + i + '</td><td class="code diffTextCell__iDACzF" data-diff-cell="text" data-line-number="' + i + '"><code>line ' + i + " of " + esc(path) + "</code></td></tr>";
+      const t = byLine.get(i);
+      if (t) rows += '<tr class="thread-row"><td colspan="2" class="thread-cell">' + threadHtml(t, o) + "</td></tr>";
+    }
+    return '<table aria-label="Diff for: ' + esc(path) + '" class="diff tab-size width-full diffLines__Iq8Z6r"><colgroup><col class="n"><col></colgroup><tbody>' + rows + "</tbody></table>";
+  }
+  function regionHtml(id, path, inner) {
+    return '<div role="region" id="' + id + '" class="diffTargetable__jbrCub diff__GZFl4M"><div class="diffHeaderWrapper__INiK1j"><div class="diff-file-header__CV6GPS"><h3 class="file-name__8GKEHg"><code>' + esc(path) + "</code></h3></div></div>" + inner + "</div>";
+  }
+
+  function buildMain(opts) {
+    const o = Object.assign({ lines: 60 }, opts || {});
+    const T = TEXT[o.fr ? "fr" : "en"];
+    const p = plan(o);
+    const big = !!o.big;
+    const files = big ? 1 : 2;
+    const n = o.big ? 2500 : o.lines;
+    const sec = o.legacy ? "StickyHeader-module__stickyHeader--k3Fq9 Toolbar-module__toolbar--p4Zr8" : "stickyHeader__OQ39Id toolbar__UgdeAp";
+    const fc = o.legacy ? "d-flex FileControls-module__fileControls--u8Wz1" : "d-flex file-controls__C6Wwfn";
+    const hv = o.legacy ? "d-flex flex-row flex-items-center Progress-module__hideViewedProgressOnSmall--m2Xd7" : "d-flex flex-row flex-items-center hide-viewed-progress-on-small__u9jCpF";
+    const ring = '<svg data-circumference="38" height="16" role="presentation" width="16" style="transform: rotate(-90deg)"><circle cx="50%" cy="50%" fill="transparent" r="6" stroke="var(--borderColor-default)" stroke-width="2"></circle></svg>';
+    const counterBox = '<div class="' + hv + '">' + ring + '<span aria-hidden="true" class="ml-1 ProgressContainer__b1ofBm"><span class="FilesCountText__QkVEDj">0</span> / <span class="FilesCountText__QkVEDj">' + files + '</span> <span class="ViewedText__2SeNUb">' + T.viewed + '</span></span><span class="sr-only">' + T.sr(0, files) + "</span></div>";
+    const submit = '<button type="button" class="native-btn primary" data-review>' + T.review + "</button>";
+    let fileControls = "";
+    if (!o.nocounter && !o.noanchor) {
+      let inner = counterBox;
+      if (o.grouped) inner = counterBox + '<span class="divider" aria-hidden="true"></span>' + submit;
+      fileControls = '<div class="' + fc + '"' + (o.grouped ? ' style="gap:8px;align-items:center"' : "") + ">" + inner + "</div>";
+      if (o.deep) fileControls = '<div class="deep-wrap" style="flex:none">' + fileControls + "</div>";
+    }
+    const reviewBtn = o.noanchor || o.grouped ? "" : submit;
+    const toolbar =
+      '<section class="' + sec + '">' +
+      '<button type="button" class="native-btn icon" aria-label="' + T.tree + '">' + GLYPH(TREE) + "</button>" +
+      '<button type="button" class="native-btn hide-small">' + T.all + " " + CHEVRON + "</button>" +
+      '<span class="pr-title">Resolved conversations #7</span>' +
+      fileControls +
+      (o.grouped || o.nocounter || o.noanchor ? "" : '<span class="divider hide-xs" aria-hidden="true"></span>') +
+      (o.nocounter && !o.noanchor ? '<span class="divider hide-xs" aria-hidden="true"></span>' : "") +
+      reviewBtn +
+      '<button type="button" class="native-btn icon" aria-label="' + T.settings + '" data-gear>' + GLYPH(GEAR) + "</button>" +
+      '<span class="divider hide-xs" aria-hidden="true"></span>' +
+      '<button type="button" class="native-btn icon hide-xs" aria-label="' + T.info + '">' + GLYPH(INFO) + "</button>" +
+      '<button type="button" class="native-btn comments" aria-label="' + T.comments + '"><span class="hide-xs">' + T.comments + "</span> 2</button>" +
+      "</section>";
+
+    let diffs = regionHtml("diff-0a1b", "src/app.js", tableHtml("src/app.js", n, p.f1, o));
+    if (!big) {
+      diffs += o.lazy
+        ? regionHtml("diff-2c3d", "README.md", '<div class="lazy"><button type="button" class="load-diff native-btn" data-load>' + T.load + "</button></div>")
+        : regionHtml("diff-2c3d", "README.md", tableHtml("README.md", n, p.f2, o));
+    }
+    const panel = o.panel
+      ? '<aside class="panel" aria-label="' + T.comments + '"><h2>' + T.comments + "</h2>" +
+        '<div class="card">' + threadHtml({ id: "c1", line: 3, resolved: true, open: false, body: "Panel card: resolved" }, o) + "</div>" +
+        '<div class="card">' + threadHtml({ id: "c2", line: 9, resolved: false, open: true, body: "Panel card: unresolved" }, o) + "</div></aside>"
+      : "";
+    return '<main class="page"><div class="wrap"><div class="content">' + toolbar + '<div class="diffs">' + diffs + "</div></div>" + panel + "</div></main>";
+  }
+  window.__buildMain = buildMain;
+
+  document.getElementById("root").innerHTML = buildMain(URL_OPTS);
+
+  // ---- the stub of GitHub's own behaviour (delegated, so it survives a swapped <main>) ----
+  function setOpen(th, open, save) {
+    const T = TEXT[URL_OPTS.fr ? "fr" : "en"];
+    const body = th.querySelector(".thread-body");
+    const btn = th.querySelector("button[data-is-first-collapse-button]");
+    body.hidden = !open;
+    if (!URL_OPTS.noaria) btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", open ? T.collapse : T.expand);
+    if (save) { try { localStorage.setItem(key(th.getAttribute("data-marker-id")), open ? "open" : "closed"); } catch {} }
+  }
+  let ignored = false;
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target : e.target.parentElement;
+    const toggle = t && t.closest("button[data-is-first-collapse-button]");
+    if (toggle) {
+      const th = toggle.closest("[data-marker-id]");
+      const id = th.getAttribute("data-marker-id");
+      window.__clicks[id] = (window.__clicks[id] || 0) + 1;
+      if (URL_OPTS.sticky1 && !ignored) { ignored = true; return; }
+      setOpen(th, th.querySelector(".thread-body").hidden, true);
+      return;
+    }
+    const load = t && t.closest("[data-load]");
+    if (load) {
+      const region = load.closest("[role=region]");
+      region.querySelector(".lazy").outerHTML = tableHtml("README.md", URL_OPTS.lines, plan(Object.assign({}, URL_OPTS, { lazy: false })).f2, URL_OPTS);
+    }
+  });
+
+  // "Submit review" reads "Review" below 800px, as on the live page.
+  const mq = matchMedia("(max-width: 800px)");
+  window.__applyMedia = () => {
+    const T = TEXT[URL_OPTS.fr ? "fr" : "en"];
+    for (const b of document.querySelectorAll("[data-review]")) b.textContent = mq.matches ? T.reviewShort : T.review;
+  };
+  mq.addEventListener("change", window.__applyMedia);
+  window.__applyMedia();
+})();
+</script>
+</body>
+</html>

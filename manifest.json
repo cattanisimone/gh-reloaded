@@ -219,6 +219,8 @@
         "features/actions-log-shortcuts/content.js",
         "features/resolved-conversations/model.js",
         "features/resolved-conversations/content.js",
+        "features/resolved-conversations/files-model.js",
+        "features/resolved-conversations/files.js",
         "features/split-one-column/model.js",
         "features/split-one-column/content.js",
         "features/viewed-folders/model.js",
@@ -230,6 +232,7 @@
         "features/image-gallery/content.css",
         "features/actions-log-shortcuts/content.css",
         "features/resolved-conversations/content.css",
+        "features/resolved-conversations/files.css",
         "features/split-one-column/content.css",
         "features/viewed-folders/content.css",
         "features/sort-order/content.css"
