@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #174 Collapse all resolved / Expand all resolved on Files changed</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  h3{font-size:14px;margin:16px 0 6px;color:var(--muted)}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12.5px;overflow-wrap:anywhere} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto}
+  /* mockup */
+  .tb{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12px;white-space:nowrap;min-width:min-content}
+  .tb .grow{flex:1 1 auto}
+  .b{display:inline-flex;align-items:center;gap:4px;height:28px;box-sizing:border-box;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#f6f8fa;color:var(--fg);font:500 12px/18px inherit;font-family:inherit}
+  .b.i{width:28px;padding:0;justify-content:center}
+  .b.p{background:#1f883d;color:#fff;border-color:rgba(31,35,40,.15)}
+  .cnt{display:inline-flex;align-items:center;gap:4px;color:var(--muted)} .ring{width:12px;height:12px;border:2px solid var(--line);border-radius:50%;box-sizing:border-box}
+  .sep{width:1px;height:20px;background:var(--line)}
+  .ttl{font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+  .lbl{font-size:12px;color:var(--muted);margin:10px 0 4px}
+  .thr{border:1px solid var(--line);border-radius:6px;margin:6px 0 0 60px;font-size:12px;background:#fff}
+  .thr .h{display:flex;align-items:center;gap:6px;padding:4px 8px;color:var(--muted)} .thr .h .g{flex:1}
+  .thr .bd{border-top:1px solid var(--line);padding:6px 8px}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:11px}
+  .dark{background:#0d1117;color:#f0f6fc;border-color:#3d444d} .dark .b{background:#212830;color:#f0f6fc;border-color:#3d444d} .dark .cnt{color:#9198a1} .dark .sep{background:#3d444d} .dark .b.p{background:#238636;color:#fff}
+  .focus{outline:2px solid #0969da;outline-offset:-2px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .ok{color:var(--ok)} .bad{color:var(--bad)}
+</style></head><body><main>
+  <h1>#174 · Collapse all resolved / Expand all resolved on Files changed</h1>
+  <p class="meta">Issue <a href="https://github.com/cattanisimone/gh-reloaded/issues/174">cattanisimone/gh-reloaded#174</a> · Size: normal · Goal: one toolbar button on a pull request's new Files changed tab that closes every expanded resolved review thread in one click, and opens them again, through GitHub's own per-thread buttons.</p>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>On <b>Files changed</b> (the new experience), a button sits first in the toolbar's right-hand group, just before <b>N / M viewed</b>: <b>Collapse all resolved</b> when at least one resolved thread is open, <b>Expand all resolved</b> when all are closed.</li>
+    <li>One click closes (or opens) every resolved thread on the page by pressing each thread's own toggle; unresolved threads never change. GitHub remembers the state as if you had clicked each one; the extension stores nothing and sends nothing.</li>
+    <li>No resolved thread on the page: no button, the toolbar is untouched. Threads that arrive later ("Load diff", navigation) update the button.</li>
+    <li>Toolbar narrower than 900 px (768 px window, Comments panel open, phones): icon-only button (fold / unfold) with the label as accessible name and tooltip.</li>
+    <li>Part of the existing <b>Resolved conversations</b> feature: the same switch in Settings → Features turns it on and off with the Conversation-tab bar.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <p class="meta">Static HTML after the issue's mockups (real captures with the control drawn in). New parts are dashed. Fictional data.</p>
+  <div class="scroll">
+    <div class="lbl">Before (today): no extension control</div>
+    <div class="tb"><span class="b i">▯</span><span class="b">⫶ All commits ▾</span><span class="grow"></span><span class="cnt"><span class="ring"></span><b>0</b> / <b>2</b> viewed</span><span class="sep"></span><span class="b p">Submit review ▾</span><span class="b i">✱</span><span class="sep"></span><span class="b i">ⓘ</span><span class="b">▤ 2</span></div>
+    <div class="lbl">After, ≥ 1 resolved thread open (1280 px, toolbar ≥ 900 px)</div>
+    <div class="tb"><span class="b i">▯</span><span class="b">⫶ All commits ▾</span><span class="grow"></span><span class="b new"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v4M5.5 3.5 8 6l2.5-2.5M8 15v-4M5.5 12.5 8 10l2.5 2.5M2 8h12" stroke="currentColor" fill="none" stroke-width="1.4"/></svg>Collapse all resolved</span><span class="cnt"><span class="ring"></span><b>0</b> / <b>2</b> viewed</span><span class="sep"></span><span class="b p">Submit review ▾</span><span class="b i">✱</span><span class="sep"></span><span class="b i">ⓘ</span><span class="b">▤ 2</span></div>
+    <div class="thr"><div class="h">⌄ Comment on line R3 <span class="g"></span><span class="pill">Resolved</span></div><div class="bd">Acme note 1: please rename this line</div></div>
+    <div class="thr"><div class="h">› Comment on line R6 <span class="g"></span><span class="pill">Resolved</span></div></div>
+    <div class="thr"><div class="h">⌄ Comment on line R9 <span class="g"></span></div><div class="bd">Acme note 3: unresolved, never touched</div></div>
+    <div class="lbl">After the click: every resolved thread is a one-line "Resolved" row, focus stays on the button (ring), status "1 resolved conversation collapsed"</div>
+    <div class="tb"><span class="b i">▯</span><span class="b">⫶ All commits ▾</span><span class="grow"></span><span class="b new focus"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v4M5.5 2.5 8 0M8 6l-2.5-2.5M8 15v-4M2 8h12" stroke="currentColor" fill="none" stroke-width="1.4"/></svg>Expand all resolved</span><span class="cnt"><span class="ring"></span><b>0</b> / <b>2</b> viewed</span><span class="sep"></span><span class="b p">Submit review ▾</span><span class="b i">✱</span><span class="sep"></span><span class="b i">ⓘ</span><span class="b">▤ 2</span></div>
+    <div class="grid">
+      <div><div class="lbl">Sticky toolbar with the Comments panel open (toolbar &lt; 900 px): icon-only</div>
+        <div class="tb"><span class="b i">▯</span><span class="ttl">rv137 resolved conversations #63</span><span class="grow"></span><span class="b i new" title="Collapse all resolved">⇕</span><span class="cnt"><span class="ring"></span>0 / 2 viewed</span><span class="b p">Submit review ▾</span></div></div>
+      <div><div class="lbl">320 px: GitHub hides the counter; the icon sits before "Review"</div>
+        <div class="tb" style="width:290px;box-sizing:border-box"><span class="b i">▯</span><span class="grow"></span><span class="b i new">⇕</span><span class="b p">Review ▾</span><span class="b i">ⓘ</span><span class="b i">…</span></div></div>
+      <div><div class="lbl">No resolved thread: no button, toolbar identical to today</div>
+        <div class="tb"><span class="b i">▯</span><span class="b">All commits ▾</span><span class="grow"></span><span class="cnt"><span class="ring"></span>0 / 2 viewed</span><span class="b p">Submit review ▾</span></div></div>
+      <div><div class="lbl">Dark theme: GitHub's default-button colours via Primer variables</div>
+        <div class="tb dark"><span class="b i">▯</span><span class="grow"></span><span class="b new">Collapse all resolved</span><span class="cnt"><span class="ring"></span>0 / 2 viewed</span><span class="sep"></span><span class="b p">Submit review ▾</span></div></div>
+    </div>
+  </div>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>The issue's approved mockups (<code>174-image-collapse-resolved-toolbar.png</code>, <code>174-image-keyboard-focus.png</code>, <code>174-image-icon-only-768.png</code>, <code>174-image-icon-only-320.png</code>, <code>174-image-icon-only-narrow-toolbar.png</code>, <code>174-image-collapse-resolved-dark.png</code>) and the native settings (gear) button of the same toolbar row, a default small Primer button: 28 px high, 6 px radius, 1 px border, <code>--button-default-bgColor-rest</code> fill. Measured on the keyboard-focus mockup at 1280 px: the control's border box spans x 697–833 (137 px), the counter's ring starts at x 843, the gear button is 28 px wide.</td></tr>
+    <tr><th>Anchor</th><td>The border box of the "N / M viewed" counter (the element of the toolbar's right-hand group that holds the progress ring and the screen-reader text "N of M files viewed"): the control is its previous sibling, its right border edge one parent gap left of the counter's left border edge. Without a counter in the DOM: the border box of the "Submit review" / "Review" button, same rule. Rejected: the visually hidden "N of M files viewed" span (1 px, absolutely positioned) and the toolbar section's own box, which would put the control at the far left.</td></tr>
+    <tr><th>Width</th><td>Hugs its content, like the native buttons of the row: with the label about 137 px at 1280 px (icon 16 px + 4 px gap + label, padding 0 8px); icon-only, a 28 × 28 px square that matches the native gear button. No cap and no minimum other than the 28 px of the icon-only state.</td></tr>
+    <tr><th>Responsive</th><td>Decided by the toolbar's own width (ResizeObserver), not the window: ≥ 900 px label; &lt; 900 px icon-only. 1500 / 1100 px without the Comments panel: label. 1280 px with the Comments panel open: icon-only. 800 / 768 px: icon-only, before the counter ("0 / 2"). 390 / 320 px: icon-only; GitHub hides the counter at this width, so the icon is visually just before "Review". The toolbar never gains a second row and nothing overlaps; in the sticky state the pull request title is the element that gives way (GitHub's own ellipsis).</td></tr>
+    <tr><th>Native controls</th><td>Every native control keeps its size, order and position: file-tree toggle, "All commits", the counter, "Submit review" / "Review", gear, info, Comments, Copilot. Unacceptable: a native control clipped, crushed, wrapped, hidden or moved to the left of the control; any margin on the control (the parent's gap spaces it). No native control is cloned, restyled or re-parented.</td></tr>
+    <tr><th>Evidence</th><td>Not verified on live github.com: the new Files changed experience is served only to signed-in readers. An anonymous live probe on 2026-12-11 of a public cli/cli pull request got the classic page (<code>/changes</code> redirects to <code>/files</code>, 0 <code>[data-marker-id]</code>), which is out of scope. Fixture e2e (<code>pr-files-resolved.html</code>, layout mirroring the mockup's toolbar) before and after at the same state and the same viewport (1500, 1280, 1280 + panel, 768, 390, 320), light and dark. The maintainer checks the live signed-in page (see Test plan, Live check).</td></tr>
+    <tr><th>Expected</th><td>Control height = gear button height (28 px ±0.5) and radius 6 px; border 1 px. Gap control → counter = the group's own gap between the counter and its right neighbour ±1 px (no margin). Icon-only width = height ±0.5 px. Toolbar height before = after ±0 px. The counter, "Submit review" and every control to its right keep x ±1 px; the left group keeps x ±1 px. Focus ring 2 px <code>#0969da</code> at offset −2 px. Toolbar screenshot with no resolved thread is pixel-identical with the feature on and off. After Collapse the first visible diff line moves 0 ±2 px.</td></tr>
+  </table>
+
+  <h2>Route matrix</h2>
+  <table>
+    <tr><th>Route / view</th><th>What happens</th><th>Getting back</th></tr>
+    <tr><td><code>/pull/N/files</code>, <code>/pull/N/changes</code> (new experience, incl. a commit range <code>/files/a..b</code>)</td><td>This control (when ≥ 1 resolved thread is in the DOM)</td><td>—</td></tr>
+    <tr><td><code>/pull/N</code> Conversation</td><td>The existing bar of #136, unchanged; no toolbar control</td><td>Tabs; back / forward: each page shows only its own control, exactly one</td></tr>
+    <tr><td>Commits, Checks tabs; <code>/pull/N/commits/sha</code></td><td>Nothing (out of the issue's scope)</td><td>—</td></tr>
+    <tr><td>Classic Files changed (signed out, or classic opted in)</td><td>Nothing: its threads have no <code>[data-marker-id]</code> toggle, so no thread is recognised</td><td>—</td></tr>
+    <tr><td>Comments side panel</td><td>Not touched; its thread cards are never counted (only threads inside a diff region count)</td><td>—</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 860 250" width="100%" role="img" aria-label="Moving parts: page events feed a debounced scan that reads threads and the toolbar anchor, then renders the control; a click presses each thread's own toggle, verifies, retries once and announces.">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="#59636e"/></marker></defs>
+    <g font-size="12" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" fill="#1f2328">
+      <rect x="10" y="20" width="170" height="78" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="20" y="40" font-weight="600">Triggers</text><text x="20" y="58">DOM mutations (debounced)</text><text x="20" y="74">path poll, popstate, turbo</text><text x="20" y="90">ResizeObserver (toolbar)</text>
+      <rect x="230" y="20" width="200" height="78" rx="6" fill="#fff" stroke="#0969da"/><text x="240" y="40" font-weight="600">scan() in files.js</text><text x="240" y="58">route? enabled? (ghrcEnabled)</text><text x="240" y="74">threads → descriptors</text><text x="240" y="90">anchor: counter | Review</text>
+      <rect x="480" y="20" width="170" height="78" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="490" y="40" font-weight="600">files-model.js (pure)</text><text x="490" y="58">resolved? open?</text><text x="490" y="74">label / mode / status</text><text x="490" y="90">compact = width &lt; 900</text>
+      <rect x="700" y="20" width="150" height="78" rx="6" fill="#fff" stroke="#1a7f37"/><text x="710" y="40" font-weight="600">render</text><text x="710" y="58">0 resolved → remove</text><text x="710" y="74">else 1 button per</text><text x="710" y="90">toolbar, before anchor</text>
+      <path d="M180 59H228" stroke="#59636e" marker-end="url(#a)"/><path d="M430 59H478" stroke="#59636e" marker-end="url(#a)"/><path d="M650 59H698" stroke="#59636e" marker-end="url(#a)"/>
+      <rect x="10" y="150" width="170" height="78" rx="6" fill="#fff" stroke="#0969da"/><text x="20" y="170" font-weight="600">click</text><text x="20" y="188">record first visible</text><text x="20" y="204">diff line (scroll anchor)</text>
+      <rect x="230" y="150" width="200" height="78" rx="6" fill="#fff" stroke="#0969da"/><text x="240" y="170" font-weight="600">press own toggles</text><text x="240" y="188">button[data-is-first-collapse-</text><text x="240" y="204">button] of the targets only</text>
+      <rect x="480" y="150" width="170" height="78" rx="6" fill="#fff" stroke="#0969da"/><text x="490" y="170" font-weight="600">settle ≤ 1.5 s, re-read</text><text x="490" y="188">still wrong → 1 more press</text><text x="490" y="204">settle, re-read</text>
+      <rect x="700" y="150" width="150" height="78" rx="6" fill="#fff" stroke="#1a7f37"/><text x="710" y="170" font-weight="600">finish</text><text x="710" y="188">restore scroll anchor</text><text x="710" y="204">label + role=status</text><text x="710" y="220">focus stays on button</text>
+      <path d="M180 189H228" stroke="#59636e" marker-end="url(#a)"/><path d="M430 189H478" stroke="#59636e" marker-end="url(#a)"/><path d="M650 189H698" stroke="#59636e" marker-end="url(#a)"/><path d="M765 98V148" stroke="#59636e" marker-end="url(#a)"/>
+    </g></svg></div>
+  <h3>Reading the page (selectors from the issue's signed-in observation of 2026-12-11; every class match is a stable middle)</h3>
+  <table>
+    <tr><th>What</th><th>Rule</th></tr>
+    <tr><td>Thread</td><td><code>[data-marker-id]</code> inside a diff region (<code>[role="region"][id^="diff-"]</code> or a <code>table[aria-label^="Diff for"]</code>'s file container) that contains a <code>button[data-is-first-collapse-button]</code>. Threads in the Comments panel are outside any diff region.</td></tr>
+    <tr><td>Resolved</td><td>A leaf element whose visible text is exactly <code>Resolved</code> in the thread's header: the part of the thread before its first comment body (<code>.markdown-body</code>, <code>textarea</code>, <code>form</code>). A comment that just says "Resolved" never counts.</td></tr>
+    <tr><td>Open / closed</td><td><code>aria-expanded</code> of the toggle when present; else its <code>aria-label</code> ("Collapse comment" = open, "Expand comment" = closed); else unknown → the thread is ignored.</td></tr>
+    <tr><td>Toolbar anchor</td><td>Counter: the element whose screen-reader text matches <code>/^\d+ of \d+ files? viewed$/</code>, lifted to its ancestor that is a direct child of the right-hand group; or visible text <code>N / M</code>. Else the button whose visible text is "Submit review" or "Review". Neither → no control, no error, retry on the next scan; never a floating button, never inside a thread.</td></tr>
+    <tr><td>Toolbar width</td><td><code>closest('[class*="toolbar"]')</code> of the anchor (fixture class <code>toolbar__UgdeAp</code>, captured signed in on 2026-11-24), then <code>[class*="stickyHeader"]</code>, then the right-hand group's parent. Measurement only; it never changes where the control goes.</td></tr>
+  </table>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>features/resolved-conversations/files-model.js</code> (new)</td><td>Pure rules as <code>globalThis.GHRCF_MODEL</code>: <code>isRoute</code>, <code>classify(descriptor)</code> (resolved, open, unknown), <code>buttonLabel</code>, <code>status</code> (singular / plural / "K of N"), <code>compact(width)</code>, <code>COMPACT_PX = 900</code>, <code>SETTLE_MS</code>.</td><td>Unit-testable without a DOM.</td></tr>
+    <tr><td><code>features/resolved-conversations/files.js</code> (new)</td><td>Content script: scan, anchor, render (native <code>&lt;button type="button"&gt;</code>, inline Octicon fold / unfold SVG <code>aria-hidden</code>, label span, CSS tooltip in icon-only mode, an empty polite <code>role="status"</code> made with the button), click flow with settle, one retry, scroll anchor; observers; reads <code>ghrcEnabled</code>.</td><td>The issue's behaviour 1–10.</td></tr>
+    <tr><td><code>features/resolved-conversations/files.css</code> (new)</td><td>Small default Primer button through Primer variables with light fallbacks (rest / hover / active, focus ring 2 px <code>#0969da</code> offset −2 px), <code>font-family: inherit</code>, no margin; icon-only square; tooltip; visually hidden status.</td><td>Native look in light and dark.</td></tr>
+    <tr><td><code>manifest.json</code> <b>(shared)</b></td><td>Add the two scripts after <code>resolved-conversations/content.js</code> and the CSS, in the existing <code>https://github.com/*</code> entry. No permission, no version change.</td><td>Load the script.</td></tr>
+    <tr><td><code>options/options.html</code> <b>(shared)</b></td><td>The Resolved conversations row description also names Files changed. Same switch, same key, same default.</td><td>Settings tell the truth.</td></tr>
+    <tr><td><code>test/e2e/fixtures/pr-files-resolved.html</code> + README row</td><td>New fixture (below).</td><td>Deterministic e2e.</td></tr>
+    <tr><td><code>test/unit/resolved-conversations-files-model.test.js</code>, <code>test/e2e/resolved-conversations-files*.spec.js</code></td><td>New tests (Test plan).</td><td>—</td></tr>
+    <tr><td>Materials: <code>README.md</code> Features line, <code>features/resolved-conversations/README.md</code>, <code>screenshots/resolved-conversations.svg</code>, <code>PRIVACY.md</code> (<code>ghrcEnabled</code> wording: bar and Files changed button, still no request and nothing stored)</td><td>Docs in the same pull request.</td><td>Keep docs in sync.</td></tr>
+  </table>
+
+  <h2>Data, permissions, privacy</h2>
+  <p>None new. No token, no request, no new permission or host, no new storage key. Reads only the page; reuses the existing <code>ghrcEnabled</code> switch. GitHub's own per-thread memory is what keeps the state after a reload.</p>
+
+  <h2>Test plan</h2>
+  <p class="meta">Fixture <code>pr-files-resolved.html</code>: the new Files changed page of fictional acme/web#7 with the toolbar layout of the mockups (left group: tree toggle, "All commits"; right group: counter with ring and sr-only "N of M files viewed", divider, "Submit review", gear, divider, info, Comments; real class names <code>stickyHeader__OQ39Id toolbar__UgdeAp</code>, <code>hide-viewed-progress-on-small__u9jCpF</code>, <code>ProgressContainer__b1ofBm</code>, a sticky header; as in the mockups, at 768 px the counter reads "0 / 2" and the button "Review", at 320 px the counter is hidden), diff regions with threads (<code>[data-marker-id]</code>, <code>button[data-is-first-collapse-button]</code> with <code>aria-label</code> Expand/Collapse comment, the "Resolved" pill in the header). An inline stub toggles threads and remembers them in <code>localStorage</code> like GitHub. Options: <code>?none</code> <code>?unresolved</code> <code>?lazy</code> (a file behind "Load diff") <code>?nocounter</code> <code>?noanchor</code> <code>?panel</code> <code>?dark</code> <code>?naming=legacy</code> (<code>…-module__</code> classes) <code>?sticky1</code> (first press after load ignored) <code>?permalink</code> <code>?noaria</code> (only <code>aria-label</code>) <code>?bodyresolved</code> (an unresolved comment whose body is "Resolved") <code>?big</code> (2,500 lines). The thread markup is not a live capture (sign-in needed): it follows the issue's recorded observation and is named so in the README.</p>
+  <table>
+    <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+    <tr><td>Detection (Verification)</td><td>unit</td><td><code>classify</code>: resolved open / closed, unresolved, "Resolved" only in body, aria-label only, unknown state; page with only unresolved → 0</td></tr>
+    <tr><td>1 label before the counter</td><td>e2e</td><td><code>files.spec</code> "two open resolved + one open unresolved: Collapse all resolved before N / M viewed"</td></tr>
+    <tr><td>2 collapse, focus, status</td><td>e2e</td><td>"Collapse closes resolved only, label flips, focus stays, status '2 resolved conversations collapsed'"</td></tr>
+    <tr><td>3 expand</td><td>e2e</td><td>"Expand opens resolved only; unresolved keep their state; label returns"</td></tr>
+    <tr><td>4 no control, pixel-identical</td><td>e2e</td><td><code>?none</code> / <code>?unresolved</code>: no control; toolbar screenshot on = off</td></tr>
+    <tr><td>5 manual toggle</td><td>e2e</td><td>"opening / closing one resolved thread by hand flips the label without reload"</td></tr>
+    <tr><td>6 reload, nothing stored</td><td>e2e</td><td>"after Collapse and reload threads stay closed (stub memory); localStorage / sessionStorage / cookies / chrome.storage diff contains only the stub's key"</td></tr>
+    <tr><td>7 no side effects</td><td>e2e</td><td>all specs log requests: none besides the document; resolved pills unchanged</td></tr>
+    <tr><td>8 Load diff</td><td>e2e</td><td><code>?lazy</code>: no control before, right label after "Load diff"</td></tr>
+    <tr><td>9 permalink</td><td>e2e</td><td><code>?permalink</code>: one open → Collapse, closes it</td></tr>
+    <tr><td>10 navigation</td><td>e2e</td><td><code>files-nav.spec</code>: Conversation → Files → Conversation, PR 7 → PR 8, back / forward: exactly one control (and the #136 bar only on Conversation)</td></tr>
+    <tr><td>11 narrow</td><td>e2e</td><td><code>files-layout.spec</code>: 768, 390, 1280 + <code>?panel</code>: icon-only, accessible name, tooltip on hover and focus; fits at 320 before "Review"</td></tr>
+    <tr><td>12 sticky</td><td>e2e</td><td>scroll 2,000 px: same position in the stuck toolbar</td></tr>
+    <tr><td>13 keyboard</td><td>e2e</td><td>Tab order "All commits" → control → counter / Review; Enter and Space; focus ring 2 px <code>#0969da</code></td></tr>
+    <tr><td>14 themes</td><td>e2e</td><td>light and <code>?dark</code>: height, radius, border, gaps, x positions of natives (the Expected line), hover darker</td></tr>
+    <tr><td>Boundary: first press ignored</td><td>e2e</td><td><code>?sticky1</code>: retry closes it; label = real final state</td></tr>
+    <tr><td>Anchors</td><td>e2e</td><td>primary anchor (counter) asserted on current and legacy naming; <code>?nocounter</code> → before Review; <code>?noanchor</code> → no control, no error; Comments-panel threads not counted</td></tr>
+    <tr><td>Disabled</td><td>e2e</td><td><code>ghrcEnabled: false</code> → no control; switching on at runtime adds it</td></tr>
+    <tr><td>Scroll anchor</td><td>e2e</td><td>after Collapse the first visible diff line moves 0 ±2 px</td></tr>
+  </table>
+  <p><b>Scope to run:</b> <code>npm run test:unit</code>; <code>resolved-conversations-files*.spec.js</code> ×3 and the existing <code>resolved-conversations*.spec.js</code>, <code>options-layout.spec.js</code>, <code>options-quick-jump.spec.js</code> (they read the row).</p>
+  <p><b>Live check:</b> not possible from the factory: anonymous readers get the classic Files changed (probed 2026-12-11). The maintainer checks, signed in on a playground pull request with ≥ 2 open resolved threads and 1 open unresolved: the selectors in the table above; criteria 1, 2, 11 (panel open), 12, 13 and 14; the Expected line's x positions and gap; and the Option/Alt-click question of the issue.</p>
+
+  <h2>Risks and open questions</h2>
+  <ul>
+    <li>The sticky toolbar may be a second DOM copy, not the same element. Default: one control per toolbar instance that has an anchor; tests assert exactly one per visible toolbar.</li>
+    <li>The thread toggle may not expose <code>aria-expanded</code>. Default: <code>aria-label</code> fallback; a thread whose state cannot be read is ignored (never guessed).</li>
+    <li>GitHub may scroll on toggle. Default: restore the first visible diff line after Collapse only (the issue asks for it after collapsing).</li>
+    <li>A thread resolved while the page is open: picked up by the next scan through the observer; no special path.</li>
+    <li>Many threads: presses are synchronous clicks (no lazy load in Files changed); the scan is O(threads), debounced 150 ms.</li>
+  </ul>
+  <h3>Assumptions</h3>
+  <ul>
+    <li>Extend the existing Resolved conversations feature and its switch - rejected: a new feature with its own switch, because the issue brings "the same pair of actions" and puts any setting out of scope.</li>
+    <li>Status counts the threads acted on ("3 resolved conversations collapsed"), with "K of N" when some did not change after the retry - rejected: the total of resolved threads, because the issue's examples count what the action did.</li>
+    <li>Icon-only tooltip is a CSS tooltip shown on hover and keyboard focus (<code>aria-hidden</code>, the name comes from the visually hidden label) - rejected: <code>title</code>, because it does not show on keyboard focus.</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Classic Files changed experience, Conversation tab (already #136), single-commit pages, resolving or unresolving threads, any setting or stored data, loading diffs.</li>
+  </ul>
+</main></body></html>
