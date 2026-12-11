@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #177 HTML preview falls back to Code + Blame when rendering fails</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  h3{font-size:15px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto}
+  td{overflow-wrap:anywhere} code{overflow-wrap:anywhere} #visual-contract th{width:96px}
+  .ok{color:var(--ok);font-weight:600} .bad{color:var(--bad);font-weight:600}
+  /* mockup */
+  .pair{display:flex;gap:16px;flex-wrap:wrap} .pair>figure{flex:1 1 300px;min-width:0;margin:0}
+  figcaption{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .fv{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+  .fvh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg span{padding:3px 10px;font-size:12px;font-weight:500;background:#f6f8fa;border-left:1px solid var(--line)} .seg span:first-child{border-left:0}
+  .seg .on{background:#fff;box-shadow:inset 0 0 0 1px #d1d9e0;font-weight:600}
+  .fvh .sp{flex:1} .act{border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:#f6f8fa}
+  .err{height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#5f6368;font-size:13px;gap:6px}
+  .err .ico{width:34px;height:28px;border:3px solid #9aa0a6;border-radius:3px}
+  .code{font:12px/20px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 0;height:138px;overflow:hidden}
+  .code div{padding-left:44px;position:relative;white-space:pre} .code div::before{content:attr(data-n);position:absolute;left:0;width:34px;text-align:right;color:#8c959f}
+  .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:0 8px;margin-left:6px}
+  .tag.bad{background:#ffebe9;color:var(--bad)} .tag.ok{background:#dafbe1;color:var(--ok)}
+</style></head><body><main>
+  <h1>#177 · HTML preview falls back to Code + Blame when rendering fails</h1>
+  <p class="meta">Issue: <a href="https://github.com/cattanisimone/gh-reloaded/issues/177">cattanisimone/gh-reloaded#177</a> · Size: normal · Type: <code>fix</code> · Goal: when the file cannot be read (F1) or the preview frame leaves the rendered document (F2), the Preview tab disappears and the file view is GitHub's own Code + Blame, with nothing added.</p>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>A file that cannot be read (no token on a private repository, 401/403/404, network error, rate limit) no longer shows the red “Could not load the file…” message: Preview disappears and <b>Code</b> is selected.</li>
+    <li>A preview that navigates away (relative or fragment link, form, script redirect, meta refresh, at once or later) no longer leaves the browser error page in Preview: same native Code + Blame view.</li>
+    <li>No message, banner, toast, icon or control is added. A reload or a new visit tries the preview again; nothing is stored.</li>
+    <li>A page that renders, even badly, keeps Preview exactly as today. The PR “Files changed” globe button and its preview tab are unchanged.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <p class="meta">File view at 1280 px, light theme, fictional file <code>docs/index.html</code> of <code>acme/web</code>. The “after” state is GitHub's own markup, not something the extension draws; the issue's real captures (“Expected fallback”) are the reference.</p>
+  <div class="pair">
+    <figure><figcaption><span class="tag bad">today</span> Preview stays selected on the browser error page</figcaption>
+      <div class="fv"><div class="fvh"><span class="seg"><span class="on">Preview</span><span>Code</span><span>Blame</span></span><span>12 lines · 418 Bytes</span><span class="sp"></span><span class="act">Raw</span><span class="act">⤢</span></div>
+        <div class="err"><div class="ico"></div><div>raw.githubusercontent.com refused to connect.</div></div></div></figure>
+    <figure><figcaption><span class="tag ok">after the fix</span> native view: no Preview, Code selected, Blame available</figcaption>
+      <div class="fv"><div class="fvh"><span class="seg"><span class="on">Code</span><span>Blame</span></span><span>12 lines · 418 Bytes</span><span class="sp"></span><span class="act">Raw</span></div>
+        <div class="code"><div data-n="1">&lt;!doctype html&gt;</div><div data-n="2">&lt;html lang="en"&gt;</div><div data-n="3">&lt;head&gt;&lt;title&gt;Harbor Cafe&lt;/title&gt;&lt;/head&gt;</div><div data-n="4">&lt;body&gt;</div><div data-n="5">  &lt;a href="about.html"&gt;About&lt;/a&gt;</div><div data-n="6">  …</div></div></div></figure>
+  </div>
+  <p class="meta">Same “after” state for F1 (where “today” shows the red read-failure message) and in focus mode (the expanded overlay closes first). The expand button (⤢) goes away with Preview, as it already does on Code.</p>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>The issue's mockup “Expected fallback” (real capture) and the precise native GitHub element: the blob page's <code>ul[aria-label="File view"]</code> with Code and Blame as rendered with the extension off (live, anonymous: Code <code>aria-pressed="true"</code> and its <code>li[data-selected]</code>, Blame <code>aria-pressed="false"</code>, buttons 28 px high).</td></tr>
+    <tr><th>Anchor</th><td>Nothing new is placed. After the fallback the border box of the native Code button and the border box of the code section (<code>section[class*="blobContentSection"]</code>) sit exactly where they sit with the extension off; the rejected anchor is our former <code>ul.ghhp-tab-list</code>, which is removed with its negative margin.</td></tr>
+    <tr><th>Width</th><td>The code section fills the file view column exactly as with the extension off: width share 1.0 of the same column (no panel left behind, no hidden section).</td></tr>
+    <tr><th>Responsive</th><td>At 1500 / 1100 / 800 / 390 px the after state equals the extension-off baseline at the same width: GitHub's own wrapping of the header row, nothing of ours left to wrap or overlap.</td></tr>
+    <tr><th>Native controls</th><td>Code, Blame, Raw, Copy raw, Download, Symbols keep their native position and size, unchanged from the extension-off baseline; no clipped, hidden or crushed control, and no leftover expand button (toolbar or corner twin).</td></tr>
+    <tr><th>Evidence</th><td>Live anonymous probe of a public <code>.html</code> blob and blame page (native baseline, done for this plan: Code | Blame list and <code>blobContentSection__&lt;hash&gt;</code> present on both routes). F1 on a private repository and F2 with the extension loaded: Not verified on live github.com from the factory (no signed-in session, the extension is not loaded in the anonymous probe); fixture tests on <code>blob-html.html</code> compare after-fallback against extension-off at the same state and same viewport.</td></tr>
+    <tr><th>Expected</th><td>File view list and code section border boxes: dx 0 ±1px, dy 0 ±1px, width 0 ±1px versus the extension-off baseline at 1440 and 390; widthShare of the code section 1.0 ±0.01; zero elements matching <code>.ghhp-tab-list, #ghhp-blob-tab, #ghhp-blob-panel, .ghhp-expand, .ghhp-placeholder</code>; <code>html.ghhp-scroll-lock</code> absent.</td></tr>
+  </table>
+
+  <h2>Route matrix</h2>
+  <table>
+    <tr><th>Route / state when the failure arrives</th><th>Result</th><th>How the reader gets back to Preview</th></tr>
+    <tr><td>Blob, Preview selected (loading or rendered)</td><td>Preview tab, panel and expand buttons removed; Code marked selected; code section shown</td><td>Reload, or leave the file and come back (new visit)</td></tr>
+    <tr><td>Blob, Preview in focus mode</td><td>Focus mode closed (scroll lock, bar, guards, placeholder removed), then as above</td><td>Same</td></tr>
+    <tr><td>Blob, Code already selected (late read failure or late redirect of the hidden frame)</td><td>Code stays; only the Preview tab (and the hidden panel) go away</td><td>Same</td></tr>
+    <tr><td>Blob → Blame → Code, same file, after a fallback</td><td>No Preview on Blame (today a link) nor back on blob: the toggle set is Code | Blame on both, like the extension off</td><td>Same</td></tr>
+    <tr><td>Browser Back / Forward between the failed file and another page</td><td>Arriving on the file from another page is a new visit: Preview is tried again</td><td>n/a</td></tr>
+    <tr><td>Blame route before any failure</td><td>Unchanged (Preview link back to blob); no frame there, so no failure can arrive</td><td>n/a</td></tr>
+    <tr><td>PR Files changed globe button tab</td><td>Unchanged (out of scope, no Code/Blame to fall back to)</td><td>n/a</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 860 300" width="100%" role="img" aria-label="Failure signals: sandbox and preview page report to the content script, which falls back to the native view" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+    <rect x="10" y="20" width="200" height="110" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="20" y="40" font-weight="600">github.com blob page</text><text x="20" y="58">content.js (isolated world)</text>
+    <text x="20" y="80" fill="#0969da">listen “message”: origin =</text><text x="20" y="96" fill="#0969da">extension, source = panel</text><text x="20" y="112" fill="#0969da">frame → fallBackToNative()</text>
+    <rect x="320" y="20" width="220" height="110" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="330" y="40" font-weight="600">preview.html (bare, extension)</text><text x="330" y="58">preview.js</text>
+    <text x="330" y="80" fill="#0969da">F1: every showError path</text><text x="330" y="96" fill="#0969da">F2: “left” from sandbox, or</text><text x="330" y="112" fill="#0969da">a 3rd load of the sandbox frame</text>
+    <rect x="640" y="20" width="210" height="110" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+    <text x="650" y="40" font-weight="600">sandbox.html (opaque origin)</text><text x="650" y="58">sandbox.js: open / write / close</text>
+    <text x="650" y="80" fill="#0969da">then add “pagehide” →</text><text x="650" y="96" fill="#0969da">parent.postMessage</text><text x="650" y="112" fill="#0969da">({ ghhpLeft: true })</text>
+    <rect x="320" y="200" width="220" height="60" rx="6" fill="#fff" stroke="#d1d9e0"/>
+    <text x="330" y="222" font-weight="600">background/html-preview.js</text><text x="330" y="240">unchanged: Contents API read</text>
+    <line x1="430" y1="200" x2="430" y2="132" stroke="#59636e" marker-end="url(#a)"/><text x="436" y="170">resp.ok false → F1</text>
+    <line x1="640" y1="90" x2="542" y2="90" stroke="#59636e" marker-end="url(#a)"/><text x="560" y="84">left</text>
+    <line x1="320" y1="90" x2="212" y2="90" stroke="#59636e" marker-end="url(#a)"/><text x="222" y="84">{ ghhpPreview:</text><text x="222" y="150">“failed”, reason }</text><text x="222" y="166">target origin github.com</text>
+    <line x1="540" y1="60" x2="640" y2="60" stroke="#59636e" marker-end="url(#a)"/><text x="560" y="54">{ html }</text>
+    <text x="10" y="290" fill="#59636e">Reported once per panel. Nothing reads the HTML source and no timer decides anything: only the read result and the frame's own unload / load events.</text>
+  </svg></div>
+
+  <h3>Spike: is F2 reliably observable without a new permission? Yes</h3>
+  <p class="meta">Run for this plan with the extension loaded unpacked in headless Chromium, the preview page in bare mode, the Contents API mocked and <code>raw.githubusercontent.com</code> answering <code>x-frame-options: deny</code>, with a temporary <code>pagehide</code> hook in <code>sandbox.js</code> (reverted). “loads” = <code>load</code> events of the sandbox iframe seen by preview.js.</p>
+  <div class="scroll"><table>
+    <tr><th>Fictional page</th><th>Loads</th><th>pagehide</th><th>Frame ends on</th><th>Verdict</th></tr>
+    <tr><td>Simple mockup</td><td>2</td><td>no</td><td>rendered doc</td><td class="ok">keep Preview</td></tr>
+    <tr><td>Renders but looks wrong (missing CSS/JS, storage throws, script error, blank body)</td><td>2</td><td>no</td><td>rendered doc</td><td class="ok">keep Preview</td></tr>
+    <tr><td>Page that calls <code>document.open/write/close</code> itself on load</td><td>2</td><td>no</td><td>rendered doc</td><td class="ok">keep Preview</td></tr>
+    <tr><td><code>location.hash = "x"</code>; nested iframe; link with <code>target="_blank"</code> clicked</td><td>2</td><td>no</td><td>rendered doc</td><td class="ok">keep Preview</td></tr>
+    <tr><td>Relative link clicked</td><td>3</td><td>yes</td><td>error page</td><td class="bad">fallback</td></tr>
+    <tr><td>Fragment link clicked (base is raw.githubusercontent.com)</td><td>3</td><td>yes</td><td>error page</td><td class="bad">fallback</td></tr>
+    <tr><td>Form submitted</td><td>3</td><td>yes</td><td>error page</td><td class="bad">fallback</td></tr>
+    <tr><td><code>location.href</code> in a head script (runs during write)</td><td><b>2</b></td><td>yes</td><td>error page</td><td class="bad">fallback</td></tr>
+    <tr><td>Meta refresh 0</td><td>3</td><td>yes</td><td>error page</td><td class="bad">fallback</td></tr>
+    <tr><td>Redirect 1.5 s after render; page that rewrites itself then redirects</td><td>3</td><td>yes</td><td>error page</td><td class="bad">fallback</td></tr>
+    <tr><td>Absolute link to a page that loads fine</td><td>3</td><td>yes</td><td>other site</td><td class="bad">fallback (left the rendered doc)</td></tr>
+  </table></div>
+  <p>Conclusions: a normal render always yields exactly two loads (sandbox.html, then <code>document.close()</code>), and the order of that second load versus a render acknowledgement varies, so the plan uses no acknowledgement. Load counting alone misses a redirect run during <code>document.write</code> (it cancels the close-load). <b>Primary signal: <code>pagehide</code></b> registered by sandbox.js right after <code>document.close()</code>, which fired for every trigger; <b>secondary: any third load</b> of the sandbox frame. Either one reports F2. No trigger is left undetected, so the issue's partial-delivery fallback is not needed.</p>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>features/html-preview/sandbox.js</code></td><td>After <code>document.close()</code>: <code>addEventListener("pagehide", () =&gt; parent.postMessage({ ghhpLeft: true }, "*"), { once: true })</code>. Comment why. Sandbox attributes and manifest CSP untouched.</td><td>F2 primary signal; the parent is the extension page, the message carries no data.</td></tr>
+    <tr><td><code>features/html-preview/preview.js</code></td><td>Embedded (<code>bare=1</code> and <code>window.parent !== window</code>) only: <code>reportFailure(reason)</code> posts <code>{ ghhpPreview: "failed", reason: "read" | "left" }</code> once to <code>window.parent</code>, target origin <code>https://github.com</code>. F1: the three <code>showError</code> paths (missing info, <code>runtime.lastError</code>, <code>!resp.ok</code>, including 401/403/404/rate limit/network). F2: a <code>ghhpLeft</code> message whose <code>e.source === frame.contentWindow</code>, or a third <code>load</code> of the frame. Standalone tab: unchanged (still shows the error text).</td><td>One place knows both outcomes; the read itself is unchanged.</td></tr>
+    <tr><td><code>features/html-preview/content.js</code></td><td>One window <code>message</code> listener: accept only <code>e.origin</code> = the extension origin (from <code>chrome.runtime.getURL</code>), <code>e.source</code> = the current panel iframe's <code>contentWindow</code>, <code>data.ghhpPreview === "failed"</code>. <code>fallBackToNative()</code>: record <code>failedFile = owner/repo/segments</code>; if Preview is active, mark Code selected (the existing <code>showNative(tabs.code)</code> logic, which also exits focus mode); then <code>removeBlobControls()</code>. <code>injectBlobPreviewTab()</code>: on the blob or blame route of <code>failedFile</code>, remove and return (no rebuild by the 800 ms poller); clear <code>failedFile</code> as soon as the page is another file or not a blob/blame page.</td><td>Native view, no added element, no way back within the visit, new visit retries; memory only.</td></tr>
+    <tr><td><code>features/html-preview/README.md</code></td><td>One bullet: when the file cannot be read or the preview navigates away, Preview disappears and the native Code + Blame view is shown; the token sentence notes that a private file without a token now shows the native view instead of a hint.</td><td>Docs in sync (AGENTS.md). Root <code>README.md</code> one-liner stays accurate; no screenshot change (the fallback is GitHub's own view); no <code>PRIVACY.md</code> change.</td></tr>
+    <tr><td><code>test/e2e/html-preview-fallback.spec.js</code> (new)</td><td>The tests below, on <code>blob-html.html</code>, with per-test documents and routes.</td><td>Acceptance criteria.</td></tr>
+    <tr><td><code>test/e2e/html-preview-focus-mode.spec.js</code></td><td>“expand: present on a failed preview (404, no token)” asserts today's red message, which criterion 1 removes on purpose: rewrite it to assert the fallback from focus mode (criterion 7). Retitle “(loaded / loading / failed)” to “(loaded / loading)”.</td><td>Intended behaviour change, not a weakened test.</td></tr>
+  </table>
+  <p class="meta">No shared file (<code>lib/</code>, <code>background.js</code>, <code>options/</code>, <code>manifest.json</code>) changes.</p>
+
+  <h2>Data, permissions, privacy</h2>
+  <p>None. No new extension permission, host permission or token scope; no storage key (the failure lives in a content-script variable and dies with the page). Messages carry only <code>{ ghhpPreview, reason }</code> and <code>{ ghhpLeft }</code>, never file content.</p>
+
+  <h2>Test plan</h2>
+  <p class="meta">Every e2e test serves <code>blob-html.html</code> with <code>raw.githubusercontent.com</code> routed to <code>404</code> + <code>x-frame-options: deny</code> and each fictional document under its own path (the API client caches successes per path). “Native” means: no <code>.ghhp-tab-list / #ghhp-blob-tab / #ghhp-blob-panel / .ghhp-expand / .ghhp-placeholder</code>, Code <code>aria-pressed="true"</code> with <code>li[data-selected]</code>, Blame <code>aria-pressed="false"</code>, code section not hidden, no <code>ghhp-scroll-lock</code>, no frame on <code>chrome-error://</code>, still true after 3 poller ticks.</p>
+  <div class="scroll"><table>
+    <tr><th>Criterion</th><th>Test</th><th>Name (in html-preview-fallback.spec.js unless noted)</th></tr>
+    <tr><td>1 F1 read failure</td><td>e2e</td><td><code>F1: 404 without a token, 401, 403, rate limit (403 + x-ratelimit-remaining 0), 500 and an aborted request each give the native view</code></td></tr>
+    <tr><td>2 F2 without action</td><td>e2e</td><td><code>F2: script redirect during parse, meta refresh give the native view</code></td></tr>
+    <tr><td>2 F2 after a click</td><td>e2e</td><td><code>F2: relative link, fragment link, form submit clicked inside the preview give the native view</code></td></tr>
+    <tr><td>2 F2 after seeing the page</td><td>e2e</td><td><code>F2: a redirect after the page was rendered (h1 visible first) gives the native view</code></td></tr>
+    <tr><td>3 nothing added</td><td>e2e</td><td><code>native view: the file view equals the extension-off baseline (elements, attributes, geometry 0 ±1px at 1440 and 390)</code></td></tr>
+    <tr><td>4 retried on reload / new visit</td><td>e2e</td><td><code>retry: reload with the read now succeeding shows Preview; leaving to another file and coming back (client nav and Back) tries again</code></td></tr>
+    <tr><td>5 no way back in the visit</td><td>e2e</td><td><code>visit: after a fallback, Blame and back to Code show no Preview, and the poller does not rebuild it</code></td></tr>
+    <tr><td>6 already on Code</td><td>e2e</td><td><code>late failure: read held, Code clicked, then 404 (and a late redirect while on Code) keeps Code, removes only Preview</code></td></tr>
+    <tr><td>7 focus mode</td><td>e2e (focus-mode spec, rewritten test) + new</td><td><code>focus mode: a failed read and a redirect while expanded return to the normal blob layout with the native view</code></td></tr>
+    <tr><td>8 outcome only</td><td>e2e + review</td><td><code>outcome only: a page whose source mentions location.href / meta refresh without navigating keeps Preview; a read held 5 s keeps Preview selected</code>; the diff has no HTML inspection and no timer in the decision</td></tr>
+    <tr><td>9 renders today → unchanged</td><td>e2e</td><td><code>no fallback: simple mockup, renders-but-looks-wrong page, self-rewriting page, location.hash, nested iframe, target=_blank click keep Preview selected and the panel visible</code></td></tr>
+    <tr><td>10 isolation, read, focus mode, native views unchanged</td><td>e2e (existing)</td><td><code>html-preview.spec.js</code>, <code>html-preview-focus-mode.spec.js</code> and <code>regression-16.spec.js</code> pass unchanged except the one rewritten test; <code>sandbox</code> attribute without <code>allow-same-origin</code> asserted in a new test</td></tr>
+    <tr><td>11 no new permission</td><td>unit (existing)</td><td><code>test/unit/manifest.test.js</code>; <code>manifest.json</code> not in the diff</td></tr>
+    <tr><td>Spoofing guard</td><td>e2e</td><td><code>guard: a failure message posted by the page's main world, or by the previewed document to top, does not remove Preview</code></td></tr>
+    <tr><td>Disabled state</td><td>e2e</td><td><code>disabled: with the feature off nothing is injected and a failing file shows the plain native view</code></td></tr>
+    <tr><td>Anchors</td><td>e2e (existing)</td><td>The code section is found on <code>blobContentSection__&lt;hash&gt;</code> and the old <code>BlobContent-module__</code> naming (existing renamed-section tests); the fallback restores the primary anchor, not a substitute</td></tr>
+  </table></div>
+  <p><b>Live check:</b> anonymous probe of a public repository's <code>.html</code> blob and blame pages at 1280 px: <code>ul[aria-label="File view"]</code> with Code (<code>aria-pressed="true"</code>, <code>li[data-selected]</code>) and Blame, buttons 28 px, <code>section.blobContentSection__&lt;hash&gt;</code> on both routes, one Raw link. The Developer repeats the probe with the extension loaded on a fictional public page with a relative link (expected: fallback). F1 on a private repository: Not verified on live github.com; the maintainer should open a private <code>.html</code> file with no token and see Code selected with no Preview tab.</p>
+  <p class="meta">Scoped runs: <code>eng-heavy npx playwright test test/e2e/html-preview-fallback.spec.js test/e2e/html-preview.spec.js test/e2e/html-preview-focus-mode.spec.js test/e2e/regression-16.spec.js</code>, the new spec with <code>--repeat-each=3</code>; <code>npm run test:unit</code>.</p>
+
+  <h2>Assumptions (product choices the issue leaves open)</h2>
+  <ul>
+    <li>A “visit” is staying on the failed file's blob or blame routes (Blame and back included); arriving on it from another page, Back/Forward included, or a reload is a new visit and tries again. Rejected: per exact URL (Blame → Code would bring Preview back, against criterion 5) and per tab lifetime (would block a new visit).</li>
+    <li>After a fallback the Blame route of that file shows no Preview link either, so the toggle set is Code | Blame on both routes. Rejected: keeping the link (it would bring Preview back within the visit).</li>
+    <li>A navigation to an external page that loads fine is F2 (the frame left the rendered document). A <code>target="_blank"</code> link and a same-document <code>location.hash</code> change are not: the frame keeps the rendered document.</li>
+    <li>An extension error (worker unreachable) or missing file information in the embedded preview counts as F1.</li>
+    <li>The PR Files changed globe button's standalone tab keeps today's behaviour: it has no Code + Blame to return to.</li>
+  </ul>
+
+  <h2>Risks and open questions</h2>
+  <ul>
+    <li>The isolated-world listener may not see <code>e.source</code> equal to the panel frame's <code>contentWindow</code>. (default: the Developer's first test proves it; if not, accept on <code>e.origin</code> = extension origin plus the panel being connected, still rejecting the page's main world, whose origin is github.com.)</li>
+    <li>The previewed document can post <code>{ ghhpLeft: true }</code> to its own parent and hide its own preview. (default: accepted; it affects only that file's preview, never isolation or data.)</li>
+    <li>A teardown we start (feature off, client navigation) also fires <code>pagehide</code>. (default: ignored, because the panel frame is gone or detached, so the source check fails and <code>failedFile</code> is not set.)</li>
+    <li>Chromium could change when the close-load fires. (default: <code>pagehide</code> is the primary signal and covers every trigger alone; the third-load rule only adds coverage and never fires on a page that stays.)</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Making relative links, scripts or assets work inside the preview (the <code>&lt;base&gt;</code> and raw-host mechanism stay).</li>
+    <li>Any message or hint about why the preview failed, including the no-token hint (accepted consequence in the issue).</li>
+    <li>The PR Files changed globe button and its standalone preview tab.</li>
+    <li>Storing failures per file, timers, or classifying the HTML source.</li>
+  </ul>
+</main></body></html>
