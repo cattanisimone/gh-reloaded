@@ -106,7 +106,7 @@ async function toolbarGeometry(page) {
 const HIDE_EXPAND = ".ghhp-expand { display: none !important; }";
 
 test.describe("expand control", () => {
-  test("expand: shown in the file actions (loaded / loading / failed)", async ({ context, page }) => {
+  test("expand: shown in the file actions (loaded / loading)", async ({ context, page }) => {
     await openPage(context, page);
     const btn = page.getByRole("button", { name: EXPAND_NAME });
     await expect(btn).toBeVisible();
@@ -130,7 +130,7 @@ test.describe("expand control", () => {
     await expect(btn).toBeVisible();
   });
 
-  test("expand: present while loading and when the file failed to load", async ({ browser: _b, context, page }) => {
+  test("expand: present while loading", async ({ browser: _b, context, page }) => {
     let release;
     const hold = new Promise((r) => (release = r));
     await openPage(context, page, { contents: { hold } });
@@ -139,18 +139,19 @@ test.describe("expand control", () => {
     await loaded(page);
   });
 
-  test("expand: present on a failed preview (404, no token)", async ({ context, page }) => {
-    await openPage(context, page, { contents: { status: 404 } });
+  test("expand: a failed read while expanded falls back to the native view (404, no token)", async ({ context, page }) => {
+    let release;
+    const hold = new Promise((r) => (release = r));
+    await openPage(context, page, { contents: { status: 404, hold } });
     await expect(page.getByRole("button", { name: EXPAND_NAME })).toBeVisible();
     await enter(page);
-    const msg = page.frameLocator("iframe.ghhp-frame").locator(".ghhp-status");
-    await expect(msg).toContainText("Could not load the file");
-    // The error is shown under the bar, and Exit closes the mode.
-    const bar = await rect(page, ".ghhp-expand-bar");
-    const frame = await rect(page, "#ghhp-blob-panel iframe");
-    expect(Math.abs(frame.y - bar.b)).toBeLessThanOrEqual(1);
-    await exitButton(page).click();
-    await expect(panel(page)).not.toHaveClass(/ghhp-expanded/);
+    release();
+    // #177: the failure removes Preview, its panel and the expand buttons, closes the mode and shows Code.
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: EXPAND_NAME })).toHaveCount(0);
+    await expect(page.locator(".ghhp-placeholder, .ghhp-expand-bar")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.classList.contains("ghhp-scroll-lock"))).toBe(false);
+    await expect(page.locator('ul[aria-label="File view"] button').first()).toHaveAttribute("aria-pressed", "true");
   });
 
   for (const theme of ["light", "dark"]) {

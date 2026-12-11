@@ -25,4 +25,12 @@ window.addEventListener("message", (e) => {
   document.open();
   document.write(e.data.html);
   document.close();
+  // The one signal for "the preview frame left the rendered document":
+  // this window unloads when the previewed page navigates anywhere (a
+  // relative or fragment link, a form, a script redirect, a meta refresh),
+  // including to the browser's error page. Registered only now, after
+  // document.close(): document.open() erases the window's listeners, so an
+  // earlier one would never fire. The message carries no data, and nothing
+  // here inspects the previewed HTML.
+  window.addEventListener("pagehide", () => window.parent.postMessage({ ghhpLeft: true }, "*"), { once: true });
 });
