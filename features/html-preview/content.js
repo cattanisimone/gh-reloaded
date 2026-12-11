@@ -516,7 +516,55 @@
     if (focusState && (!focusState.panel.isConnected || focusState.url !== location.href)) exitFocusMode();
   }
 
-  window.addEventListener("popstate", () => exitFocusMode());
+  window.addEventListener("popstate", () => {
+    exitFocusMode();
+    endVisitIfMoved();
+  });
+
+  // --- Fallback to GitHub's own view ---------------------------------------
+  //
+  // When the preview cannot be read (F1) or its frame leaves the rendered
+  // document (F2), preview.js tells this page once. The reader then gets
+  // exactly what GitHub shows without the extension: Preview, its panel and
+  // the expand buttons are removed, Code is selected (unless the reader is
+  // already on Code or Blame), and nothing is added. `failedFile` lives in
+  // memory only, so a reload or a new visit tries the preview again.
+  let failedFile = null;
+  // The current blob page's panel, set by injectBlobPreviewTab:
+  // { frame, fallBack() }.
+  let blobPanelCtx = null;
+  const EXTENSION_ORIGIN = (() => {
+    try {
+      return new URL(chrome.runtime.getURL("")).origin;
+    } catch {
+      return null;
+    }
+  })();
+
+  // One key per file whatever the route, so Code, Blame and back stay one visit.
+  function fileKey(info) {
+    return info ? `${info.owner}/${info.repo}/${info.segments.join("/")}` : null;
+  }
+
+  // Another file or page: the visit ended, the next arrival tries again.
+  // Called synchronously by the navigation events as well as by sync(), so
+  // a quick there-and-back (faster than the debounce) is still a new visit.
+  function endVisitIfMoved() {
+    if (failedFile && failedFile !== fileKey(parseBlobUrl())) failedFile = null;
+  }
+  for (const type of ["turbo:load", "turbo:render", "pjax:end"]) document.addEventListener(type, endVisitIfMoved);
+
+  window.addEventListener("message", (e) => {
+    const ctx = blobPanelCtx;
+    // Only the preview page inside our own panel may report a failure: not
+    // the page's main world (origin github.com), nor the previewed document
+    // (opaque origin, and a different window).
+    if (!ctx || !EXTENSION_ORIGIN || e.origin !== EXTENSION_ORIGIN) return;
+    if (e.source !== ctx.frame.contentWindow || e.data?.ghhpPreview !== "failed") return;
+    failedFile = fileKey(parseBlobUrl());
+    ctx.fallBack();
+    removeBlobControls();
+  });
 
   // Removes everything injectBlobPreviewTab added — the whole tab list
   // (not just the button inside it, or an empty <ul> is left behind) and
@@ -530,6 +578,7 @@
     document.getElementById("ghhp-blob-panel")?.remove();
     findBlobCodeSection()?.removeAttribute("hidden");
     blobTabs = null;
+    blobPanelCtx = null;
   }
 
   // The section holding the file's code, which our panel takes the slot of.
@@ -551,6 +600,14 @@
     // Preview doesn't vanish from it — but there it is only a link back to
     // the blob route (which opens on Preview), with no panel of its own.
     const isBlame = info?.route === "blame";
+
+    // Preview already failed for this file during this visit: leave the
+    // native view alone (nothing to rebuild, nothing to add), Blame included.
+    if (failedFile && info && failedFile === fileKey(info)) {
+      blobKey = null;
+      removeBlobControls();
+      return;
+    }
 
     if (!info || !isHtmlPath(info.path)) {
       blobKey = null;
@@ -779,6 +836,15 @@
       if (codeArea) codeArea.hidden = false;
     }
 
+    // Preview failed: if it is the selected tab, select Code (which also
+    // leaves focus mode); on Code or Blame that view stays as it is.
+    blobPanelCtx = {
+      frame,
+      fallBack() {
+        if (!panel.hidden) showNative(tabs.code);
+      },
+    };
+
     tab.addEventListener("click", (e) => {
       e.preventDefault();
       showPreview();
@@ -827,6 +893,7 @@
   async function sync() {
     if (!extensionAlive()) return;
     reconcileFocusMode();
+    endVisitIfMoved();
     if (!isRelevantPage()) return;
     const { [STORAGE_KEY]: enabled } = await chrome.storage.local.get(STORAGE_KEY);
     if (enabled === false) {

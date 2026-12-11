@@ -18,7 +18,18 @@ const segments = params.get("segments");
 // Embedded inline in a GitHub page (the blob-page Preview tab) instead
 // of opened as its own tab — this page's own header bar would just
 // duplicate GitHub's file header/tabs there, so hide it.
-if (params.get("bare") === "1") document.body.classList.add("ghhp-bare");
+const bare = params.get("bare") === "1";
+if (bare) document.body.classList.add("ghhp-bare");
+// Embedded in the blob page (not the standalone tab): a failed preview is
+// reported to that page, which falls back to GitHub's own Code + Blame.
+const embedded = bare && window.parent !== window;
+let reported = false;
+
+function reportFailure(reason) {
+  if (!embedded || reported) return;
+  reported = true;
+  window.parent.postMessage({ ghhpPreview: "failed", reason }, "https://github.com");
+}
 
 const pathEl = document.getElementById("path");
 const repoLink = document.getElementById("repo-link");
@@ -36,6 +47,8 @@ function withBaseHref(html, baseHref) {
 function showError(text) {
   statusEl.textContent = text;
   statusEl.className = "ghhp-status is-error";
+  // F1: the file could not be read (every error path ends here).
+  reportFailure("read");
 }
 
 function updateChrome(ref, path) {
@@ -82,11 +95,25 @@ if (!owner || !repo || (!segments && (!ref || !path))) {
     // inherits, blocking any inline <script> in the previewed file (and
     // the <base> tag above). Handing it to the sandbox page instead
     // (see sandbox.js) gets it a separate, permissive-by-default CSP.
-    frame.addEventListener(
-      "load",
-      () => frame.contentWindow.postMessage({ html }, "*"),
-      { once: true }
-    );
+    //
+    // F2 (the frame leaves the rendered document): a normal render fires
+    // exactly two loads of the frame (sandbox.html, then document.close()
+    // in sandbox.js), so a third one is a navigation. sandbox.js's
+    // "pagehide" message is the primary signal; this one only adds
+    // coverage and never fires on a page that stays.
+    let loads = 0;
+    frame.addEventListener("load", () => {
+      loads += 1;
+      if (loads === 1) frame.contentWindow.postMessage({ html }, "*");
+      else if (loads >= 3) reportFailure("left");
+    });
+    // The sandbox page has an opaque origin ("null"). By the time a "pagehide"
+    // message is delivered the window that sent it is already gone, so
+    // e.source is null: the origin is the check (github.com, the only other
+    // window that can reach this page, has a real origin).
+    window.addEventListener("message", (e) => {
+      if (e.origin === "null" && e.data?.ghhpLeft === true) reportFailure("left");
+    });
     frame.src = chrome.runtime.getURL("features/html-preview/sandbox.html");
     frame.hidden = false;
     statusEl.remove();
