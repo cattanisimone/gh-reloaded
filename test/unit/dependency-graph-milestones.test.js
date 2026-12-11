@@ -257,6 +257,8 @@ test("no two boxes overlap; each encloses all and only its cards; nothing else i
         // clearance: the header strip above the cards and the padding around them
         const ys = box.ids.map((id) => res.positions.get(id).y);
         assert.ok(Math.abs(Math.min(...ys) - box.y - dims.BOX_HEAD) <= 0.01, `${name}/${align}/${dn}: header strip`);
+        assert.ok(Math.abs(box.y + box.h - (Math.max(...ys) + dims.NODE_H) - dims.BOX_PAD) <= 0.01, `${name}/${align}/${dn}: bottom padding`);
+        assert.ok(box.y >= box.stripe.y - 0.01 && box.y + box.h <= box.stripe.y + box.stripe.h + 0.01, `${name}/${align}/${dn}: ${box.key} leaves its stripe`);
       }
       // cards without a milestone and external cards sit below every box
       const bottom = Math.max(0, ...boxes.map((b) => b.y + b.h));

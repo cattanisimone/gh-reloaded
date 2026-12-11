@@ -66,7 +66,7 @@
 
   // The box of every milestone band that has at least one card, from the
   // result of layout() called with the bands: x and width from the cards'
-  // columns, y and height from the band's stripe.
+  // columns, y and height from their rows.
   function boxesOf(result, info, dims) {
     const out = [];
     for (const stripe of result.stripes || []) {
@@ -76,7 +76,11 @@
       if (!xs.length) continue;
       const left = Math.min(...xs.map((p) => p.x)) - dims.BOX_PAD;
       const right = Math.max(...xs.map((p) => p.x)) + dims.NODE_W + dims.BOX_PAD;
-      out.push({ key: band.key, ids: band.ids, label: labelOf(band), x: left, y: stripe.y, w: right - left, h: stripe.h });
+      // The box hugs its cards (a header strip above the first row, a padding below the last), inside the
+      // stripe the layout reserved: a lane that shares the stripe with them can sit above or below the box.
+      const top = Math.round((Math.min(...xs.map((p) => p.y)) - dims.BOX_HEAD) * 100) / 100;
+      const bottom = Math.round((Math.max(...xs.map((p) => p.y)) + dims.NODE_H + dims.BOX_PAD) * 100) / 100;
+      out.push({ key: band.key, ids: band.ids, label: labelOf(band), x: left, y: top, w: right - left, h: Math.round((bottom - top) * 100) / 100, stripe });
     }
     return out;
   }

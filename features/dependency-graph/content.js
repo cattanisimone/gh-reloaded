@@ -370,9 +370,9 @@
         }
         labelLayer.appendChild(label);
       }
-      stage.insertBefore(boxLayer, svg);
+      stage.appendChild(boxLayer); // under the arrows
       stage.appendChild(svg);
-      stage.appendChild(labelLayer);
+      stage.appendChild(labelLayer); // above them
     } else {
       stage.appendChild(svg);
     }
