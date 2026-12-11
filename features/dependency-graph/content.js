@@ -265,7 +265,7 @@
     }
   }
 
-  function renderGraph(body, graph, theme, align, dims, large, selectedId, seed) {
+  function renderGraph(body, graph, theme, align, dims, large, selectedId, seed, boxesOn = false) {
     const { nodes, edges } = graph;
     body.innerHTML = "";
 
@@ -274,7 +274,16 @@
       return null;
     }
 
-    const { positions, width, height, routes, order } = window.GHDG_LAYOUT.layout(nodes, edges, align, dims, seed);
+    // Milestone boxes on: the layout also gets the bands. Off: the call is exactly today's.
+    let bandInfo = null;
+    let result;
+    if (boxesOn) {
+      bandInfo = window.GHDG_MILESTONES.bandsOf(nodes);
+      result = window.GHDG_LAYOUT.layout(nodes, edges, align, dims, seed, { bandOf: bandInfo.bandOf, last: bandInfo.last });
+    } else {
+      result = window.GHDG_LAYOUT.layout(nodes, edges, align, dims, seed);
+    }
+    const { positions, width, height, routes, order } = result;
     const externalIds = new Set(nodes.filter((n) => n.external).map((n) => n.id));
 
     const scroll = document.createElement("div");
@@ -301,7 +310,9 @@
         </marker>
       </defs>`;
 
-    for (const e of edges) {
+    // With the boxes on the critical path is drawn after the other arrows, on top of them.
+    const drawn = boxesOn ? [...edges.filter((e) => !e.critical), ...edges.filter((e) => e.critical)] : edges;
+    for (const e of drawn) {
       // Routes are keyed by the ids as strings; an edge whose end is not a
       // card (or a repeated edge) has none or shares one.
       const route = routes.get(`${e.from}\u0000${e.to}`);
@@ -326,7 +337,45 @@
       }
       svg.appendChild(path);
     }
-    stage.appendChild(svg);
+    if (boxesOn) {
+      const boxes = window.GHDG_MILESTONES.boxesOf(result, bandInfo, dims);
+      const boxLayer = document.createElement("div");
+      boxLayer.className = "ghdg-milestone-boxes";
+      boxLayer.setAttribute("aria-hidden", "true");
+      const labelLayer = document.createElement("div");
+      labelLayer.className = "ghdg-milestone-labels";
+      for (const b of boxes) {
+        const box = document.createElement("div");
+        box.className = "ghdg-milestone-box";
+        box.dataset.milestone = b.key;
+        box.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+        boxLayer.appendChild(box);
+        // The label sits in the box's header strip, 6px in from the box edge plus 4px of its own padding
+        // (its text starts 10px in), above any arrow; it never grows past the box.
+        const label = document.createElement("div");
+        label.className = "ghdg-milestone-label";
+        label.dataset.milestone = b.key;
+        label.title = b.label.text;
+        const labelH = dims.BOX_HEAD - 6;
+        label.style.cssText = `left:${b.x + 6}px;top:${b.y + 3}px;max-width:${Math.max(0, b.w - 16)}px;height:${labelH}px;line-height:${labelH}px`;
+        const title = document.createElement("span");
+        title.className = "ghdg-milestone-title";
+        title.textContent = b.label.title;
+        label.appendChild(title);
+        if (b.label.due) {
+          const due = document.createElement("span");
+          due.className = "ghdg-milestone-due";
+          due.textContent = ` · ${b.label.due}`;
+          label.appendChild(due);
+        }
+        labelLayer.appendChild(label);
+      }
+      stage.insertBefore(boxLayer, svg);
+      stage.appendChild(svg);
+      stage.appendChild(labelLayer);
+    } else {
+      stage.appendChild(svg);
+    }
 
     const nodesLayer = document.createElement("div");
     nodesLayer.className = "ghdg-nodes";
@@ -496,6 +545,10 @@
       '<input type="checkbox" class="ghdg-transitive-check" />' +
       "<span>Hide transitive dependencies</span>" +
       "</label>" +
+      '<label class="ghdg-milestone-toggle" title="Draw a dashed box around the sub-issues of each milestone" hidden>' +
+      '<input type="checkbox" class="ghdg-milestone-check" />' +
+      "<span>Milestone boxes</span>" +
+      "</label>" +
       `<button type="button" class="ghdg-icon-btn ghdg-refresh-btn" title="Refresh graph" aria-label="Refresh graph">${refreshIconHtml()}</button>` +
       (fullscreen
         ? `<button type="button" class="ghdg-icon-btn ghdg-close-btn" title="Exit full screen (Esc)" aria-label="Exit full screen">${closeIconHtml()}</button>`
@@ -545,10 +598,11 @@
 
     removeRoot(); // clear any leftover (and its controller) from a previous attempt
 
-    const { ghdgDepMode, ghdgAlignMode, ghdgHideTransitive, ghdgAutoRefreshMs, ghdgDefaultView } = await chrome.storage.local.get([
+    const { ghdgDepMode, ghdgAlignMode, ghdgHideTransitive, ghdgMilestoneBoxes, ghdgAutoRefreshMs, ghdgDefaultView } = await chrome.storage.local.get([
       "ghdgDepMode",
       "ghdgAlignMode",
       "ghdgHideTransitive",
+      "ghdgMilestoneBoxes",
       "ghdgAutoRefreshMs",
       "ghdgDefaultView",
     ]);
@@ -560,6 +614,8 @@
     let alignMode = ghdgAlignMode || "right";
     // Enabled by default: an unset preference means "hide transitive edges".
     let hideTransitive = ghdgHideTransitive !== false;
+    // Off until the user ticks it. Whether it takes effect also depends on the graph (see milestoneBoxesOn).
+    let milestoneBoxes = ghdgMilestoneBoxes === true;
     const autoRefreshMs = Math.max(
       AUTO_REFRESH_MS_MIN,
       Number(ghdgAutoRefreshMs) || AUTO_REFRESH_MS_DEFAULT
@@ -616,7 +672,12 @@
       const view = currentView();
       for (const b of allOf(".ghdg-view-btn")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
       for (const el of allOf(".ghdg-align-select, .ghdg-mode-select, .ghdg-transitive-toggle")) el.hidden = view === "gantt";
+      // Milestone boxes: offered only in the node view and only when a sub-issue has a milestone (its value is kept either way).
+      for (const el of allOf(".ghdg-milestone-toggle")) el.hidden = view === "gantt" || !window.GHDG_MILESTONES.isOffered(currentGraph);
     }
+
+    // The boxes are drawn only when the saved value is true AND the control is offered.
+    const milestoneBoxesOn = () => window.GHDG_MILESTONES.isActive(milestoneBoxes, currentGraph);
 
     function setView(view) {
       if (isStale() || view === currentView()) return;
@@ -629,6 +690,7 @@
       for (const s of allOf(".ghdg-align-select")) s.value = alignMode;
       for (const s of allOf(".ghdg-mode-select")) s.value = depMode;
       for (const c of allOf(".ghdg-transitive-check")) c.checked = hideTransitive;
+      for (const c of allOf(".ghdg-milestone-check")) c.checked = milestoneBoxes;
     }
 
     // The card order of the last layout of each view, kept in memory only. It
@@ -649,8 +711,9 @@
       }
       // A selection only survives while its card is still on screen.
       if (selectedId != null && !g.nodes.some((n) => String(n.id) === selectedId)) selectedId = null;
-      const view = `${alignMode}|${depMode}|${hideTransitive}`;
-      const order = renderGraph(bodyEl, g, theme, alignMode, dims, large, selectedId, lastOrders.get(view) || null);
+      const boxesOn = milestoneBoxesOn();
+      const view = `${alignMode}|${depMode}|${hideTransitive}|${boxesOn}`;
+      const order = renderGraph(bodyEl, g, theme, alignMode, dims, large, selectedId, lastOrders.get(view) || null, boxesOn);
       if (order) lastOrders.set(view, order);
       if (titleEl) titleEl.textContent = headerTitleText(currentGraph);
       return g;
@@ -658,6 +721,7 @@
 
     function renderAll() {
       if (!currentGraph) return;
+      syncView(); // a refresh can bring or take away the last milestone
       const g = renderInto(
         embeddedBody,
         container.querySelector(".ghdg-header-title"),
@@ -845,6 +909,8 @@
       modeSelect.value = depMode;
       const transitiveCheck = root.querySelector(".ghdg-transitive-check");
       transitiveCheck.checked = hideTransitive;
+      const milestoneCheck = root.querySelector(".ghdg-milestone-check");
+      milestoneCheck.checked = milestoneBoxes;
       alignSelect.addEventListener("change", () => {
         alignMode = alignSelect.value;
         chrome.storage.local.set({ ghdgAlignMode: alignMode });
@@ -860,6 +926,12 @@
       transitiveCheck.addEventListener("change", () => {
         hideTransitive = transitiveCheck.checked;
         chrome.storage.local.set({ ghdgHideTransitive: hideTransitive });
+        syncSelects();
+        renderAll();
+      });
+      milestoneCheck.addEventListener("change", () => {
+        milestoneBoxes = milestoneCheck.checked;
+        chrome.storage.local.set({ ghdgMilestoneBoxes: milestoneBoxes });
         syncSelects();
         renderAll();
       });
