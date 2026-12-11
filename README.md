@@ -92,7 +92,7 @@ Each entry links to its own page with the details, settings and permissions.
 - [Quick jump](features/quick-jump) (experimental): one shortcut opens a personal jump view of your assigned issues, review requests and recent items; off by default.
 - [PR triage](features/pr-triage): a compact panel on the Pull requests page grouping open PRs into Needs my action and Waiting on others.
 - [Linked PR status](features/linked-pr-status): a band on Projects board cards with the review and checks status of the linked pull requests.
-- [Resolved conversations](features/resolved-conversations): one bar on a pull request to expand or collapse all resolved conversations at once.
+- [Resolved conversations](features/resolved-conversations): one bar on a pull request's Conversation tab, and one Collapse all resolved / Expand all resolved button in the Files changed toolbar (needs GitHub's interface in English), to open or close all resolved conversations at once.
 - [Notifications triage view](features/notifications): sorts the inbox into Needs attention, Waiting, Informational and Unverifiable, in three layouts.
 - [Notification reason tags](features/notifications): a tag under each inbox row saying why it is there, with a "Why is this here?" panel.
 - [Notifications settings panel](features/notifications): a Triage ▾ button on the inbox opens switches, layouts and a coverage and permissions check.
