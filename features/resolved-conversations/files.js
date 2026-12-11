@@ -268,8 +268,17 @@
     if (!el) return null;
     let row = el.closest("tr");
     if (row) {
-      while (row && (row.closest("[data-marker-id]") || row.querySelector("[data-marker-id]"))) row = row.previousElementSibling;
-      el = row || el;
+      // The first visible diff line, not a thread: when the top of the page is inside a thread, it is the line
+      // after the thread (the thread shrinks and the lines below it move up); only at the end of the table
+      // does the line before it do.
+      const holdsThread = (r) => !!(r.closest("[data-marker-id]") || r.querySelector("[data-marker-id]"));
+      let line = row;
+      while (line && holdsThread(line)) line = line.nextElementSibling;
+      if (!line) {
+        line = row;
+        while (line && holdsThread(line)) line = line.previousElementSibling;
+      }
+      el = line || el;
     }
     return { el, top: el.getBoundingClientRect().top };
   }
@@ -285,11 +294,14 @@
     return !!f && f.cls.open === wantOpen;
   };
 
-  // Waits until every target shows the wanted state, or the bound elapses.
-  async function settle(targets, wantOpen, ms) {
+  // Waits until every target shows the wanted state, or the bound elapses. `reached` collects the targets
+  // seen in the wanted state at least once, so a thread the reader moves afterwards is not mistaken for a press
+  // GitHub ignored.
+  async function settle(targets, wantOpen, ms, reached) {
     const end = Date.now() + ms;
     for (;;) {
-      if (targets.every((p) => inState(p, wantOpen))) return;
+      for (const p of targets) if (!reached.has(p) && inState(p, wantOpen)) reached.add(p);
+      if (targets.every((p) => reached.has(p))) return;
       if (Date.now() >= end) return;
       await sleep(POLL_MS);
     }
@@ -303,19 +315,22 @@
     setText(c.status, "");
     const anchor = wantOpen ? null : lineAnchor(c.btn);
     for (const p of targets) p.toggle.click();
-    await settle(targets, wantOpen, M.SETTLE_MS);
-    // A press GitHub ignored (seen once right after page load): read each thread again and give
-    // the ones still in the old state one more press. A thread that moved late is left alone.
+    const reached = new Set();
+    await settle(targets, wantOpen, M.SETTLE_MS, reached);
+    // A press GitHub ignored (seen once right after page load): the threads that never showed the wanted state
+    // and still show the old one get one more press. A thread that moved, even late, or that the reader moved
+    // by hand after it had moved, is left alone.
     const pending = targets.filter((p) => {
+      if (reached.has(p)) return false;
       const f = fresh(p);
-      return f && f.cls.open === !wantOpen;
+      return !!f && f.cls.open === !wantOpen;
     });
     if (pending.length) {
       for (const p of pending) {
         const f = fresh(p);
         if (f && f.cls.open === !wantOpen) f.toggle.click();
       }
-      await settle(pending, wantOpen, M.RETRY_MS);
+      await settle(pending, wantOpen, M.RETRY_MS, reached);
     }
     restore(anchor);
     const k = targets.filter((p) => inState(p, wantOpen)).length;

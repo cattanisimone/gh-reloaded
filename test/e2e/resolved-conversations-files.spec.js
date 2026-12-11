@@ -245,3 +245,48 @@ test("after Collapse the first visible diff line has not moved", async ({ contex
   expect(after.line).toBe(before.line);
   expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(2);
 });
+
+test("after Collapse with the top of the page inside an open resolved thread, the first visible diff line has not moved", async ({ context, page }) => {
+  await setup(context);
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto(`${FILES}?lines=120`);
+  await expect(ctl(page)).toHaveText("Collapse all resolved");
+  // A tall resolved thread t2: the toolbar ends up over the middle of its comments.
+  await page.addStyleTag({ content: '[data-marker-id="t2"] .thread-body { min-height: 500px; }' });
+  await page.evaluate(() => {
+    const row = document.querySelector('[data-marker-id="t2"]').closest("tr");
+    window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY + 250);
+  });
+  const firstVisible = () =>
+    page.evaluate(() => {
+      const bar = document.querySelector("section[class*='stickyHeader']").getBoundingClientRect().bottom;
+      for (const td of document.querySelectorAll("td.num[data-line-number]")) {
+        const r = td.getBoundingClientRect();
+        if (r.top >= bar - 0.5) return { line: td.dataset.lineNumber, top: r.top };
+      }
+      return null;
+    });
+  const topOf = (line) => page.evaluate((n) => document.querySelector(`td.num[data-line-number="${n}"]`).getBoundingClientRect().top, line);
+  const before = await firstVisible();
+  expect(before.line).toBe("7"); // the line after t2: the top of the page is inside the thread
+  await ctl(page).click();
+  await expect(ctl(page)).toHaveText("Expand all resolved");
+  await expect(body(page, "t2")).toBeHidden();
+  // That line is where it was (the lines above it, scrolled out before, may now be visible).
+  expect(Math.abs((await topOf(before.line)) - before.top)).toBeLessThanOrEqual(2);
+});
+
+test("a thread the reader reopens by hand while the press of another is retried is not closed again", async ({ context, page }) => {
+  await setup(context);
+  await page.goto(`${FILES}?sticky1`);
+  await expect(ctl(page)).toHaveText("Collapse all resolved");
+  await ctl(page).click();
+  // t2 and t4 closed at once; t1's press was ignored by GitHub and waits for its retry. The reader reopens t2.
+  await expect(body(page, "t2")).toBeHidden();
+  await thread(page, "t2").locator("button[data-is-first-collapse-button]").click();
+  await expect(body(page, "t2")).toBeVisible();
+  await expect(body(page, "t1")).toBeHidden(); // the retry
+  await expect(region(page)).toHaveText("2 of 3 resolved conversations collapsed");
+  await expect(body(page, "t2")).toBeVisible(); // still the reader's choice
+  expect(await page.evaluate(() => window.__clicks)).toEqual({ t1: 2, t2: 2, t4: 1 });
+});
