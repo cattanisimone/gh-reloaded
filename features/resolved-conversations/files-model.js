@@ -7,7 +7,7 @@
 // A thread descriptor is the plain object files.js builds from one thread:
 //   { headerLabels: string[],            trimmed visible text of each leaf element of the thread's header
 //     bodyText: string,                  the text of the comment bodies (never read for resolved-ness)
-//     toggle: { expanded: "true" | "false" | null, label: string | null } | null }
+//     toggle: { expanded: "true" | "false" | null, label: string | null, labelledBy: string | null } | null }
 // "Resolved" is matched as English visible text, so a non-English interface
 // recognises no thread and shows no control (degrade, never guess).
 
@@ -31,15 +31,17 @@
     return /^(?:\d[\d,]*\s+of\s+\d[\d,]*|All\s+\d[\d,]*)\s+files?\s+viewed$/i.test(String(text || "").replace(/\s+/g, " ").trim());
   }
 
-  // Open / closed from the thread's own toggle: aria-expanded when present, else its
-  // aria-label ("Collapse comment" = open, "Expand comment" = closed), else unknown.
+  // Open / closed from the thread's own toggle: aria-expanded when present, else its accessible name
+  // ("Collapse comment" = open, "Expand comment" = closed). GitHub names the toggle through aria-labelledby
+  // (the text of a hidden span of the thread), which wins as in the accessible name computation; aria-label
+  // is the fallback. Otherwise unknown.
   function openState(toggle) {
     if (!toggle) return null;
     if (toggle.expanded === "true") return true;
     if (toggle.expanded === "false") return false;
-    const label = String(toggle.label || "").trim().toLowerCase();
-    if (label.startsWith("collapse")) return true;
-    if (label.startsWith("expand")) return false;
+    const name = String(toggle.labelledBy || toggle.label || "").trim().toLowerCase();
+    if (name.startsWith("collapse")) return true;
+    if (name.startsWith("expand")) return false;
     return null;
   }
 

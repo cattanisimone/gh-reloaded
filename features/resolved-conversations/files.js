@@ -55,6 +55,18 @@
   // (svg) next to the word does not make "Resolved" a container.
   const isTextLeaf = (e) => !e.childElementCount || ![...e.children].some((c) => squash(c.textContent));
 
+  // The toggle's accessible name through aria-labelledby: the text of the element(s) it points at (GitHub's
+  // hidden "Expand comment" / "Collapse comment" span), looked up in the thread first, then in the page.
+  function nameOf(thread, toggle) {
+    const ids = (toggle.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean);
+    if (!ids.length) return null;
+    const parts = ids.map((id) => {
+      const el = thread.querySelector("[id=\"" + CSS.escape(id) + "\"]") || document.getElementById(id);
+      return el ? squash(el.textContent) : "";
+    });
+    return squash(parts.join(" ")) || null;
+  }
+
   // The descriptor of files-model.js, from one thread element: the visible text of the header (the
   // part before the first comment body, so a comment that says "Resolved" never counts), the
   // text of the first body, and the toggle's own state attributes.
@@ -72,7 +84,7 @@
     return {
       headerLabels,
       bodyText: body ? squash(body.textContent).slice(0, 500) : "",
-      toggle: toggle ? { expanded: toggle.getAttribute("aria-expanded"), label: toggle.getAttribute("aria-label") } : null,
+      toggle: toggle ? { expanded: toggle.getAttribute("aria-expanded"), label: toggle.getAttribute("aria-label"), labelledBy: nameOf(thread, toggle) } : null,
     };
   }
 
@@ -379,7 +391,8 @@
     // A Turbo snapshot restore brings back a clone of the control with no listeners: replace it at once.
     for (const ev of ["turbo:render", "turbo:load", "pjax:end"]) document.addEventListener(ev, scan);
     window.addEventListener("popstate", queue);
-    // aria-label is watched because it is the only state signal of a toggle with no aria-expanded.
+    // aria-label and aria-labelledby are watched (the text of the span it points at through characterData / childList)
+    // because they are the only state signal of a toggle with no aria-expanded.
     new MutationObserver((records) => {
       if (records.some((r) => !ours(r.target))) queue();
     }).observe(document.documentElement, {
@@ -387,7 +400,7 @@
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["aria-expanded", "aria-label", "class", "hidden"],
+      attributeFilter: ["aria-expanded", "aria-label", "aria-labelledby", "class", "hidden"],
     });
     // A route change that swaps no DOM (history.pushState alone) fires no mutation: watch the path too.
     let lastPath = location.pathname;

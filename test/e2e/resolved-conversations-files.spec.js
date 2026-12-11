@@ -68,8 +68,37 @@ for (const variant of ["none", "unresolved"]) {
   });
 }
 
-for (const variant of ["", "&noaria"]) {
-  test(`opening or closing one resolved thread by hand flips the label without a reload${variant ? " (state only in aria-label)" : ""}`, async ({ context, page }) => {
+test("the default fixture toggle is the live one: named only through aria-labelledby, no aria-expanded, no aria-label", async ({ context, page }) => {
+  await setup(context);
+  await page.goto(FILES);
+  await expect(ctl(page)).toHaveCount(1);
+  const toggle = thread(page, "t1").locator("button[data-is-first-collapse-button]");
+  await expect(toggle).not.toHaveAttribute("aria-expanded", /.*/);
+  await expect(toggle).not.toHaveAttribute("aria-label", /.*/);
+  const name = await toggle.evaluate((b) => document.getElementById(b.getAttribute("aria-labelledby")).textContent);
+  expect(name).toBe("Collapse comment");
+});
+
+const VARIANTS = [
+  ["", "state only in aria-labelledby, as on the live page"],
+  ["&noaria", "state only in aria-label"],
+  ["&aria", "aria-expanded and aria-label"],
+];
+for (const [variant, what] of VARIANTS) {
+  test(`collapse then expand works on a toggle with ${what}`, async ({ context, page }) => {
+    await setup(context);
+    await page.goto(`${FILES}?x${variant}`);
+    await expect(ctl(page)).toHaveText("Collapse all resolved");
+    await ctl(page).click();
+    await expect(ctl(page)).toHaveText("Expand all resolved");
+    for (const id of ["t1", "t2", "t4"]) await expect(body(page, id)).toBeHidden();
+    await expect(body(page, "t3")).toBeVisible();
+    await ctl(page).click();
+    await expect(ctl(page)).toHaveText("Collapse all resolved");
+    for (const id of ["t1", "t2", "t3", "t4"]) await expect(body(page, id)).toBeVisible();
+  });
+
+  test(`opening or closing one resolved thread by hand flips the label without a reload (${what})`, async ({ context, page }) => {
     await setup(context);
     await page.goto(`${FILES}?x${variant}`);
     await ctl(page).click();

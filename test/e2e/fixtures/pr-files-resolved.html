@@ -12,8 +12,9 @@
   below 400px the counter box is display:none (still in the DOM), below 600px "All commits" and the title go.
   The review threads follow the issue's signed-in observation of 2026-12-11, not a live capture (reading them needs
   a signed-in session): thread container [data-marker-id], per-thread toggle button[data-is-first-collapse-button]
-  named "Expand comment" / "Collapse comment" with aria-expanded, the resolved state shown only by a "Resolved"
-  label in the thread header. The diff table is trimmed (data-line-number cells, one row per line).
+  named through aria-labelledby (a hidden span of the thread whose text is "Expand comment" / "Collapse comment";
+  no aria-expanded, no aria-label on the toggle itself), the resolved state shown only by a "Resolved" label in
+  the thread header. The diff table is trimmed (data-line-number cells, one row per line).
   An inline stub opens and closes a thread when its toggle is pressed and remembers it in localStorage like GitHub
   does ("ghr-thread:<id>"); it counts every press in window.__clicks[<id>].
 
@@ -34,7 +35,8 @@
     naming=legacy  CSS-module names with the old prefix (Name-module__name--hash)
     sticky1        GitHub ignores the first press of a toggle after load
     permalink      arrived from a link to a resolved comment: that thread open, the other resolved ones closed
-    noaria         toggles have no aria-expanded, only aria-label
+    noaria         toggles have no aria-expanded and no aria-labelledby, only aria-label
+    aria           toggles have aria-expanded and aria-label (and no aria-labelledby)
     bodyresolved   adds an unresolved thread whose comment says "Resolved"
     big            one 2,500-line diff, no "Load diff"; resolved threads at lines 40 and 2400, unresolved at 1200
     outdated       one resolved + outdated thread and one unresolved + outdated thread, both open
@@ -132,7 +134,7 @@
 (() => {
   const q = new URLSearchParams(location.search);
   const URL_OPTS = {};
-  for (const k of ["none", "unresolved", "lazy", "nocounter", "noanchor", "deep", "grouped", "panel", "sticky1", "permalink", "noaria", "bodyresolved", "big", "outdated"]) URL_OPTS[k] = q.has(k);
+  for (const k of ["none", "unresolved", "lazy", "nocounter", "noanchor", "deep", "grouped", "panel", "sticky1", "permalink", "noaria", "aria", "bodyresolved", "big", "outdated"]) URL_OPTS[k] = q.has(k);
   URL_OPTS.legacy = q.get("naming") === "legacy";
   URL_OPTS.fr = q.get("lang") === "fr";
   URL_OPTS.lines = Number(q.get("lines") || 60);
@@ -178,9 +180,12 @@
     const stored = remembered(t.id);
     const open = stored === "open" ? true : stored === "closed" ? false : t.open;
     const labels = (t.outdated ? '<span class="Label">' + T.outdated + "</span>" : "") + (t.resolved ? '<span class="Label">' + T.resolved + "</span>" : "");
-    const aria = (o.noaria ? "" : ' aria-expanded="' + open + '"') + ' aria-label="' + (open ? T.collapse : T.expand) + '"';
+    const name = open ? T.collapse : T.expand;
+    // Live shape: the name is the text of a hidden span of the thread, referenced by aria-labelledby.
+    const aria = o.noaria ? ' aria-label="' + name + '"' : o.aria ? ' aria-expanded="' + open + '" aria-label="' + name + '"' : ' aria-labelledby="name-' + t.id + '"';
+    const nameSpan = o.noaria || o.aria ? "" : '<span id="name-' + t.id + '" data-toggle-name hidden>' + name + "</span>";
     return '<div data-marker-id="' + t.id + '" class="thread review-thread__x7">' +
-      '<div class="thread-header"><button type="button" class="thread-toggle" data-is-first-collapse-button' + aria + ">" + CHEVRON + "</button>" +
+      '<div class="thread-header"><button type="button" class="thread-toggle" data-is-first-collapse-button' + aria + ">" + CHEVRON + "</button>" + nameSpan +
       '<span class="thread-title">' + T.onLine + " R" + t.line + "</span>" + labels + "</div>" +
       '<div class="thread-body"' + (open ? "" : " hidden") + '><div class="markdown-body"><p>' + esc(t.body) + '</p></div><form><textarea aria-label="Reply"></textarea></form></div></div>';
   }
@@ -259,8 +264,11 @@
     const body = th.querySelector(".thread-body");
     const btn = th.querySelector("button[data-is-first-collapse-button]");
     body.hidden = !open;
-    if (!URL_OPTS.noaria) btn.setAttribute("aria-expanded", String(open));
-    btn.setAttribute("aria-label", open ? T.collapse : T.expand);
+    const name = open ? T.collapse : T.expand;
+    if (URL_OPTS.aria) btn.setAttribute("aria-expanded", String(open));
+    if (URL_OPTS.aria || URL_OPTS.noaria) btn.setAttribute("aria-label", name);
+    const span = btn.getAttribute("aria-labelledby") && th.querySelector("[data-toggle-name]");
+    if (span) span.textContent = name;
     if (save) { try { localStorage.setItem(key(th.getAttribute("data-marker-id")), open ? "open" : "closed"); } catch {} }
   }
   let ignored = false;

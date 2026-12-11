@@ -11,10 +11,10 @@ const { GHRCF_MODEL: M } = loadGlobals(["features/resolved-conversations/files-m
 // Objects made inside the vm context have another prototype: compare plain copies.
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-const thread = ({ labels = [], body = "", expanded = null, aria = null, toggle = true } = {}) => ({
+const thread = ({ labels = [], body = "", expanded = null, aria = null, named = null, toggle = true } = {}) => ({
   headerLabels: labels,
   bodyText: body,
-  toggle: toggle ? { expanded, label: aria } : null,
+  toggle: toggle ? { expanded, label: aria, labelledBy: named } : null,
 });
 const resolved = (o = {}) => thread({ labels: ["Resolved"], expanded: "true", ...o });
 const unresolved = (o = {}) => thread({ labels: [], expanded: "true", ...o });
@@ -68,6 +68,20 @@ test("classify: the label is matched exactly, not as a substring or in another l
 test("classify: without aria-expanded the toggle's aria-label says the state", () => {
   assert.equal(M.classify(resolved({ expanded: null, aria: "Collapse comment" })).open, true);
   assert.equal(M.classify(resolved({ expanded: null, aria: "Expand comment" })).open, false);
+});
+
+test("classify: a name only through aria-labelledby (the live toggle) says the state", () => {
+  assert.equal(M.classify(resolved({ expanded: null, named: "Collapse comment" })).open, true);
+  assert.equal(M.classify(resolved({ expanded: null, named: "Expand comment" })).open, false);
+  assert.deepEqual(plain(M.summarize([resolved({ expanded: null, named: "Collapse comment" }), resolved({ expanded: null, named: "Expand comment" })])), { resolvedCount: 2, openResolvedCount: 1, label: "Collapse all resolved" });
+  assert.equal(M.summarize([resolved({ expanded: null, named: "Expand comment" })]).label, "Expand all resolved");
+});
+
+test("classify: aria-labelledby wins over aria-label, which is the fallback", () => {
+  assert.equal(M.classify(resolved({ expanded: null, named: "Expand comment", aria: "Collapse comment" })).open, false);
+  assert.equal(M.classify(resolved({ expanded: null, named: null, aria: "Collapse comment" })).open, true);
+  assert.equal(M.classify(resolved({ expanded: null, named: "Something else" })).open, null);
+  assert.equal(M.classify(resolved({ expanded: "true", named: "Expand comment" })).open, true);
 });
 
 test("classify: no toggle, or an unreadable one, gives open: null", () => {
