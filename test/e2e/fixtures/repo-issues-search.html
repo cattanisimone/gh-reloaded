@@ -1,0 +1,241 @@
+<!doctype html>
+<!-- Fixture: a repository's Issues list with GitHub's search field, fictional repository acme/web.
+     Structure, class names and geometry probed live on 2026-12-12 (cli/cli, microsoft/vscode, nodejs/node, anonymous, 1280 and 390 px):
+       FilterContainer__<hash>  flex column, row-gap 12px: the pinned-issues block (when the repository has any), then
+       FilterRow__<hash>        flex row, gap 8px, align-items stretch: the landmark and, signed in, the 32px Save view button
+       div[role=search][aria-label=Issues] > div[role=form][aria-label="Search issues"] > label.sr-only[for=issues-index-filter-input] + Box_0 (grid, relative)
+         Box_1__B8qj_A (flex row, align-items center, relative: the layer's containing block) holding
+           Box_2__ubxFA4 leftRounded hasSubmit: the field box, grid "1fr 28px 0px", align-items center, 1px border, padding 0 1px 0 12px, radius 6px 0 0 6px
+             div.styled-input-container (tabindex -1, flex, relative) > div[aria-hidden].styled-input-content (the highlighted spans) + Box_2__oyay5f > div[aria-hidden] (the raw text) + input#issues-index-filter-input[role=combobox] (transparent text)
+             button.clearButton (28x28; GitHub removes it while the field is empty)
+           button (the 32x32 search button, outside the field box)
+         Box_1__2Rc0BT: the suggestions popup (input[aria-expanded], ul[role=listbox])
+     Text colour, borders and states use the live Primer variable values (light and dark).
+     A small router shim stands in for GitHub's: same-origin links are client-side navigations (pushState), a popstate renders
+     fresh list nodes with the field text from q (as live), an issue route (/acme/web/issues/<n>) has no landmark. data-late keeps the old list
+     nodes visible for 1 s after the URL changed (seen live once in three runs). A suggestion shim mirrors the live listbox (aria-expanded, input
+     blurred while an option is held, value written and input refocused on click) and a clear shim removes the clear button while the field is empty.
+     __VARIANT__ flags (support/search-tokens.js): data-saveview (Save view stand-in beside the landmark), data-dark, data-late, data-pinned (default),
+     data-holding="row|grid|block" (the holding column is not a flex column), data-flat (the landmark sits directly in the holding column),
+     data-nohl (no highlight layer), data-noclear (the clear button never renders). -->
+<html lang="en" data-color-mode="light" __VARIANT__><head><meta charset="utf-8"><title>Issues · acme/web</title>
+<style>
+  :root, [data-color-mode=light] { --bgColor-default:#fff; --bgColor-muted:#f6f8fa; --borderColor-default:#d1d9e0; --fgColor-default:#1f2328; --fgColor-muted:#59636e; --fgColor-accent:#0969da; --bgColor-accent-muted:#ddf4ff; --fgColor-done:#8250df; --control-transparent-bgColor-hover:#818b981a; --control-transparent-bgColor-active:#818b9826; --focus-outlineColor:#0969da; --overlay-bgColor:#fff; --shadow-floating-small:0 0 0 1px #d1d9e040,0 6px 12px -3px #25292e0a,0 6px 18px #25292e1f; color-scheme: light; }
+  [data-color-mode=dark] { --bgColor-default:#0d1117; --bgColor-muted:#151b23; --borderColor-default:#3d444d; --fgColor-default:#f0f6fc; --fgColor-muted:#9198a1; --fgColor-accent:#4493f8; --bgColor-accent-muted:#388bfd1a; --fgColor-done:#ab7df8; --control-transparent-bgColor-hover:#656c7633; --control-transparent-bgColor-active:#656c7640; --focus-outlineColor:#1f6feb; --overlay-bgColor:#161b22; --shadow-floating-small:0 0 0 1px #3d444d,0 8px 24px #010409b3; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bgColor-default); color: var(--fgColor-default); font: 14px/21px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  a { color: var(--fgColor-accent); text-decoration: none; }
+  .sidebar { display: none; position: absolute; left: 0; top: 0; width: 256px; padding: 16px; }
+  .page { padding: 24px 24px 48px; }
+  @media (min-width: 768px) { .sidebar { display: block; } .page { padding-left: 280px; } }
+  .titlerow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; min-height: 32px; }
+  .titlerow h1 { margin: 0; font-size: 20px; }
+  .btn { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid #1f232826; border-radius: 6px; background: #1f883d; color: #fff; font-weight: 500; }
+  .FilterContainer__efqRO4 { display: flex; flex-direction: column; row-gap: 12px; }
+  [data-holding=row] .FilterContainer__efqRO4 { flex-direction: row; flex-wrap: wrap; }
+  [data-holding=grid] .FilterContainer__efqRO4 { display: grid; }
+  [data-holding=block] .FilterContainer__efqRO4 { display: block; }
+  .pinned { border: 1px solid var(--borderColor-default); border-radius: 6px; padding: 8px 12px; min-height: 40px; }
+  .FilterRow__n0f_hW { display: flex; flex-direction: row; gap: 8px; align-items: stretch; }
+  .FilterField__Nx5IKu { display: block; flex: 1 1 auto; min-width: 0; }
+  .saveview { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-muted); color: var(--fgColor-default); font: inherit; cursor: pointer; }
+  .FormControl { display: flex; flex-direction: column; width: 100%; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+  .Box_0__uisqP0 { display: grid; width: 100%; position: relative; }
+  .Box_1__B8qj_A { display: flex; flex-direction: row; align-items: center; position: relative; width: 100%; background: var(--bgColor-default); }
+  .Box_2__ubxFA4 { display: grid; grid-template-columns: 1fr 28px 0px; align-items: center; flex: 1 1 auto; min-width: 0; min-height: 32px; padding: 0 1px 0 12px; border: 1px solid var(--borderColor-default); border-radius: 6px 0 0 6px; background: transparent; }
+  .Box_2__ubxFA4:focus-within { border-color: var(--focus-outlineColor); box-shadow: inset 0 0 0 1px var(--focus-outlineColor); }
+  .styled-input-container { position: relative; display: flex; flex-direction: row; align-items: center; min-width: 0; height: 30px; }
+  .styled-input-content { position: absolute; inset: 0; display: flex; align-items: center; white-space: pre; overflow: hidden; pointer-events: none; font-size: 14px; line-height: 21px; }
+  .styled-input-content .valid-filter-value { background: var(--bgColor-accent-muted); color: var(--fgColor-accent); border-radius: 3px; }
+  .styled-input-content [data-type=filter-expression] { color: var(--fgColor-default); }
+  .Box_2__oyay5f { position: relative; flex: 1 1 auto; min-width: 0; }
+  .Box_3__EZ1k1_ { position: absolute; visibility: hidden; white-space: pre; }
+  #issues-index-filter-input { width: 100%; height: 30px; padding: 0; border: 0; outline: 0; background: transparent; color: transparent; caret-color: var(--fgColor-default); font: inherit; font-size: 14px; }
+  #issues-index-filter-input::selection { background: #0969da55; color: transparent; }
+  .clearButton__zWB3bC { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fgColor-muted); font: inherit; cursor: pointer; }
+  .clearButton__zWB3bC:focus-visible, .searchbtn:focus-visible { outline: 2px solid var(--focus-outlineColor); outline-offset: -2px; }
+  .searchbtn { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--borderColor-default); border-left: 0; border-radius: 0 6px 6px 0; background: var(--bgColor-muted); color: var(--fgColor-default); font: inherit; cursor: pointer; }
+  .Box_1__2Rc0BT { position: absolute; left: 0; top: 36px; width: 100%; height: 0; z-index: 5; }
+  #issues-index-filter-suggestions { position: absolute; left: -3px; width: 250px; background: var(--overlay-bgColor); border: 1px solid var(--borderColor-default); border-radius: 12px; box-shadow: var(--shadow-floating-small); }
+  #issues-index-filter-suggestions[hidden] { display: none; }
+  #issues-index-filter-results { margin: 0; padding: 8px 0; list-style: none; }
+  #issues-index-filter-results li { padding: 4px 16px; cursor: pointer; }
+  #issues-index-filter-results li:hover { background: var(--control-transparent-bgColor-hover); }
+  .listWrap { margin-top: 16px; border: 1px solid var(--borderColor-default); border-radius: 6px; }
+  .listHeader { display: flex; gap: 16px; align-items: center; padding: 8px 16px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); }
+  .listHeader a { color: var(--fgColor-default); font-weight: 600; }
+  ul.issues { margin: 0; padding: 0; list-style: none; }
+  ul.issues li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--borderColor-default); }
+  ul.issues li:first-child { border-top: 0; }
+  ul.issues li a.title { color: var(--fgColor-default); font-weight: 600; }
+  .lbl { display: inline-block; padding: 0 8px; border-radius: 12px; background: var(--bgColor-accent-muted); font-size: 12px; }
+  .issuepage { padding: 16px 0; }
+  .other { padding: 16px 0; }
+</style></head>
+<body>
+  <nav class="sidebar" aria-label="Repositories"><a href="/acme/web">acme/web</a></nav>
+  <main class="page"><div id="app"></div></main>
+<script>
+  (() => {
+    const BASE = "/acme/web/issues";
+    const DEFAULT_Q = "is:issue state:open";
+    const root = document.documentElement;
+    const has = (a) => root.hasAttribute(a);
+    window.__clicks = 0;
+    window.__renders = 0;
+    window.__submits = [];
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const qOf = () => new URLSearchParams(location.search).get("q");
+    const fieldText = () => ((qOf() ?? "").trim() === "" ? DEFAULT_Q : qOf()) + " ";
+
+    const ISSUES = [
+      { n: 21, t: "Crash when the export has no rows", labels: ["bug", "good first issue"], user: "mira" },
+      { n: 20, t: "Dark mode flicker on first paint", labels: ["bug", "ui"], user: "jules" },
+      { n: 19, t: "Docs: explain the retry policy", labels: ["docs"], user: "kai" },
+      { n: 18, t: "Add keyboard shortcuts to the board", labels: ["enhancement", "stale"], user: "mira" },
+    ];
+
+    function highlight(text) {
+      return text.split(/(\s+)/).map((w) => {
+        if (/^\s+$/.test(w)) return `<span class="delimiter space-delimiter">${esc(w)}</span>`;
+        const i = w.indexOf(":");
+        if (i < 1) return `<span>${esc(w)}</span>`;
+        return `<span data-type="filter-expression"><span data-type="filter">${esc(w.slice(0, i))}</span><span class="delimiter">:</span><span><span data-type="filter-value" class="valid-filter-value">${esc(w.slice(i + 1))}</span></span></span>`;
+      }).join("");
+    }
+
+    function listHtml() {
+      const q = fieldText();
+      const openHref = `${BASE}?q=${encodeURIComponent("is:issue state:open")}`;
+      const closedHref = `${BASE}?q=${encodeURIComponent("is:issue state:closed")}`;
+      const rows = ISSUES.map((i) => `<li><a class="title" data-testid="issue-pr-title-link" href="${BASE}/${i.n}">${esc(i.t)}</a>${i.labels.map((l) => `<a class="lbl" href="/acme/web/issues?q=${encodeURIComponent("label:" + l)}">${esc(l)}</a>`).join("")}<a data-hovercard-type="user" href="/${i.user}">${i.user}</a></li>`).join("");
+      const flat = has("data-flat");
+      const search = `
+        <div class="FilterField__Nx5IKu" role="search" aria-label="Issues">
+          <div class="FormControl FormControl--fullWidth Box_1__QYTtv7" role="form" aria-label="Search issues" id="issues-index-filter">
+            <label class="FormControl-label sr-only" id="issues-index-filter-label" for="issues-index-filter-input">Search issues</label>
+            <div class="Box_0__uisqP0">
+              <div class="Box_1__B8qj_A">
+                <div class="Box_2__ubxFA4 leftRounded__zB4I6t hasSubmit__j6O00I">
+                  <div class="styled-input-container Box_0__HkKqOF" tabindex="-1">
+                    ${has("data-nohl") ? "" : `<div aria-hidden="true" class="styled-input-content Box_1__kjXarr"></div>`}
+                    <div class="Box_2__oyay5f">
+                      ${has("data-nohl") ? "" : `<div aria-hidden="true" class="Box_3__EZ1k1_"><span id="raw"></span></div>`}
+                      <input id="issues-index-filter-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="issues-index-filter-results" aria-describedby="" placeholder="Search issues" autocomplete="off" spellcheck="false" class="Box_4__0ZM1Bz" name="issues-index-filter-inputname" value="${esc(q)}">
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="searchbtn IconButton_0__SSIi47" aria-label="Search">⌕</button>
+              </div>
+              <div class="Box_1__2Rc0BT"><div class="Box_3__5y8X8a" id="issues-index-filter-suggestions" hidden><ul role="listbox" aria-label="Suggestions" id="issues-index-filter-results" tabindex="-1"></ul></div></div>
+            </div>
+          </div>
+        </div>`;
+      return `
+        <div>
+          <div class="titlerow"><h1>Issues</h1><a class="btn" href="${BASE}/new/choose">New issue</a></div>
+          <div class="FilterContainer__efqRO4">
+            ${has("data-pinned") ? `<div class="pinned">Pinned issues</div>` : ""}
+            ${flat ? search : `<div class="FilterRow__n0f_hW">${search}${has("data-saveview") ? `<button type="button" class="saveview" aria-label="Save view">☆</button>` : ""}</div>`}
+          </div>
+        </div>
+        <div class="listWrap">
+          <div class="listHeader"><a class="oc" href="${openHref}">Open</a><a class="oc" href="${closedHref}">Closed</a><button type="button" aria-label="Author">Author ▾</button></div>
+          <h2 id="_R_6jqkqm5_-list-view-container-title" class="sr-only">Issues</h2>
+          <ul class="issues" role="list" aria-labelledby="_R_6jqkqm5_-list-view-container-title">${rows}</ul>
+        </div>`;
+    }
+
+    function wireList() {
+      const input = document.getElementById("issues-index-filter-input");
+      const box = input.closest(".Box_2__ubxFA4");
+      const sugg = document.getElementById("issues-index-filter-suggestions");
+      const results = document.getElementById("issues-index-filter-results");
+      let holding = false;
+      const sync = () => {
+        const content = box.querySelector(".styled-input-content");
+        if (content) content.innerHTML = highlight(input.value);
+        const raw = document.getElementById("raw");
+        if (raw) raw.textContent = input.value;
+        const has = box.querySelector(".clearButton__zWB3bC");
+        if (input.value === "" || document.documentElement.hasAttribute("data-noclear")) { has?.remove(); return; }
+        if (!has) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "clearButton__zWB3bC prc-Button-IconButton-fyge7";
+          b.setAttribute("aria-label", "Clear");
+          b.textContent = "⊗";
+          b.addEventListener("click", () => { input.value = ""; input.focus(); sync(); });
+          box.append(b);
+        }
+      };
+      // GitHub sets the value programmatically and its highlight follows
+      Object.defineProperty(input, "__set", { value: (v) => { input.value = v; sync(); } });
+      sync();
+      const close = () => { sugg.hidden = true; input.setAttribute("aria-expanded", "false"); };
+      const open = () => {
+        results.innerHTML = ["label:bug", "label:docs", "author:mira", "no:assignee"].map((s, i) => `<li role="option" id="sg-${i}">${s}</li>`).join("");
+        sugg.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+      };
+      input.addEventListener("input", () => { sync(); open(); });
+      input.addEventListener("blur", () => { if (!holding) close(); });
+      results.addEventListener("pointerdown", (e) => { if (e.target.closest("li")) { holding = true; input.blur(); } });
+      results.addEventListener("click", (e) => {
+        const li = e.target.closest("li");
+        if (!li) return;
+        holding = false;
+        input.value = (input.value.trim() + " " + li.textContent).trim() + " ";
+        sync();
+        close();
+        input.focus();
+      });
+      document.addEventListener("pointerup", () => { setTimeout(() => { holding = false; }, 0); });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); submit(input.value); }
+        if (e.key === "Escape") close();
+      });
+      box.parentElement.querySelector(".searchbtn").addEventListener("click", () => submit(input.value));
+    }
+
+    function submit(text) {
+      window.__submits.push(text);
+      const u = new URL(location.href);
+      u.searchParams.set("q", text.trim());
+      u.searchParams.delete("page");
+      go(u.pathname + u.search);
+    }
+
+    function render() {
+      window.__renders += 1;
+      const app = document.getElementById("app");
+      const path = location.pathname.replace(/\/$/, "");
+      if (path === BASE) { app.innerHTML = listHtml(); wireList(); }
+      else if (/^\/acme\/web\/issues\/\d+$/.test(path)) app.innerHTML = `<div class="issuepage"><h1>Issue ${esc(path.split("/").pop())}</h1><p>Body of the issue.</p><a href="${BASE}">Back to issues</a></div>`;
+      else app.innerHTML = `<div class="other"><h1>${esc(path)}</h1><a href="${BASE}">Issues</a></div>`;
+    }
+
+    // client-side navigation, like GitHub's router
+    function go(url) {
+      history.pushState(null, "", url);
+      const toIssue = /^\/acme\/web\/issues\/\d+$/.test(location.pathname);
+      if (has("data-late") && toIssue) setTimeout(render, 1000);
+      else render();
+    }
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin) return;
+      if (a.matches("[data-testid=issue-pr-title-link], a.oc")) window.__clicks += 1;
+      e.preventDefault();
+      go(u.pathname + u.search + u.hash);
+    });
+    window.addEventListener("popstate", render);
+    window.__setField = (v) => document.getElementById("issues-index-filter-input").__set(v);
+    window.__go = go;
+    render();
+  })();
+</script>
+</body></html>
