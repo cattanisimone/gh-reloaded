@@ -301,7 +301,7 @@
       const a = h("a", "reset");
       const icon = h("span", "reset-icon", "↻");
       icon.setAttribute("aria-hidden", "true");
-      a.append(icon, document.createTextNode(" Reset to default view"));
+      a.append(icon, document.createTextNode("Reset to default view"));
       resetRow.append(a);
     }
     resetRow.querySelector(".ghst-reset").setAttribute("href", M.resetUrl(location.href));
