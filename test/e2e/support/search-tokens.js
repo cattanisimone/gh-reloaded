@@ -11,6 +11,8 @@ export const FIXTURE = "repo-issues-search.html";
 
 export const q = (text) => `${ISSUES}?q=${encodeURIComponent(text)}`;
 export const COMPOSED = "is:issue state:open (label:bug OR label:enhancement) -label:stale no:assignee sort:updated-desc";
+// Three lines at 800 px in the test font (the composed query with its OR group takes four there)
+export const THREE = "is:issue state:open label:bug -label:stale no:assignee sort:updated-desc";
 export const FULL = "is:issue state:open (label:bug OR label:enhancement) -label:stale no:assignee sort:updated-desc reactions:>5 flaky";
 
 // The classes of the live page (probed 2026-12-12) and the same elements under other names: a different hash, the
@@ -91,7 +93,11 @@ export async function geometry(page) {
 }
 
 export async function lineCount(page) {
-  return page.evaluate(() => new Set([...document.querySelectorAll(".ghst-layer > *")].map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  // rows of the layer: direct children clustered by the centre of their box (an OR group is a little taller than a token)
+  return page.evaluate(() => {
+    const ys = [...document.querySelectorAll(".ghst-layer > *")].map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }).sort((a, b) => a - b);
+    return ys.reduce((n, y, i) => (i === 0 || y - ys[i - 1] > 8 ? n + 1 : n), 0);
+  });
 }
 
 // Starts a press and release on a locator with no click side effect checks; returns the field box height.

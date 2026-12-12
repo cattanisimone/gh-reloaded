@@ -97,7 +97,7 @@
     while (container.parentElement && container.parentElement !== fieldBox) container = container.parentElement;
     if (container.parentElement !== fieldBox) return null;
     // the clear button: the button of the field box after the input; GitHub renders none while the field is empty
-    const clear = [...fieldBox.querySelectorAll("button")].find((b) => input.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
+    const clear = [...fieldBox.querySelectorAll("button")].find((b) => !b.closest(".ghst-layer") && input.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
     if (!clear && value !== "") return null;
     // the search row (alignment and Reset): the outermost flex row above the landmark
     let searchRow = null;
