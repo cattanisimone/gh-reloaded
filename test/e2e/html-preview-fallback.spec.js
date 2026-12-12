@@ -16,6 +16,10 @@ const URL_HTML = `https://github.com${BLOB}`;
 const page_ = (head, body = "<h1 id=\"top\">Harbor Cafe</h1>") =>
   `<!doctype html><html><head><title>Harbor Cafe</title>${head}</head><body style="margin:0;font:16px sans-serif">${body}</body></html>`;
 const SIMPLE = page_("");
+const REWRITTEN = "<h1 id=\\\"top\\\">Rewritten</h1><a id=\\\"go\\\" href=\\\"about.html\\\">go</a>";
+const REWRITE_ON_LOAD = `<script>addEventListener("load", () => { document.open(); document.write("${REWRITTEN}"); document.close(); });</script>`;
+const REWRITE_LATER = `<script>setTimeout(() => { document.open(); document.write("${REWRITTEN}"); document.close(); }, 1200);</script>`;
+const WRITE_LATER = `<script>setTimeout(() => { document.write("${REWRITTEN}"); }, 1200);</script>`;
 
 // The Contents API boundary. `state.status`/`state.html` can change between loads; `hold` delays the reply;
 // `state.abort` is a network error; `state.headers` are extra response headers (rate limit).
@@ -137,6 +141,10 @@ test.describe("F2: the preview frame leaves the rendered document", () => {
     ["a fragment link clicked", page_("", link("go", 'href="#toc"')), "#go"],
     ["a form submitted", page_("", '<h1 id="top">Harbor Cafe</h1><form action="sent.html"><button id="go">send</button></form>'), "#go"],
     ["an absolute link to a page that loads", page_("", link("go", 'href="https://elsewhere.example/page"')), "#go"],
+    // The previewed page's own document.open() erases the window's listeners: leaving afterwards is still seen.
+    ["a link clicked after the page rewrote itself on load", page_(REWRITE_ON_LOAD), "#go"],
+    ["a link clicked after the page rewrote itself later", page_(REWRITE_LATER), "#go"],
+    ["a link clicked after the page called document.write later", page_(WRITE_LATER), "#go"],
   ];
   for (const [name, html, click] of cases) {
     test(`F2: ${name} gives the native view`, async ({ context, page }) => {
@@ -346,6 +354,7 @@ test.describe("the outcome decides, nothing else", () => {
       '<script>setTimeout(() => { document.open(); document.write("<h1 id=\\"top\\">Rewritten later</h1>"); document.close(); }, 1500);</script>'
     )],
     ["changes location.hash", page_('<script>location.hash = "x";</script>')],
+    ["follows a mailto: link", page_("", '<h1 id="top">Harbor Cafe</h1><a id="go" href="mailto:hello@example.test">mail</a>'), "#go"],
     ["embeds a nested iframe", page_("", '<h1 id="top">Harbor Cafe</h1><iframe src="https://elsewhere.example/page"></iframe>')],
     ["opens a link in a new tab (target=_blank)", page_("", '<h1 id="top">Harbor Cafe</h1><a id="go" target="_blank" href="https://elsewhere.example/page">go</a>'), "#go"],
   ];
