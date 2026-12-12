@@ -31,19 +31,27 @@
 // document.write). So the listener is registered again after every call of
 // open / write / writeln / close; registering the same function twice is a
 // no-op. The wrappers only call the original and return its result.
-const left = () => window.parent.postMessage({ ghhpLeft: true }, "*");
-const arm = () => window.addEventListener("pagehide", left, { once: true });
-for (const name of ["open", "write", "writeln", "close"]) {
-  const original = document[name];
-  document[name] = function (...args) {
-    const result = original.apply(this, args);
-    arm();
-    return result;
+// A page going into the back/forward cache (persisted) has not left the
+// document, so it does not count and the listener stays.
+// All of it lives in a function: the previewed page's scripts run in this
+// same window, and a top-level const here would collide with their names.
+(() => {
+  const left = (e) => {
+    if (!e.persisted) window.parent.postMessage({ ghhpLeft: true }, "*");
   };
-}
-window.addEventListener("message", (e) => {
-  if (e.source !== window.parent || typeof e.data?.html !== "string") return;
-  document.open();
-  document.write(e.data.html);
-  document.close();
-});
+  const arm = () => window.addEventListener("pagehide", left);
+  for (const name of ["open", "write", "writeln", "close"]) {
+    const original = document[name];
+    document[name] = function (...args) {
+      const result = original.apply(this, args);
+      arm();
+      return result;
+    };
+  }
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || typeof e.data?.html !== "string") return;
+    document.open();
+    document.write(e.data.html);
+    document.close();
+  });
+})();
