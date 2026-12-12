@@ -531,7 +531,7 @@
   // memory only, so a reload or a new visit tries the preview again.
   let failedFile = null;
   // The current blob page's panel, set by injectBlobPreviewTab:
-  // { frame, fallBack() }.
+  // { key, frame, fallBack() }: `key` is the file this panel was built for.
   let blobPanelCtx = null;
   const EXTENSION_ORIGIN = (() => {
     try {
@@ -561,7 +561,11 @@
     // (opaque origin, and a different window).
     if (!ctx || !EXTENSION_ORIGIN || e.origin !== EXTENSION_ORIGIN) return;
     if (e.source !== ctx.frame.contentWindow || e.data?.ghhpPreview !== "failed") return;
-    failedFile = fileKey(parseBlobUrl());
+    // A report from the panel of a file the reader already left (the page
+    // moved on but this panel is not rebuilt yet) says nothing about the
+    // file shown now: the next scan rebuilds the panel for it.
+    if (ctx.key !== fileKey(parseBlobUrl())) return;
+    failedFile = ctx.key;
     ctx.fallBack();
     removeBlobControls();
   });
@@ -839,6 +843,7 @@
     // Preview failed: if it is the selected tab, select Code (which also
     // leaves focus mode); on Code or Blame that view stays as it is.
     blobPanelCtx = {
+      key: fileKey(info),
       frame,
       fallBack() {
         if (!panel.hidden) showNative(tabs.code);

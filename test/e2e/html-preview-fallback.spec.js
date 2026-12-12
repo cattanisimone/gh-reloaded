@@ -28,11 +28,12 @@ async function routeContents(context, state = {}) {
       return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
     }
     state.hits++;
+    const status = state.statusFor?.(new URL(route.request().url()).pathname) ?? state.status;
     if (state.hold) await state.hold;
     if (state.abort) return route.abort();
-    const ok = state.status === 200;
+    const ok = status === 200;
     return route.fulfill({
-      status: state.status,
+      status,
       contentType: "application/json",
       headers: state.headers || {},
       body: JSON.stringify(
@@ -212,7 +213,7 @@ test.describe("a visit", () => {
     await previewShown(page);
   });
 
-  test("retry: leaving to another file and coming back (client navigation and Back) tries again", async ({ context, page }) => {
+  test("retry: leaving to another file and coming back by client navigation tries again", async ({ context, page }) => {
     const state = await open(context, page, { status: 404 });
     await expectNative(page);
     state.status = 200;
@@ -223,10 +224,34 @@ test.describe("a visit", () => {
     await rendered(page);
     await previewShown(page);
     expect(state.hits).toBeGreaterThan(hits);
-    // Back to the other page and forward again is a new visit too.
+  });
+
+  test("retry: arriving on the failed file again with Back tries again", async ({ context, page }) => {
+    const state = await open(context, page, { status: 404 });
+    await expectNative(page);
+    state.status = 200;
+    const hits = state.hits;
+    await navigate(page, "/acme/web/blob/main/README.md");
+    await page.waitForTimeout(1500); // the other page was seen: the visit ended
     await page.goBack();
-    await page.goForward();
     await expect.poll(() => page.evaluate(() => location.pathname)).toBe(BLOB);
+    await rendered(page);
+    await previewShown(page);
+    expect(state.hits).toBeGreaterThan(hits);
+  });
+
+  test("a failure of the file the reader just left does not take Preview from the file shown now", async ({ context, page }) => {
+    let release;
+    const hold = new Promise((r) => (release = r));
+    const state = await open(context, page, { hold, statusFor: (p) => (p.endsWith("/index.html") ? 404 : 200) });
+    await expect(page.locator("#ghhp-blob-panel")).toBeVisible();
+    await expect.poll(() => state.hits, { timeout: 60_000 }).toBeGreaterThan(0); // the first file's read is in flight
+    // Soft navigation to another HTML file; the first file's read answers 404 right after.
+    await navigate(page, "/acme/web/blob/main/docs/other.html");
+    release();
+    await rendered(page);
+    await previewShown(page);
+    await page.waitForTimeout(2000);
     await previewShown(page);
   });
 
@@ -316,6 +341,9 @@ test.describe("the outcome decides, nothing else", () => {
     )],
     ["rewrites itself with document.open/write/close", page_(
       '<script>addEventListener("load", () => { document.open(); document.write("<h1 id=\\"top\\">Rewritten</h1>"); document.close(); });</script>'
+    )],
+    ["rewrites itself with document.open/write/close well after it loaded", page_(
+      '<script>setTimeout(() => { document.open(); document.write("<h1 id=\\"top\\">Rewritten later</h1>"); document.close(); }, 1500);</script>'
     )],
     ["changes location.hash", page_('<script>location.hash = "x";</script>')],
     ["embeds a nested iframe", page_("", '<h1 id="top">Harbor Cafe</h1><iframe src="https://elsewhere.example/page"></iframe>')],
