@@ -102,6 +102,7 @@ Each entry links to its own page with the details, settings and permissions.
 - [Image gallery](features/image-gallery): browse the other images of the same folder in a lightbox from any image file page.
 - [HTML preview](features/html-preview): renders `.html` files, with a Preview tab on file pages and a globe button on pull request diffs.
 - [Remembered list order](features/sort-order): remembers your order for a repository's Pull requests and Issues lists and applies it when you open the list.
+- [Issue search tokens](features/search-tokens) (experimental): shows each condition of an Issues list search as an editable token in the search field; off by default.
 
 ### GitHub
 
