@@ -40,9 +40,9 @@ test("README has the sections Install, Highlights, All features, Help, in that o
   assert.deepEqual(sections().map((s) => s.title), ["Install", "Highlights", "All features", "Help"]);
 });
 
-test("All features has the four groups, in order, with 8, 9, 3 and 2 bullets", () => {
+test("All features has the four groups, in order, with 8, 9, 4 and 2 bullets", () => {
   const all = sections().find((s) => s.title === "All features");
-  assert.deepEqual(all.groups.map((g) => [g.title, g.bullets.length]), [["Projects", 8], ["Pull requests and inbox", 9], ["Repositories", 3], ["GitHub", 2]]);
+  assert.deepEqual(all.groups.map((g) => [g.title, g.bullets.length]), [["Projects", 8], ["Pull requests and inbox", 9], ["Repositories", 4], ["GitHub", 2]]);
 });
 
 test("the README stays short: at most 1,000 words and 130 lines", () => {
@@ -91,7 +91,7 @@ test("a bullet says (experimental) exactly when Settings shows the Experimental 
   assert.ok(badge.length >= 4, "found the Experimental rows of options.html");
   const bullets = sections().find((s) => s.title === "All features").groups.flatMap((g) => g.bullets);
   const marked = bullets.filter((b) => /\) \(experimental\):/.test(b)).map((b) => b.match(/^- \[([^\]]+)\]/)[1]);
-  // Settings names the row "Board dependency arrows", "Quick assignment", "Quick jump" and "Viewed per folder".
+  // Settings names the row "Board dependency arrows", "Quick assignment", "Quick jump", "Viewed per folder" and "Issue search tokens".
   assert.deepEqual([...marked].sort(), [...badge].sort());
   assert.equal(bullets.filter((b) => /experimental/i.test(b)).length, marked.length, "no other bullet mentions experimental");
 });

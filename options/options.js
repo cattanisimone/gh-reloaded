@@ -872,6 +872,7 @@ const FEATURE_TOGGLES = [
   { key: "ghsocEnabled", id: "feature-ghsoc", defaultOn: true },
   { key: "ghvfEnabled", id: "feature-ghvf", defaultOn: true },
   { key: "ghsoEnabled", id: "feature-ghso", defaultOn: true },
+  { key: "ghstEnabled", id: "feature-ghst", defaultOn: false },
 ];
 
 async function loadFeatureToggles() {

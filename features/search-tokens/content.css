@@ -1,0 +1,219 @@
+/* features/search-tokens/content.css — the token layer drawn over the native Issues search field, its editor and the
+   Reset row. Only ghst- classes; every colour is a Primer variable GitHub defines (light fallback = the value measured
+   on github.com), so light and dark follow the page. Rest, hover, pressed and keyboard-focus states are the ones of
+   the plan's states table; no transition, as on the native clear button. The layer's position, width and height are
+   set from script (they depend on the native field's geometry); everything else is here. */
+.ghst-layer[hidden], .ghst-editor [hidden], .ghst-reset-row[hidden] { display: none !important; }
+
+.ghst-layer {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  overflow: visible;
+  color: var(--fgColor-default, #1f2328);
+  font-size: 12px;
+  line-height: 20px;
+  cursor: text;
+}
+
+/* a token: field, operator, value, then its × button */
+.ghst-token {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 0 0 8px;
+  gap: 4px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #fff);
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: none;
+}
+.ghst-token:hover:not(:has(.ghst-remove:hover)) { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.ghst-token:active:not(:has(.ghst-remove:active)) { background: var(--control-transparent-bgColor-active, #818b9826); }
+.ghst-token:focus { outline: none; }
+.ghst-token:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+.ghst-f { color: var(--fgColor-default, #1f2328); font-weight: 500; }
+.ghst-o { color: var(--fgColor-muted, #59636e); }
+.ghst-v {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bgColor-accent-muted, #ddf4ff);
+  color: var(--fgColor-accent, #0969da);
+}
+
+/* × : a 24x24 button that sits over the token's top, right and bottom border */
+.ghst-remove {
+  box-sizing: border-box;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: -1px -1px -1px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
+  color: var(--fgColor-muted, #59636e);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: none;
+}
+.ghst-remove:hover { background: var(--control-transparent-bgColor-hover, #818b981a); color: var(--fgColor-default, #1f2328); }
+.ghst-remove:active { background: var(--control-transparent-bgColor-active, #818b9826); color: var(--fgColor-default, #1f2328); }
+
+/* + Add condition */
+.ghst-add {
+  box-sizing: border-box;
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px dashed var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-muted, #59636e);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: none;
+}
+.ghst-add:hover { background: var(--control-transparent-bgColor-hover, #818b981a); color: var(--fgColor-default, #1f2328); }
+.ghst-add:active { background: var(--control-transparent-bgColor-active, #818b9826); color: var(--fgColor-default, #1f2328); }
+.ghst-add:focus { outline: none; }
+.ghst-add:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+
+/* what the controls do not represent: text in its place, with a dotted underline */
+.ghst-text {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 24px;
+  font-size: 14px;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  color: var(--fgColor-default, #1f2328);
+}
+.ghst-text .ghst-val { border-radius: 3px; background: var(--bgColor-accent-muted, #ddf4ff); color: var(--fgColor-accent, #0969da); }
+.ghst-text .ghst-or, .ghst-group > .ghst-or { color: var(--fgColor-done, #8250df); font-weight: 500; }
+
+/* an OR group: its members and OR inside one outline */
+.ghst-group {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 4px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  color: var(--fgColor-muted, #59636e);
+}
+.ghst-paren { color: var(--fgColor-muted, #59636e); }
+
+/* the editor: a popover under the token, a full-width card under the field on narrow windows */
+.ghst-editor {
+  position: absolute;
+  z-index: 100;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 288px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 12px;
+  background: var(--overlay-bgColor, #fff);
+  box-shadow: var(--shadow-floating-small, 0 0 0 1px #d1d9e040, 0 6px 12px -3px #25292e0a, 0 6px 18px #25292e1f);
+  color: var(--fgColor-default, #1f2328);
+  font-size: 14px;
+  line-height: 20px;
+}
+.ghst-editor.ghst-card { max-width: none; border-radius: 6px; }
+.ghst-ed-title { color: var(--fgColor-muted, #59636e); font-size: 12px; word-break: break-all; }
+.ghst-ed-row { display: flex; flex-direction: column; gap: 4px; }
+.ghst-ed-label { color: var(--fgColor-muted, #59636e); font-size: 12px; font-weight: 500; }
+.ghst-ed-value {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #fff);
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+}
+/* Field and Operator: groups of choice buttons; moving through them changes nothing, a click or Enter chooses */
+.ghst-ed-field, .ghst-ed-op { display: flex; flex-wrap: wrap; gap: 4px; }
+.ghst-ed-choice {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: none;
+}
+.ghst-ed-choice:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.ghst-ed-choice:active { background: var(--control-transparent-bgColor-active, #818b9826); }
+.ghst-ed-choice[aria-pressed="true"] { border-color: var(--fgColor-accent, #0969da); background: var(--bgColor-accent-muted, #ddf4ff); color: var(--fgColor-accent, #0969da); font-weight: 600; }
+.ghst-ed-choice:focus-visible, .ghst-ed-value:focus-visible, .ghst-chip-x:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: -2px;
+}
+.ghst-ed-valuebox { display: flex; flex-direction: column; gap: 4px; }
+.ghst-ed-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ghst-chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 0 0 6px; border-radius: 3px; background: var(--bgColor-accent-muted, #ddf4ff); color: var(--fgColor-accent, #0969da); font-size: 12px; }
+.ghst-chip-x { width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ghst-ed-list { margin: 0; padding: 4px 0; max-height: 176px; overflow: auto; list-style: none; border: 1px solid var(--borderColor-default, #d1d9e0); border-radius: 6px; }
+.ghst-ed-opt { padding: 4px 8px; cursor: pointer; }
+.ghst-ed-opt:hover, .ghst-ed-opt.ghst-active { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.ghst-ed-opt.ghst-selected { font-weight: 600; }
+
+/* Reset to default view: under the field, right-aligned. The column's own gap spaces it: no margin. */
+.ghst-reset-row { display: flex; justify-content: flex-end; margin: 0; }
+.ghst-reset {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 4px;
+  gap: 4px;
+  border-radius: 6px;
+  color: var(--fgColor-accent, #0969da);
+  font-size: 12px;
+  text-decoration: none;
+}
+.ghst-reset:hover { text-decoration: underline; }
+.ghst-reset:focus { outline: none; }
+.ghst-reset:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: -2px; }
+
+/* the polite live region: invisible, read by assistive technology */
+.ghst-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
