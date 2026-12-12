@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #178 Issues search conditions as tokens</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--vbg:#ddf4ff;--done:#8250df}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:14px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:13px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:3px} .scroll{overflow-x:auto} .cap{font-size:12px;color:var(--muted);margin:4px 0 14px}
+  /* mockup */
+  .page{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px;font-size:14px}
+  .ttl{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:600;font-size:18px}
+  .btnp{background:#1f883d;color:#fff;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:500}
+  .frow{display:flex;align-items:center}
+  .fbox{flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:6px 0 0 6px;padding:0 1px 0 12px;min-height:30px}
+  .layer{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;padding:3px 0;align-items:center}
+  .clr{width:28px;height:28px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .sbtn{width:32px;height:32px;border:1px solid var(--line);border-left:0;border-radius:0 6px 6px 0;background:var(--soft);display:grid;place-items:center;color:var(--muted);flex:none;box-sizing:border-box}
+  .tok{display:inline-flex;align-items:center;height:24px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding-left:6px;font-size:12px;gap:4px;white-space:nowrap;background:#fff}
+  .tok b{font-weight:600} .tok i{font-style:normal;color:var(--muted)} .v{color:var(--accent);background:var(--vbg);border-radius:3px;padding:0 3px}
+  .x{width:22px;height:22px;display:grid;place-items:center;color:var(--muted);font-size:12px}
+  .grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:0 4px;min-height:26px;box-sizing:border-box;max-width:100%}
+  .par{color:var(--muted)} .or{color:var(--done);font-size:12px;font-weight:600}
+  .add{display:inline-flex;align-items:center;height:24px;box-sizing:border-box;border:1px dashed var(--line);border-radius:6px;padding:0 8px;font-size:12px;color:var(--muted)}
+  .txt{font-size:13px;border-bottom:1px dotted var(--muted);line-height:18px} .txt .v{border-radius:3px}
+  .reset{display:flex;justify-content:flex-end;margin-top:4px;font-size:12px;color:var(--accent);height:24px;align-items:center}
+  .list{border:1px solid var(--line);border-radius:6px;margin-top:8px;background:var(--soft);padding:8px 12px;font-size:12px;color:var(--muted)}
+  .dark{background:#0d1117;border-color:#3d444d;color:#f0f6fc}
+  .dark .fbox,.dark .tok,.dark .grp,.dark .add,.dark .list{border-color:#3d444d} .dark .tok{background:#0d1117}
+  .dark .tok i,.dark .x,.dark .par,.dark .clr{color:#9198a1} .dark .v{color:#4493f8;background:#388bfd1a} .dark .or{color:#ab7df8}
+  .dark .sbtn{background:#151b23;border-color:#3d444d} .dark .list{background:#151b23} .dark .reset{color:#4493f8}
+  .narrow{width:342px}
+  .editor{border:1px solid var(--line);border-radius:12px;box-shadow:0 0 0 1px #d1d9e040,0 6px 12px -3px #25292e0a,0 6px 18px 0 #25292e1f;background:#fff;width:300px;padding:10px;font-size:12px}
+  .editor .lbl{font-size:11px;font-weight:600;color:var(--muted);margin:6px 0 3px;text-transform:uppercase}
+  .seg{display:flex;gap:4px} .seg span{border:1px solid var(--line);border-radius:6px;padding:2px 8px} .seg .on{border-color:var(--accent);color:var(--accent);background:var(--vbg)}
+  .inp{border:2px solid var(--accent);border-radius:6px;padding:3px 6px;color:var(--muted)} .opt{padding:3px 6px;border-radius:6px} .opt.act{background:var(--soft)}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px} .grid2>div{min-width:0} @media (max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+  .narrow{max-width:100%;box-sizing:border-box} td,th{overflow-wrap:anywhere} .editor{max-width:100%;box-sizing:border-box}
+  svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+</style></head><body><main>
+
+<h1>#178 · Issues list: search conditions as editable tokens</h1>
+<p class="meta">Issue <a href="https://github.com/cattanisimone/gh-reloaded/issues/178">cattanisimone/gh-reloaded#178</a> · Size: normal · Type: <code>feat</code> (new experimental feature, off by default)<br>Goal: on a repository's Issues list, each representable condition of the search is a token inside the native search field that can be read, changed or removed, while the query text stays the single source of truth.</p>
+
+<h2>What changes for users</h2>
+<ul>
+  <li>Off by default. Turned on in <b>Settings → Features → Issue search tokens</b> (<i>Experimental</i> badge).</li>
+  <li>At rest, the search field on <code>/&lt;owner&gt;/&lt;repo&gt;/issues</code> shows <b>Type is issue</b>, <b>Label is not stale</b>, an outlined <b>( … OR … )</b> group, <b>Sort updated-desc</b>, then <b>+ Add condition</b>; anything else stays as plain text in its place, dotted-underlined.</li>
+  <li>Click (or Enter) on a token opens an editor (Field, Operator, Value, no Apply button); × removes one condition; <b>+ Add condition</b> appends one; <b>Reset to default view</b> appears under the field when the address carries a query.</li>
+  <li>Every change rewrites only that condition's fragment and navigates to the list with the new <code>q=</code> (a client-side navigation, so Back restores the previous list).</li>
+  <li>Click into the text, Tab into the field, type or press <code>/</code>: the tokens hide and the native field works exactly as today.</li>
+</ul>
+
+<h2>Mockup</h2>
+<p class="cap">Static HTML, fictional repository <code>acme/web</code>. New parts are dashed. Query: <code>is:issue state:open (label:bug OR label:enhancement) -label:stale no:assignee sort:updated-desc</code>.</p>
+<div class="grid2">
+  <div>
+    <h3>Before (native, 1280 px)</h3>
+    <div class="page"><div class="ttl">Issues <span class="btnp">New issue</span></div>
+      <div class="frow"><div class="fbox" style="font-size:13px;white-space:nowrap;overflow:hidden">is:<span class="v">issue</span>&nbsp;state:<span class="v">open</span>&nbsp;(label:<span class="v">bug</span>&nbsp;<span class="or">OR</span>&nbsp;label:<span class="v">enhanc…</span><span style="flex:1"></span><div class="clr">⊗</div></div><div class="sbtn">⌕</div></div>
+      <div class="list">Open 836 · Closed 3,379 · Author ▾ Labels ▾ Projects ▾ …</div></div>
+  </div>
+  <div>
+    <h3>After, at rest (feature on)</h3>
+    <div class="page"><div class="ttl">Issues <span class="btnp">New issue</span></div>
+      <div class="frow"><div class="fbox"><div class="layer new">
+        <span class="tok"><b>Type</b><i>is</i><span class="v">issue</span><span class="x">×</span></span>
+        <span class="tok"><b>State</b><i>is</i><span class="v">open</span><span class="x">×</span></span>
+        <span class="grp"><span class="par">(</span><span class="tok"><b>Label</b><i>is</i><span class="v">bug</span><span class="x">×</span></span><span class="or">OR</span><span class="tok"><b>Label</b><i>is</i><span class="v">enhancement</span><span class="x">×</span></span><span class="par">)</span></span>
+        <span class="tok"><b>Label</b><i>is not</i><span class="v">stale</span><span class="x">×</span></span>
+        <span class="tok"><b>Assignee</b><i>is</i><span class="v">none</span><span class="x">×</span></span>
+        <span class="tok"><b>Sort</b><span class="v">updated-desc</span><span class="x">×</span></span>
+        <span class="add">+ Add condition</span>
+      </div><div class="clr">⊗</div></div><div class="sbtn">⌕</div></div>
+      <div class="reset new">↻ Reset to default view</div>
+      <div class="list">Open 836 · Closed 3,379 · Author ▾ Labels ▾ Projects ▾ …</div></div>
+  </div>
+  <div>
+    <h3>Default view (<code>/issues</code>, no <code>q=</code>): no Reset</h3>
+    <div class="page"><div class="frow"><div class="fbox"><div class="layer new">
+        <span class="tok"><b>Type</b><i>is</i><span class="v">issue</span><span class="x">×</span></span>
+        <span class="tok"><b>State</b><i>is</i><span class="v">open</span><span class="x">×</span></span>
+        <span class="add">+ Add condition</span></div><div class="clr">⊗</div></div><div class="sbtn">⌕</div></div>
+      <div class="list">Open 1,094 · Closed 3,379</div></div>
+  </div>
+  <div>
+    <h3>Plain text kept in place (criterion 7)</h3>
+    <div class="page"><div class="frow"><div class="fbox"><div class="layer new">
+        <span class="tok"><b>Type</b><i>is</i><span class="v">issue</span><span class="x">×</span></span>
+        <span class="txt">-no:<span class="v">assignee</span></span>
+        <span class="tok"><b>Label</b><i>is</i><span class="v">bug</span><span class="x">×</span></span>
+        <span class="txt">reactions:<span class="v">&gt;5</span></span> <span class="txt">flaky</span>
+        <span class="add">+ Add condition</span></div><div class="clr">⊗</div></div><div class="sbtn">⌕</div></div>
+      <div class="reset">↻ Reset to default view</div></div>
+  </div>
+  <div>
+    <h3>Dark, 1280 px</h3>
+    <div class="page dark"><div class="frow"><div class="fbox"><div class="layer">
+        <span class="tok"><b>Type</b><i>is</i><span class="v">issue</span><span class="x">×</span></span>
+        <span class="grp"><span class="par">(</span><span class="tok"><b>Label</b><i>is</i><span class="v">bug</span><span class="x">×</span></span><span class="or">OR</span><span class="tok"><b>Label</b><i>is</i><span class="v">perf</span><span class="x">×</span></span><span class="par">)</span></span>
+        <span class="tok"><b>Sort</b><span class="v">updated-desc</span><span class="x">×</span></span>
+        <span class="add">+ Add condition</span></div><div class="clr">⊗</div></div><div class="sbtn">⌕</div></div>
+      <div class="reset">↻ Reset to default view</div></div>
+  </div>
+  <div>
+    <h3>390 px: wraps, nothing cut, ⊗ kept</h3>
+    <div class="page narrow"><div class="frow"><div class="fbox"><div class="layer">
+        <span class="tok"><b>Type</b><i>is</i><span class="v">issue</span><span class="x">×</span></span>
+        <span class="tok"><b>State</b><i>is</i><span class="v">open</span><span class="x">×</span></span>
+        <span class="grp"><span class="par">(</span><span class="tok"><b>Label</b><i>is</i><span class="v">bug</span><span class="x">×</span></span><span class="or">OR</span><span class="tok"><b>Label</b><i>is</i><span class="v">enhancement</span><span class="x">×</span></span><span class="par">)</span></span>
+        <span class="tok"><b>Label</b><i>is not</i><span class="v">stale</span><span class="x">×</span></span>
+        <span class="tok"><b>Sort</b><span class="v">updated-desc</span><span class="x">×</span></span>
+        <span class="add">+ Add condition</span></div><div class="clr">⊗</div></div><div class="sbtn">⌕</div></div>
+      <div class="reset">↻ Reset to default view</div></div>
+  </div>
+</div>
+<h3>Editor (click or Enter on “Label is not stale”)</h3>
+<div class="scroll"><div class="editor new" role="img" aria-label="editor mockup">
+  <div style="display:flex;justify-content:space-between"><b>Edit condition</b><code>-label:stale</code></div>
+  <div class="lbl">Field</div><div class="inp" style="border:1px solid var(--line);color:var(--fg)">Label ▾</div>
+  <div class="lbl">Operator</div><div class="seg"><span>is</span><span class="on">is not</span><span>is any of</span><span>none</span></div>
+  <div class="lbl">Value</div><div class="inp">Filter labels</div>
+  <div class="opt act">● needs-triage</div><div class="opt">✓ stale</div><div class="opt">● bug</div>
+  <div style="color:var(--muted);margin-top:6px">Applied as soon as a value is chosen. Rewrites only <code>-label:stale</code>.</div>
+</div></div>
+<p class="cap">≥ 544 px: popover anchored under the token (flips to stay in the viewport). &lt; 544 px: full-width card under the field, as in the issue's mockup.</p>
+
+<h2>Visual contract</h2>
+<table id="visual-contract">
+<tr><th>Reference</th><td>The issue's mockups “Default view as tokens”, “A composed query” (light, dark, 390 px), “Editing one token” and “Kept as text”; for size and colour the native search field of the same page (its 1px <code>--borderColor-default</code> box, 6px left radius, the 28px clear button and 32px search button) and GitHub's own query highlight (<code>--fgColor-accent</code> on <code>--bgColor-accent-muted</code>, radius 3px; <code>OR</code> in <code>--fgColor-done</code>), measured live.</td></tr>
+<tr><th>Anchor</th><td>The first token's left border box aligns to the first glyph of the native query text (text start of the input, 13px inside the field's left border: x 293 at 1280 px on the live page); the token layer's top sits inside the field's top border edge (1px). Rejected: the field's outer border box and the <code>[role=search]</code> landmark, which start 13px earlier at the border.</td></tr>
+<tr><th>Width</th><td>The token layer fills the native text area of the field: from the text start to the left border box of the native clear (⊗) button, i.e. 902px of 945px at 1280 px and 268px at 390 px (widthShare ≥ 0.98 of that area). Tokens hug their content; an OR group hugs its members and wraps inside its outline. Reset hugs its content and is right-aligned to the search landmark (field plus search button).</td></tr>
+<tr><th>Responsive</th><td>1500 / 1280 / 1100 / 800 px: tokens flow left to right and wrap to further lines when they do not fit; 390 px: same, each line ≥ one token, an OR group wraps inside its outline, no token, × or parenthesis cut, no horizontal scroll. The field box grows with the layer (one line = native 32px; + 28px per extra line; a line holding an OR group is 2px taller) and the list moves down; in typing mode the native 32px one-line field comes back. The editor is a popover ≥ 544 px and a full-width card under the field below 544 px.</td></tr>
+<tr><th>Native controls</th><td>Kept: the native input (never replaced or moved, keeps role combobox and name “Search issues”), the clear (⊗) button 28×28 and the search button 32×32 (unchanged size and horizontal position, vertically placed by GitHub's own row), the signed-in Save view button, the value menus row above the list, the suggestions listbox and the <code>/</code> shortcut. Unacceptable: any native control covered, clipped, crushed or hidden; the layer overlapping the ⊗ button; a page-level horizontal scroll.</td></tr>
+<tr><th>Evidence</th><td>Live: anonymous github.com, public repository Issues list (for example <code>cli/cli</code>), extension loaded unpacked in Chromium (the e2e launch options), at 1280 and 390 px, light and dark, before (feature off) and after (feature on) at the same state, same query and same viewport. Fixture tests separately: <code>search-tokens-layout.spec.js</code> on <code>repo-issues-search.html</code>, whose box structure mirrors the live probe (field box with 0 1px 0 12px padding, 28px clear, 32px search, flex row). Signed-in only parts (Save view button) not verified on live github.com: check that it keeps its place.</td></tr>
+<tr><th>Expected</th><td>First token left − native text start = 0 ±1px; layer top − field top border = 1 ±1px; layer right ≤ ⊗ left (gap 0 to 4px); widthShare ≥ 0.98; one line: field height 32 ±0px, else 32 + 28·(lines−1) ±2px; tokens 24 ±0px high, radius 6px, border 1px; × and “+ Add condition” targets ≥ 24×24px; ⊗ and search button width/height and left equal before and after ±0px; Reset right − landmark right = 0 ±1px, Reset top − field bottom = 4 ±1px; <code>document.documentElement.scrollWidth</code> = viewport width at 390 px; no native text visible under the layer at rest (layer background = the field's computed background).</td></tr>
+</table>
+
+<h3>Behaviour by width and page variant</h3>
+<table>
+<tr><th>Variant</th><th>Token layer</th><th>Reset</th><th>Editor</th></tr>
+<tr><td>1500 / 1280 px, default <code>/issues</code></td><td>2 tokens + Add on one line, field 32px</td><td>hidden (no <code>q=</code>, or <code>q=</code> empty)</td><td>popover under token</td></tr>
+<tr><td>1280 px, composed query</td><td>wraps to 2 lines</td><td>under field, right</td><td>popover</td></tr>
+<tr><td>800 px</td><td>wraps to 3 lines</td><td>under field, right</td><td>popover</td></tr>
+<tr><td>390 px</td><td>wraps to 5–6 lines, group wraps inside outline</td><td>under field, right</td><td>full-width card</td></tr>
+<tr><td>Pinned issues above the field</td><td>unchanged (pinned cards stay above)</td><td>—</td><td>—</td></tr>
+<tr><td>Remembered list order on</td><td>unchanged</td><td>below its strip (never fights for the slot)</td><td>—</td></tr>
+<tr><td>Signed out / signed in</td><td>same; Save view button kept beside the field</td><td>same</td><td>same</td></tr>
+<tr><td>Issue statuses preview (<code>status:</code>, Active tab)</td><td><code>status:</code> stays plain text</td><td>same</td><td>—</td></tr>
+</table>
+
+<h3>Route matrix</h3>
+<table>
+<tr><th>Route</th><th>What the feature does</th><th>Getting back</th></tr>
+<tr><td><code>/&lt;o&gt;/&lt;r&gt;/issues</code> (any <code>q=</code>, signed in or out)</td><td>tokens at rest</td><td>—</td></tr>
+<tr><td><code>/&lt;o&gt;/&lt;r&gt;/issues?q=…</code> after a token change (client-side)</td><td>re-derived from the new text</td><td>browser Back restores the previous query and list; Forward re-applies</td></tr>
+<tr><td><code>/issues/&lt;n&gt;</code>, <code>/issues/new</code>, <code>/issues/views…</code>, <code>/pulls</code>, <code>/issues</code> dashboard, Projects</td><td>nothing (out of scope); everything of ours removed when navigating there</td><td>returning to the list draws again</td></tr>
+</table>
+
+<h2>How it works</h2>
+<div class="scroll"><svg viewBox="0 0 860 250" width="100%" role="img" aria-label="data flow">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" fill="#1f2328">
+  <rect x="10" y="20" width="170" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="20" y="42" font-weight="600">Native field (GitHub)</text><text x="20" y="60">input[role=combobox] value</text><text x="20" y="78">+ aria-hidden highlight layer</text>
+  <rect x="240" y="20" width="170" height="70" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="250" y="42" font-weight="600">model.js (pure)</text><text x="250" y="60">parse(text) → segments</text><text x="250" y="78">edit(text, op) → new text</text>
+  <rect x="470" y="20" width="170" height="70" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="480" y="42" font-weight="600">content.js</text><text x="480" y="60">render layer, editor,</text><text x="480" y="78">keyboard, live region</text>
+  <rect x="690" y="20" width="160" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="700" y="42" font-weight="600">GitHub router</text><text x="700" y="60">hidden &lt;a href&gt;.click()</text><text x="700" y="78">→ soft nav, 1 history entry</text>
+  <line x1="180" y1="55" x2="238" y2="55" stroke="#59636e" marker-end="url(#a)"/><line x1="410" y1="55" x2="468" y2="55" stroke="#59636e" marker-end="url(#a)"/><line x1="640" y1="55" x2="688" y2="55" stroke="#59636e" marker-end="url(#a)"/>
+  <path d="M770 90 V120 H95 V92" fill="none" stroke="#59636e" stroke-dasharray="4 3" marker-end="url(#a)"/><text x="300" y="114" fill="#59636e">GitHub sets the field text from the new q= → re-derive (text wins)</text>
+  <text x="10" y="150" font-weight="600">Modes</text>
+  <rect x="10" y="160" width="200" height="60" rx="6" fill="#fff" stroke="#1a7f37"/><text x="20" y="182" font-weight="600">At rest</text><text x="20" y="200">layer shown, covers native text</text>
+  <rect x="330" y="160" width="220" height="60" rx="6" fill="#fff" stroke="#59636e"/><text x="340" y="182" font-weight="600">Typing</text><text x="340" y="200">layer hidden, native field as today</text>
+  <line x1="210" y1="178" x2="328" y2="178" stroke="#59636e" marker-end="url(#a)"/><text x="215" y="172" font-size="10" fill="#59636e">click text · focus · / · type</text>
+  <line x1="328" y1="208" x2="212" y2="208" stroke="#59636e" marker-end="url(#a)"/><text x="215" y="226" font-size="10" fill="#59636e">blur · Tab out · search ran</text>
+  <rect x="640" y="160" width="210" height="60" rx="6" fill="#fff" stroke="#d1242f"/><text x="650" y="182" font-weight="600">Degraded</text><text x="650" y="200">an anchor missing → draw nothing,</text><text x="650" y="214">retry next scan</text>
+  </g></svg></div>
+
+<h3>Anchors (from the live probe, no CSS-module class)</h3>
+<table>
+<tr><th>What</th><th>How it is found</th><th>Missing →</th></tr>
+<tr><td>List page</td><td>path <code>/&lt;o&gt;/&lt;r&gt;/issues</code> exactly; landmark <code>[role=search][aria-label="Issues"]</code> (same anchor as Remembered list order)</td><td>nothing drawn</td></tr>
+<tr><td>Native input</td><td><code>input[role=combobox]</code> inside the landmark whose accessible name (its <code>label[for]</code> or <code>aria-label</code>) is “Search issues”</td><td>nothing drawn</td></tr>
+<tr><td>Highlight layer</td><td>the <code>aria-hidden="true"</code> element in the field whose text equals the input value (live: <code>[data-type=filter-expression]</code> spans)</td><td>nothing drawn (criterion 14)</td></tr>
+<tr><td>Field box</td><td>nearest ancestor of the input, below the landmark, with a computed border-top-width ≥ 1px; its parent is the positioned flex row (layer's containing block)</td><td>nothing drawn</td></tr>
+<tr><td>Clear button</td><td>the button inside the field box after the input; only its left edge is read (layer's right limit); absent → layer ends at the field's inner right edge</td><td>—</td></tr>
+<tr><td>Values for suggestions</td><td>labels and author / assignee logins visible in the loaded list (read by visible text and user hovercard links), plus values already in the query</td><td>typed values still work</td></tr>
+</table>
+<p class="cap">Placement: the layer is an absolutely positioned child of the field box, right after the input's container, so it is out of grid flow and comes right after the input in tab order. The field box gets an inline <code>min-height</code> equal to the layer height + 2px (removed in typing mode and on teardown). Background = the computed background of the row, so the native text under it is fully covered. Live probe: this grew the field from 32 to 58px at 1280 px and the list moved down 26px; no horizontal scroll at 390 px; GitHub did not remove the node.</p>
+
+<h3>Parser rules (model.js)</h3>
+<table>
+<tr><th>Text</th><th>Token</th><th>Accessible name</th></tr>
+<tr><td><code>is:issue</code></td><td>Type is issue</td><td>Type is issue</td></tr>
+<tr><td><code>state:open</code>, <code>is:closed</code></td><td>State is open / closed (the author's form is kept when edited)</td><td>State is closed</td></tr>
+<tr><td><code>label:x</code>, <code>-label:x</code>, <code>label:x,y</code>, <code>no:label</code></td><td>Label is / is not / is any of / is none</td><td>Label is any of bug, perf</td></tr>
+<tr><td><code>author:</code>, <code>-author:</code></td><td>Author is / is not</td><td>Author is not alice</td></tr>
+<tr><td><code>assignee:</code>, <code>-assignee:</code>, <code>no:assignee</code></td><td>Assignee is / is not / is none</td><td>Assignee is none</td></tr>
+<tr><td><code>milestone:</code>, <code>-milestone:</code>, <code>no:milestone</code></td><td>Milestone is / is not / is none</td><td>Milestone is not "v2"</td></tr>
+<tr><td><code>sort:updated-desc</code> (key-direction only)</td><td>Sort updated-desc</td><td>Sort updated-desc</td></tr>
+<tr><td><code>(a OR b)</code>, members representable, one level</td><td>outlined group, each member a token</td><td>group “Any of”, members as above</td></tr>
+<tr><td>everything else: other qualifiers, <code>status:</code>, <code>-no:</code>, <code>-label:x,y</code>, nested or AND-ed parentheses, free words, <code>AND</code></td><td>plain text in place</td><td>read as text</td></tr>
+<tr><td>unbalanced quotes or parentheses</td><td>whole query plain text; Add still appends</td><td>—</td></tr>
+</table>
+<p class="cap">Every segment keeps its <code>[start, end)</code> in the field text. Edit = replace that range; remove = drop the range and one adjoining space (inside a group: the member and its adjoining <code>OR</code> with its spaces; one member left → its parentheses go; none → the group goes); add = current text, trailing whitespace trimmed, + one space + fragment. A value is quoted when it holds whitespace, a comma or a parenthesis. New URL = same path and parameters, <code>q</code> = new text with trailing whitespace trimmed, <code>page</code> dropped.</p>
+
+<h3>Keyboard (criterion 11)</h3>
+<table>
+<tr><th>From</th><th>Key</th><th>To</th></tr>
+<tr><td>before the field</td><td>Tab</td><td>native input, typing mode (layer hidden)</td></tr>
+<tr><td>input</td><td>Tab</td><td>the layer is shown synchronously on keydown, focus lands on the token group (one stop, roving tabindex, last focused token or the first)</td></tr>
+<tr><td>token group</td><td>Tab / Shift+Tab</td><td>+ Add condition / input (typing mode)</td></tr>
+<tr><td>+ Add condition</td><td>Tab</td><td>native ⊗ → native search button → Reset (when shown) → the list (native order kept)</td></tr>
+<tr><td>token</td><td>← / →</td><td>previous / next token (group members are stops); → past the last, or Esc: input, caret at end</td></tr>
+<tr><td>token</td><td>Enter / Space · Delete / Backspace</td><td>open editor · remove, focus the next token (or the text if it was the last) after the navigation</td></tr>
+<tr><td>editor</td><td>↑ ↓ Enter · Esc</td><td>move through options, choose · close without change, focus back on the token</td></tr>
+</table>
+
+<h2>Changes by file</h2>
+<table>
+<tr><th>File</th><th>Change</th><th>Why</th></tr>
+<tr><td><code>features/search-tokens/model.js</code> (new)</td><td>IIFE exposing <code>globalThis.GHST_MODEL</code>: tokenizer, <code>parse</code>, field/operator table, <code>fragment</code>, <code>replace</code> / <code>remove</code> / <code>append</code>, <code>accessibleName</code>, <code>listUrl</code>, <code>showReset</code></td><td>all text rules pure and unit-tested</td></tr>
+<tr><td><code>features/search-tokens/content.js</code> (new)</td><td>anchors, layer render, modes, editor, keyboard, live region, navigation via hidden anchor, Reset row, scan loop and teardown; reads <code>ghstEnabled</code> (default off) and reacts to its change</td><td>content-script side; no background half (no network)</td></tr>
+<tr><td><code>features/search-tokens/content.css</code> (new)</td><td><code>ghst-</code> classes only, Primer variables for colours, focus ring 2px <code>--focus-outlineColor</code> offset −2px</td><td>native look, light and dark</td></tr>
+<tr><td><code>features/search-tokens/README.md</code> (new)</td><td>feature page, marked experimental</td><td>feature docs</td></tr>
+<tr><td><code>manifest.json</code> (shared)</td><td>add the three files to the existing <code>https://github.com/*</code> entry that already carries sort-order</td><td>SPA arrivals from any page; no new permission</td></tr>
+<tr><td><code>options/options.html</code>, <code>options/options.js</code> (shared)</td><td>row “Issue search tokens” with <span style="font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 6px">Experimental</span> badge, no Configure link; <code>{ key: "ghstEnabled", id: "feature-ghst", defaultOn: false }</code></td><td>criterion 16, existing experimental convention</td></tr>
+<tr><td><code>README.md</code>, <code>screenshots/search-tokens.svg</code>, <code>PRIVACY.md</code></td><td>bullet under Repositories with <code>(experimental)</code>; new SVG mockup; PRIVACY lists <code>ghstEnabled</code> (no query stored, no request)</td><td>docs in the same pass</td></tr>
+<tr><td><code>test/unit/search-tokens-model.test.js</code>, <code>test/unit/module-classes.test.js</code></td><td>parser and edit rules; add the new files to the no-<code>-module__</code> list</td><td>logic and anchor hygiene</td></tr>
+<tr><td><code>test/e2e/fixtures/repo-issues-search*.html</code>, <code>test/e2e/support/search-tokens.js</code>, <code>test/e2e/search-tokens*.spec.js</code></td><td>fixture from the live markup (landmark, form, sr-only label, field box, highlight layer, ⊗, search button, list with labels and authors) with a small router shim that intercepts same-origin list links with <code>pushState</code> and resets the field text, like GitHub; a degraded variant without highlight layer</td><td>deterministic e2e</td></tr>
+<tr><td><code>test/e2e/options-advanced.spec.js</code></td><td>Experimental badge count 4 → 5; new switch defaults off and persists</td><td>settings change</td></tr>
+</table>
+
+<h2>Data, permissions, privacy</h2>
+<p>No network request, no token, no new permission or host. One new storage key, <code>ghstEnabled</code> (boolean, default off) in <code>chrome.storage.local</code>. No query, value or page content is stored; the pending “focus this token after the navigation” index lives in the tab's memory only.</p>
+
+<h2>Test plan</h2>
+<table>
+<tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+<tr><td>1 Read</td><td>unit + e2e</td><td>model: every row of the parser table; e2e “1: tokens in text order, group outlined, plain text in place, no row under the field, query unchanged”</td></tr>
+<tr><td>2 Default view</td><td>e2e</td><td>“2: /issues shows Type is issue, State is open, + Add condition; no Reset for no q= and empty q=; Reset for a non-empty q=”</td></tr>
+<tr><td>3 Edit</td><td>unit + e2e</td><td>model: replace keeps every other byte; e2e “3: editor opens on click and Enter, nothing changes until complete, navigates to the new q=”</td></tr>
+<tr><td>4 Add</td><td>unit + e2e</td><td>“4a: Add offers exactly seven fields, appends with one space, cancel leaves q”; “4b: a typed condition becomes a token after the search runs”</td></tr>
+<tr><td>5 Remove</td><td>unit + e2e</td><td>model: remove with one space, group member, group of one loses parentheses, empty group goes; e2e “5: × removes only its fragment”</td></tr>
+<tr><td>6 Reset</td><td>e2e</td><td>“6: Reset opens the list with no q, right-aligned under the field; native ⊗ untouched”</td></tr>
+<tr><td>7 Plain text</td><td>e2e</td><td>“7: plain parts dotted, no editor or ×, unchanged by edits, click puts the caret at that offset”</td></tr>
+<tr><td>8 Text wins</td><td>e2e</td><td>“8: field changed by GitHub (router shim), Back, Forward and reload re-derive; unsubmitted typing is kept and an edit starts from it”</td></tr>
+<tr><td>9 Values</td><td>unit + e2e</td><td>model: quoting; e2e “9: suggestions only from labels and logins on the page and the query; any typed value accepted”</td></tr>
+<tr><td>10 Native controls</td><td>e2e</td><td>“10: input stays in place with its role and name; ⊗, search button, <code>/</code> and suggestions keep working”</td></tr>
+<tr><td>11 Keyboard</td><td>e2e</td><td>“11: Tab path, arrows, Enter/Space, Delete, Esc, Shift+Tab, visible focus ring”</td></tr>
+<tr><td>12 Accessible names</td><td>e2e</td><td>“12: group ‘Active conditions’, token and × names, polite announcements”</td></tr>
+<tr><td>13 Themes and widths</td><td>e2e layout</td><td>“13: visual contract at 1280 and 390, light and dark: anchor, width share, heights, targets ≥ 24px, no horizontal scroll, ⊗ and search rects unchanged”</td></tr>
+<tr><td>14 Degraded</td><td>e2e</td><td>“14: no highlight layer / renamed landmark → nothing drawn, query untouched; primary anchors used on current markup”</td></tr>
+<tr><td>15 No access beyond the page</td><td>e2e</td><td>“15: no request to api.github.com while on; only <code>ghstEnabled</code> in storage”</td></tr>
+<tr><td>16 Experimental, off</td><td>e2e + unit</td><td>“16: off by default draws nothing; on applies at next navigation; off restores the native field”; options-advanced badge test; readme-structure (already checks the experimental bullet)</td></tr>
+<tr><td>Anchors</td><td>unit + e2e</td><td>no class selector in the feature (module-classes list); fixture keeps live hashed class names (<code>FilterField__Nx5IKu</code>, <code>Box_2__…</code>) that the code never reads</td></tr>
+<tr><td>Coexistence</td><td>e2e</td><td>“with Remembered list order on: Reset below its strip, no placement loop, removing the Sort token is not undone”</td></tr>
+</table>
+<p><b>Specs to run</b> (with <code>eng-heavy</code>, new ones <code>--repeat-each=3</code>): <code>search-tokens*.spec.js</code>, <code>options-advanced.spec.js</code>, <code>sort-order*.spec.js</code> (same page), <code>options-*.spec.js</code> touched by the options change; <code>npm run test:unit</code>.</p>
+<p><b>Live check</b> (planning, anonymous, 2026-12-12): <code>microsoft/vscode</code> and <code>cli/cli</code> Issues at 1280 and 390 px, light and dark. Found: landmark <code>[role=search][aria-label=Issues]</code>, input <code>#issues-index-filter-input</code> role combobox labelled “Search issues” by an sr-only <code>label[for]</code>, transparent input text over an <code>aria-hidden</code> highlight layer of <code>data-type</code> spans; field box 945×32 with 1px border and <code>0 1px 0 12px</code> padding, ⊗ 28px, search button 32px; at 390 px the query scrolls on one line; no query gives <code>is:issue state:open </code> (GitHub adds a trailing space). A hidden <code>&lt;a&gt;</code> clicked from script was a soft navigation (no reload, one history entry, Back restored the query). Native tab order after the input: ⊗, search, Open / Active / Closed. Not verified on live github.com: signed-in Save view button beside the field, and a collaborator's view.</p>
+
+<h2>Assumptions (product choices the issue left open)</h2>
+<ul>
+  <li>Tokens show field, operator and value as three styled parts with spacing, as in the mockups — rejected: literal “·” separators, because the mockups and the accessible names of criterion 12 have none.</li>
+  <li>Tab order is input → token group → + Add condition → native ⊗ → native search → Reset → list — rejected: moving the native buttons, because the issue keeps the native order and places the group right after the field.</li>
+  <li>Typing mode restores the native one-line height (the list moves up while typing) — rejected: keeping the grown height, because typing mode is “the native field exactly as today”.</li>
+  <li>New URL: same path and parameters, <code>q</code> trimmed of trailing whitespace, <code>page</code> dropped — rejected: keeping <code>page</code>, because a changed filter on page N can be empty and GitHub's own filter changes start at page 1.</li>
+  <li>With Remembered list order on, Reset sits below its strip — rejected: above it, because both would then compete for the slot right under the field.</li>
+  <li>“is any of” is applied on Enter in the empty value box or when focus leaves the editor with two or more values (one value writes <code>label:x</code>) — rejected: applying on each pick, because each navigation would close the editor before the second value.</li>
+  <li>Editing <code>is:open</code> keeps the <code>is:</code> form (<code>is:closed</code>) — rejected: normalising to <code>state:</code>, because only the edited value should change.</li>
+  <li>Sort suggestions are <code>created|updated|comments</code> × <code>asc|desc</code>; any typed <code>key-direction</code> is accepted.</li>
+</ul>
+
+<h2>Risks and open questions</h2>
+<ul>
+  <li>GitHub re-renders the field and drops the layer (default: a MutationObserver plus the scan loop re-attach; criterion 14 if it cannot).</li>
+  <li>Clicks on plain text must place the caret at the clicked offset (default: <code>caretPositionFromPoint</code> on our text node mapped to the segment range; end of text when it fails).</li>
+  <li>The router ignores our hidden link on a future markup (default: the browser follows the link itself, a full load with the same URL; still one history entry).</li>
+  <li>Value suggestions are thin on short lists (default: typed values always work, criterion 9).</li>
+  <li>Layout jump when switching to typing mode on a multi-line query (default: accepted, recorded above).</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul><li>Pull request lists, Projects views, global search, the <code>/issues</code> dashboard, saved views (<code>/issues/views…</code>).</li><li>Remembering filters or sort between visits; any validation beyond GitHub's own warning; any API call.</li></ul>
+</main></body></html>
