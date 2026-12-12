@@ -43,7 +43,9 @@ export function transformFor({ variant = {}, naming = "live", font = true, tweak
 }
 
 // Opens `url` with the feature on (storage ghstEnabled true unless `enabled` is false). Returns the API calls.
-export async function open(context, page, url, { enabled = true, storage = {}, variant = {}, naming = "live", font = true, viewport, tweak } = {}) {
+// The content script runs at document_idle, after the load event: with the feature on, wait until it has drawn its
+// layer, so a spec reading the tokens right away does not race it (`ready: false` for a page where nothing is drawn).
+export async function open(context, page, url, { enabled = true, ready = enabled, storage = {}, variant = {}, naming = "live", font = true, viewport, tweak } = {}) {
   const apiCalls = [];
   context.on("request", (r) => { if (r.url().startsWith("https://api.github.com/")) apiCalls.push(r.url()); });
   // Remembered list order shares this page and slot: off unless a test is about the two together
@@ -52,6 +54,7 @@ export async function open(context, page, url, { enabled = true, storage = {}, v
   await routeGithub(context, FIXTURE, { transform: transformFor({ variant, naming, font, tweak }) });
   if (viewport) await page.setViewportSize(viewport);
   await page.goto(url);
+  if (ready) await page.waitForSelector(".ghst-layer", { state: "attached" });
   if (font) await page.evaluate(async () => { await document.fonts.load('14px "GHR Test"'); await document.fonts.load('600 14px "GHR Test"'); await document.fonts.ready; });
   return { apiCalls };
 }

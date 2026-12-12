@@ -132,7 +132,7 @@ test("6: Reset opens the list with no q, right-aligned under the field", async (
   await reset.click();
   await expect.poll(() => page.evaluate(() => location.search)).toBe("");
   await expect(page.locator(".ghst-reset")).toHaveCount(0);
-  expect(await names(page)).toEqual(["Type is issue", "State is open"]);
+  await expect.poll(() => names(page)).toEqual(["Type is issue", "State is open"]);
 });
 
 test("7: plain parts are dotted text with no editor or ×, unchanged by edits, and a click puts the caret there", async ({ context, page }) => {

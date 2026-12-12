@@ -73,7 +73,7 @@ for (const mode of ["replace", "late"]) {
     await page.goBack();
     await expect(layer(page)).toBeVisible();
     expect(await counts(page)).toEqual({ layer: 1, reset: 1, live: 0 });
-    expect(await names(page)).toEqual(A.names);
+    await expect.poll(() => names(page)).toEqual(A.names);
     expect(await listenerCounts(context, page)).toEqual(L);
     // one click on a × is exactly one navigation and one announcement; one click on a token opens exactly one editor
     const pushes = await page.evaluate(() => window.__pushes);
@@ -118,7 +118,7 @@ test("14: no highlight layer, a renamed landmark, or text with no ⊗: nothing i
     ["text but no clear button", { noclear: true }, undefined],
   ]) {
     const p = await context.newPage();
-    await open(context, p, q(COMPOSED), { variant: { saveview: true, ...variant }, tweak, viewport: { width: 1280, height: 900 } });
+    await open(context, p, q(COMPOSED), { ready: false, variant: { saveview: true, ...variant }, tweak, viewport: { width: 1280, height: 900 } });
     await p.waitForTimeout(800);
     expect(await ours(p), name).toBe(0);
     const g = await geometry(p);
