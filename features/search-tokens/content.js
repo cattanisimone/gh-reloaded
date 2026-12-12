@@ -155,7 +155,7 @@
   function apply(text, said, focusIndex) {
     closeEditor(false);
     announce(said);
-    pendingFocus = focusIndex == null ? null : { index: focusIndex, at: Date.now() };
+    pendingFocus = focusIndex == null ? null : { index: focusIndex, at: Date.now(), text };
     navigate(M.listUrl(location.href, text));
   }
 
@@ -332,8 +332,10 @@
     if (layer) resizeObserver.observe(layer);
   }
 
+  let typingSearch = "";
   function goTyping() {
     mode = "typing";
+    typingSearch = location.search;
     redrawPending = false;
     if (layer) layer.style.display = "none";
     restoreStyles();
@@ -347,6 +349,7 @@
 
   // Draw (or redraw) the layer from the text of the native field.
   function draw() {
+    if (!M.isListPath(location.pathname)) return teardown(); // a deferred redraw after a click that left the list
     ensureLayer();
     const text = ctx.input.value;
     if (text !== drawnText || !layer.firstChild) {
@@ -355,7 +358,9 @@
     }
     layout();
     showReset();
-    if (pendingFocus && Date.now() - pendingFocus.at < 8000) {
+    if (pendingFocus && Date.now() - pendingFocus.at >= 8000) pendingFocus = null;
+    // only once the field holds the text we applied: before that the layer is still the old one
+    if (pendingFocus && text.trim() === pendingFocus.text.trim()) {
       const stops = [...layer.querySelectorAll(".ghst-token")];
       const target = stops[pendingFocus.index];
       pendingFocus = null;
@@ -406,6 +411,12 @@
     watchInput();
     if (mode === "typing") {
       if (document.activeElement !== a.input && !pressing && a.input.getAttribute("aria-expanded") !== "true") return goRest();
+      // the search ran (the address carries what the field holds) while the input kept the focus: tokens again
+      const ran = location.search !== typingSearch && norm(a.input.value).trim() === (new URLSearchParams(location.search).get("q") || "").trim();
+      if (ran && !pressing) {
+        goRest();
+        a.input.blur();
+      }
       return;
     }
     if (document.activeElement === a.input && !keyBlur) return goTyping();
@@ -455,8 +466,8 @@
   };
   document.addEventListener("pointerup", released, true);
   document.addEventListener("pointercancel", released, true);
-  window.addEventListener("blur", (e) => { if (e.target === window) pressing = false; });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pressing = false; });
+  window.addEventListener("blur", (e) => { if (e.target === window) released(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) released(); });
 
   document.addEventListener("focusin", (e) => {
     if (ctx && e.target === ctx.input && mode === "rest" && layer) goTyping();
@@ -603,14 +614,6 @@
     el.style.top = `${top + sy}px`;
   }
 
-  function option(sel, value, label, selected) {
-    const o = document.createElement("option");
-    o.value = value;
-    o.textContent = label;
-    if (selected) o.selected = true;
-    sel.append(o);
-  }
-
   function openEditor(seg, opener) {
     closeEditor(false);
     const draft = seg ? { field: seg.field, op: seg.op, values: [...seg.values] } : { field: "", op: "", values: [] };
@@ -620,14 +623,27 @@
     el.append(Object.assign(h("div", "ed-title"), { textContent: seg ? `Edit condition ${seg.raw}` : "Add condition" }));
 
     const row = (label, control) => {
-      const r = h("label", "ed-row");
+      const r = h("div", "ed-row");
       r.append(h("span", "ed-label", label), control);
       return r;
     };
-    const fieldSel = h("select", "ed-field");
-    fieldSel.setAttribute("aria-label", "Field");
-    const opSel = h("select", "ed-op");
-    opSel.setAttribute("aria-label", "Operator");
+    const group = (label, cls) => {
+      const g = h("div", cls);
+      g.setAttribute("role", "group");
+      g.setAttribute("aria-label", label);
+      // moving through the choices moves the focus only; Enter or Space (a click) chooses
+      g.addEventListener("keydown", (ev) => {
+        if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(ev.key)) return;
+        const all = [...g.querySelectorAll("button")];
+        const i = all.indexOf(document.activeElement);
+        if (i < 0) return;
+        ev.preventDefault();
+        all[(i + (/Right|Down/.test(ev.key) ? 1 : all.length - 1)) % all.length].focus();
+      });
+      return g;
+    };
+    const fieldSel = group("Field", "ed-field");
+    const opSel = group("Operator", "ed-op");
     const value = h("input", "ed-value");
     value.type = "text";
     value.setAttribute("role", "combobox");
@@ -652,18 +668,22 @@
     document.body.append(el);
     editor = { seg, draft, opener, el, active: -1 };
 
+    const choice = (g, text, selected, onPick) => {
+      const b = h("button", "ed-choice", text);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(selected));
+      b.addEventListener("click", onPick);
+      g.append(b);
+    };
     function fillField() {
       fieldSel.textContent = "";
-      if (!draft.field) option(fieldSel, "", "Choose a field", true);
-      for (const f of M.FIELDS) option(fieldSel, f, M.fieldTitle(f), f === draft.field);
+      for (const f of M.FIELDS) choice(fieldSel, M.fieldTitle(f), f === draft.field, () => pickField(f));
     }
     function fillOp() {
       opSel.textContent = "";
       const ops = draft.field ? M.OPS[draft.field] : [];
-      if (!draft.op) option(opSel, "", draft.field ? "Choose an operator" : "", true);
-      for (const o of ops) option(opSel, o, o, o === draft.op);
-      opSel.disabled = !draft.field || ops.length < 2;
-      opRow.hidden = draft.field === "sort";
+      for (const o of ops) choice(opSel, o, o === draft.op, () => pickOp(o));
+      opRow.hidden = !draft.field || draft.field === "sort" || ops.length < 2;
     }
     function fillChips() {
       chips.textContent = "";
@@ -743,26 +763,24 @@
       if (!finish()) { fillList(); value.focus(); }
     }
 
-    fieldSel.addEventListener("change", () => {
-      draft.field = fieldSel.value;
-      const ops = draft.field ? M.OPS[draft.field] : [];
+    function pickField(f) {
+      draft.field = f;
+      const ops = M.OPS[f];
       draft.op = ops.length === 1 ? ops[0] : "";
       draft.values = [];
       value.value = "";
       refresh();
-      (ops.length === 1 ? value : opSel).focus();
-    });
-    opSel.addEventListener("change", () => {
-      const op = opSel.value;
-      if (!op) return;
+      (ops.length === 1 ? value : opSel.querySelector("button")).focus();
+    }
+    function pickOp(op) {
       const r = M.changeOperator({ field: draft.field, op: draft.op, values: draft.values }, op);
       if (!r) return;
       draft.op = r.draft.op;
       draft.values = r.draft.values;
-      if (r.apply) { if (finish()) return; }
+      if (r.apply && finish()) return;
       refresh();
       if (draft.op !== "none") value.focus();
-    });
+    }
     value.addEventListener("input", () => { fillList(); placeEditor(); });
     value.addEventListener("keydown", (ev) => {
       const opts = [...list.querySelectorAll(".ghst-ed-opt")];
@@ -782,7 +800,7 @@
           if (draft.values.length) finish();
           return;
         }
-        if (typed) { draft.values = [typed]; finish(); }
+        if (typed) { draft.values = [typed]; finish(); } else if (M.isComplete(draft)) finish();
       }
     });
     el.addEventListener("keydown", (ev) => {
@@ -791,7 +809,7 @@
         ev.stopPropagation();
         closeEditor(true);
       } else if (ev.key === "Tab") {
-        const focusable = [...el.querySelectorAll("select:not(:disabled), input:not(:disabled), button")].filter((n) => n.offsetParent !== null);
+        const focusable = [...el.querySelectorAll("input:not(:disabled), button")].filter((n) => n.offsetParent !== null);
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
         if ((!ev.shiftKey && ev.target === last) || (ev.shiftKey && ev.target === first)) {
@@ -802,7 +820,8 @@
     });
 
     refresh();
-    const target = draft.field && draft.op && draft.op !== "none" ? value : !draft.field ? fieldSel : opSel.disabled ? value : opSel;
+    const first = (g) => g.querySelector('[aria-pressed="true"]') || g.querySelector("button");
+    const target = draft.field && draft.op && draft.op !== "none" ? value : !draft.field ? first(fieldSel) : opRow.hidden ? value : first(opSel);
     target.focus({ preventScroll: true });
   }
 

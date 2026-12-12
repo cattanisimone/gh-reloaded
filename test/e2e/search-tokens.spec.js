@@ -1,7 +1,7 @@
 // E2E: Issue search tokens, the main path on repo-issues-search.html: read (1), default view (2), edit (3), add (4),
 // remove (5), reset (6), plain text (7), text wins (8), values (9), native controls (10).
 import { test, expect } from "./support/extension.js";
-import { open, q, ISSUES, COMPOSED, FULL, layer, tokens, tok, input, editor, qOf, historyLength, fieldText, names } from "./support/search-tokens.js";
+import { open, q, ISSUES, COMPOSED, FULL, layer, tokens, tok, input, editor, choose, pressed, qOf, historyLength, fieldText, names } from "./support/search-tokens.js";
 
 const SAVE = { saveview: true };
 
@@ -66,8 +66,8 @@ test("3: the editor opens on click and Enter, nothing changes until complete, th
   const token = tok(page, "Label is not stale");
   await token.click();
   await expect(editor(page)).toBeVisible();
-  await expect(editor(page).getByLabel("Field")).toHaveValue("label");
-  await expect(editor(page).getByLabel("Operator")).toHaveValue("is not");
+  await expect(pressed(page, "Field")).toHaveText("Label");
+  await expect(pressed(page, "Operator")).toHaveText("is not");
   // typing a value applies nothing per keystroke, nor on a press outside
   const before = await historyLength(page);
   await editor(page).getByRole("combobox", { name: "Value" }).fill("needs-triage");
@@ -90,20 +90,20 @@ test("3: the editor opens on click and Enter, nothing changes until complete, th
 test("3: a lone operator change applies at once (is → is not, any → none); a Field change clears and applies nothing", async ({ context, page }) => {
   await open(context, page, q("is:issue label:bug author:mira"));
   await tok(page, "Label is bug").click();
-  await editor(page).getByLabel("Operator").selectOption("is not");
+  await choose(page, "Operator", "is not");
   await expect.poll(() => qOf(page)).toBe("is:issue -label:bug author:mira");
   await tok(page, "Label is not bug").click();
-  await editor(page).getByLabel("Operator").selectOption("none");
+  await choose(page, "Operator", "none");
   await expect.poll(() => qOf(page)).toBe("is:issue no:label author:mira");
   // none → is waits for a value
   await tok(page, "Label is none").click();
-  await editor(page).getByLabel("Operator").selectOption("is");
+  await choose(page, "Operator", "is");
   await page.waitForTimeout(300);
   expect(qOf(page)).toBe("is:issue no:label author:mira");
   await expect(editor(page)).toBeVisible();
   // a Field change clears operator and value and applies nothing
-  await editor(page).getByLabel("Field").selectOption("assignee");
-  await expect(editor(page).getByLabel("Operator")).toHaveValue("");
+  await choose(page, "Field", "Assignee");
+  await expect(pressed(page, "Operator")).toHaveCount(0);
   expect(qOf(page)).toBe("is:issue no:label author:mira");
 });
 
@@ -111,14 +111,14 @@ test("4: + Add condition offers exactly the seven fields, appends with one space
   await open(context, page, q("is:issue label:bug "));
   await layer(page).getByRole("button", { name: "+ Add condition" }).click();
   await expect(editor(page)).toBeVisible();
-  const opts = await editor(page).getByLabel("Field").locator("option").evaluateAll((os) => os.map((o) => o.textContent));
-  expect(opts).toEqual(["Choose a field", "Type", "State", "Label", "Author", "Assignee", "Milestone", "Sort"]);
+  const opts = await editor(page).getByRole("group", { name: "Field" }).getByRole("button").allInnerTexts();
+  expect(opts).toEqual(["Type", "State", "Label", "Author", "Assignee", "Milestone", "Sort"]);
   await page.keyboard.press("Escape");
   await expect(editor(page)).toHaveCount(0);
   expect(qOf(page)).toBe("is:issue label:bug ");
   await layer(page).getByRole("button", { name: "+ Add condition" }).click();
-  await editor(page).getByLabel("Field").selectOption("author");
-  await editor(page).getByLabel("Operator").selectOption("is not");
+  await choose(page, "Field", "Author");
+  await choose(page, "Operator", "is not");
   await editor(page).getByRole("combobox", { name: "Value" }).fill("mira");
   await page.keyboard.press("Enter");
   await expect.poll(() => qOf(page)).toBe("is:issue label:bug -author:mira");
@@ -186,8 +186,8 @@ test("8: a change made by GitHub, Back and Forward re-derive the tokens; typing 
 test("9: suggestions come from the labels and logins on the page and the query; any typed value is accepted, a value with spaces is quoted", async ({ context, page }) => {
   await open(context, page, q("is:issue label:bug"));
   await layer(page).getByRole("button", { name: "+ Add condition" }).click();
-  await editor(page).getByLabel("Field").selectOption("label");
-  await editor(page).getByLabel("Operator").selectOption("is");
+  await choose(page, "Field", "Label");
+  await choose(page, "Operator", "is");
   const opts = await editor(page).getByRole("option").allInnerTexts();
   expect(opts).toEqual(expect.arrayContaining(["bug", "docs", "good first issue", "enhancement", "stale"]));
   expect(opts).not.toContain("mira");

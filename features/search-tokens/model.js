@@ -180,6 +180,16 @@
       if (cond) items.push({ kind: "token", ...cond, start: lx.start, end: lx.end, raw: lx.raw });
       else items.push({ kind: "text", start: lx.start, end: lx.end, raw: lx.raw });
     }
+    // A bare OR or AND (outside parentheses) joins what is on both sides: those conditions are not independent, so
+    // they stay text too (removing one would leave a dangling operator).
+    items.forEach((it, i) => {
+      if (it.kind === "text" && (it.raw === "OR" || it.raw === "AND")) {
+        for (const j of [i - 1, i + 1]) {
+          const n = items[j];
+          if (n && n.kind !== "text") items[j] = { kind: "text", start: n.start, end: n.end, raw: n.raw };
+        }
+      }
+    });
     // Plain pieces next to each other read as one run of text (with the spaces between them kept).
     const merged = mergeText(items).map((it) => (it.kind === "text" ? { ...it, raw: src.slice(it.start, it.end) } : it));
     return { ok: true, items: merged };
@@ -311,6 +321,8 @@
     if (seg.op === "none") return { draft: { field: seg.field, op, values: [] }, apply: false };
     if (op === "is any of") return { draft: { field: seg.field, op, values: values.slice(0, 1) }, apply: false, keepOpen: true };
     const draft = { field: seg.field, op, values: values.slice(0, 1) };
+    // a list narrowed to one value does not "still fit": the user confirms it
+    if (values.length > 1) return { draft, apply: false, keepOpen: true };
     return { draft, apply: isComplete(draft) };
   }
 

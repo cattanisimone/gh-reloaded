@@ -1,6 +1,6 @@
 // E2E: Issue search tokens, keyboard path and accessible names (11, 11b, 12) and pointer presses (8, 10).
 import { test, expect } from "./support/extension.js";
-import { open, q, COMPOSED, THREE, layer, tokens, tok, input, editor, qOf, historyLength, boxHeight, geometry } from "./support/search-tokens.js";
+import { open, q, COMPOSED, THREE, layer, tokens, tok, input, editor, choose, qOf, historyLength, boxHeight, geometry } from "./support/search-tokens.js";
 
 const Q = "is:issue label:bug -label:stale";
 
@@ -133,7 +133,7 @@ test("12: the token group, token names, × names and polite announcements; the i
   await expect(page.locator(".ghst-live")).toHaveCount(1);
   await page.locator("h1").click();
   await tok(page, "Type is issue").click();
-  await editor(page).getByLabel("Field").selectOption("state");
+  await choose(page, "Field", "State");
   await editor(page).getByRole("combobox", { name: "Value" }).fill("closed");
   await page.keyboard.press("Enter");
   await expect(live).toHaveText("Applied State is closed");
@@ -146,7 +146,8 @@ test("8/10: typing in the field, pressing and releasing on an issue link: the li
 
 test("8/10: the same press on a field that has grown (three lines at 800 px): the field stays in typing mode and the list does not move", async ({ context, page }) => {
   await open(context, page, q(THREE), { variant: { saveview: true }, viewport: { width: 800, height: 900 } });
-  expect(await boxHeight(page)).toBeGreaterThan(80);
+  await expect(layer(page)).toBeVisible();
+  await expect.poll(() => boxHeight(page)).toBeGreaterThan(80);
   await pointerPress(page, ".issues li:last-child a.title", 32);
 });
 

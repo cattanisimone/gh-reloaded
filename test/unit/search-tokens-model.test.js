@@ -207,3 +207,23 @@ test("suggestions come from the page and the query only; fixed lists for state, 
   assert.deepEqual(plain(M.suggestions("type")), ["issue"]);
   assert.ok(M.suggestions("sort").includes("updated-desc"));
 });
+
+test("a bare OR or AND joins what is on both sides: both stay text, so removing one never leaves a dangling operator", () => {
+  for (const q of ["label:a OR label:b", "label:a AND label:b", "label:a OR label:b OR label:c"]) {
+    const items = M.parse(q).items;
+    assert.ok(items.every((it) => it.kind === "text"), q);
+    assert.equal(items.length, 1, q);
+  }
+  // a token that is not next to the operator stays a token
+  assert.deepEqual(plain(M.parse("is:issue label:a AND label:b").items.map((it) => it.kind)), ["token", "text"]);
+  // the neighbours of an unrelated word stay tokens
+  assert.deepEqual(plain(M.parse("is:issue ORDER label:a").items.map((it) => it.kind)), ["token", "text", "token"]);
+});
+
+test("narrowing a list to a single value is not applied at once: the user confirms it", () => {
+  const r = M.changeOperator(M.parse("label:a,b,c").items[0], "is not");
+  assert.equal(r.apply, false);
+  assert.equal(r.keepOpen, true);
+  assert.deepEqual(plain(r.draft), { field: "label", op: "is not", values: ["a"] });
+  assert.equal(M.changeOperator(M.parse("label:a,b,c").items[0], "none").apply, true);
+});

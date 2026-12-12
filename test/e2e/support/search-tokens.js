@@ -61,6 +61,9 @@ export const tokens = (page) => page.locator(".ghst-layer .ghst-token");
 export const tok = (page, name) => page.getByRole("button", { name, exact: true });
 export const input = (page) => page.getByRole("combobox", { name: "Search issues" });
 export const editor = (page) => page.locator(".ghst-editor");
+// The editor's Field and Operator are groups of choice buttons: a click or Enter chooses, moving through them does not
+export const choose = (page, group, name) => editor(page).getByRole("group", { name: group }).getByRole("button", { name, exact: true }).click();
+export const pressed = (page, group) => editor(page).getByRole("group", { name: group }).locator('[aria-pressed="true"]');
 export const qOf = (page) => new URL(page.url()).searchParams.get("q");
 export const historyLength = (page) => page.evaluate(() => history.length);
 export const fieldText = (page) => input(page).inputValue();

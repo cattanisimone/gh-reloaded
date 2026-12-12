@@ -155,7 +155,7 @@
 .ghst-ed-title { color: var(--fgColor-muted, #59636e); font-size: 12px; word-break: break-all; }
 .ghst-ed-row { display: flex; flex-direction: column; gap: 4px; }
 .ghst-ed-label { color: var(--fgColor-muted, #59636e); font-size: 12px; font-weight: 500; }
-.ghst-ed-field, .ghst-ed-op, .ghst-ed-value {
+.ghst-ed-value {
   box-sizing: border-box;
   width: 100%;
   height: 32px;
@@ -166,7 +166,25 @@
   color: var(--fgColor-default, #1f2328);
   font: inherit;
 }
-.ghst-ed-field:focus-visible, .ghst-ed-op:focus-visible, .ghst-ed-value:focus-visible, .ghst-chip-x:focus-visible {
+/* Field and Operator: groups of choice buttons; moving through them changes nothing, a click or Enter chooses */
+.ghst-ed-field, .ghst-ed-op { display: flex; flex-wrap: wrap; gap: 4px; }
+.ghst-ed-choice {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-default, #1f2328);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: none;
+}
+.ghst-ed-choice:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
+.ghst-ed-choice:active { background: var(--control-transparent-bgColor-active, #818b9826); }
+.ghst-ed-choice[aria-pressed="true"] { border-color: var(--fgColor-accent, #0969da); background: var(--bgColor-accent-muted, #ddf4ff); color: var(--fgColor-accent, #0969da); font-weight: 600; }
+.ghst-ed-choice:focus-visible, .ghst-ed-value:focus-visible, .ghst-chip-x:focus-visible {
   outline: 2px solid var(--focus-outlineColor, #0969da);
   outline-offset: -2px;
 }

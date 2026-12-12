@@ -17,7 +17,8 @@
      blurred while an option is held, value written and input refocused on click) and a clear shim removes the clear button while the field is empty.
      __VARIANT__ flags (support/search-tokens.js): data-saveview (Save view stand-in beside the landmark), data-dark, data-late, data-pinned (default),
      data-holding="row|grid|block" (the holding column is not a flex column), data-flat (the landmark sits directly in the holding column),
-     data-nohl (no highlight layer), data-noclear (the clear button never renders). -->
+     data-nohl (no highlight layer), data-noclear (the clear button never renders),
+     data-keepinput (a submitted search keeps the same focused input), data-slowfield (the field text follows the address 600 ms later). -->
 <html lang="en" data-color-mode="light" __VARIANT__><head><meta charset="utf-8"><title>Issues · acme/web</title>
 <style>
   :root, [data-color-mode=light] { --bgColor-default:#fff; --bgColor-muted:#f6f8fa; --borderColor-default:#d1d9e0; --fgColor-default:#1f2328; --fgColor-muted:#59636e; --fgColor-accent:#0969da; --bgColor-accent-muted:#ddf4ff; --fgColor-done:#8250df; --control-transparent-bgColor-hover:#818b981a; --control-transparent-bgColor-active:#818b9826; --focus-outlineColor:#0969da; --overlay-bgColor:#fff; --shadow-floating-small:0 0 0 1px #d1d9e040,0 6px 12px -3px #25292e0a,0 6px 18px #25292e1f; color-scheme: light; }
@@ -123,7 +124,7 @@
                     ${has("data-nohl") ? "" : `<div aria-hidden="true" class="styled-input-content Box_1__kjXarr"></div>`}
                     <div class="Box_2__oyay5f">
                       ${has("data-nohl") ? "" : `<div aria-hidden="true" class="Box_3__EZ1k1_"><span id="raw"></span></div>`}
-                      <input id="issues-index-filter-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="issues-index-filter-results" aria-describedby="" placeholder="Search issues" autocomplete="off" spellcheck="false" class="Box_4__0ZM1Bz" name="issues-index-filter-inputname" value="${esc(q)}">
+                      <input id="issues-index-filter-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="issues-index-filter-results" aria-describedby="" placeholder="Search issues" autocomplete="off" spellcheck="false" class="Box_4__0ZM1Bz" name="issues-index-filter-inputname" value="${esc(has("data-slowfield") && window.__lastField != null ? window.__lastField : q)}">
                     </div>
                   </div>
                 </div>
@@ -205,6 +206,8 @@
       const u = new URL(location.href);
       u.searchParams.set("q", text.trim());
       u.searchParams.delete("page");
+      // data-keepinput: the search runs and the same, focused input stays in the page
+      if (has("data-keepinput")) { window.__pushes = (window.__pushes || 0) + 1; history.pushState(null, "", u.pathname + u.search); return; }
       go(u.pathname + u.search);
     }
 
@@ -212,7 +215,14 @@
       window.__renders += 1;
       const app = document.getElementById("app");
       const path = location.pathname.replace(/\/$/, "");
-      if (path === BASE) { app.innerHTML = listHtml(); wireList(); }
+      if (path === BASE) {
+        const prev = window.__lastField;
+        app.innerHTML = listHtml();
+        wireList();
+        // data-slowfield: the field text follows the address a little later than the page does
+        if (has("data-slowfield") && prev != null) setTimeout(() => document.getElementById("issues-index-filter-input")?.__set(fieldText()), 600);
+        window.__lastField = fieldText();
+      }
       else if (/^\/acme\/web\/issues\/\d+$/.test(path)) app.innerHTML = `<div class="issuepage"><h1>Issue ${esc(path.split("/").pop())}</h1><p>Body of the issue.</p><a href="${BASE}">Back to issues</a></div>`;
       else app.innerHTML = `<div class="other"><h1>${esc(path)}</h1><a href="${BASE}">Issues</a></div>`;
     }
