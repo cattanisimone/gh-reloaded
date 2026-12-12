@@ -165,6 +165,7 @@ test("13: the same geometry on the live class names, a different hash, the old p
 });
 
 test("13b: states of the token, ×, + Add condition and Reset, light and dark: the Primer values; the focus ring is 2px at offset -2px", async ({ context, page }) => {
+  test.slow(); // light and dark, every state of four controls: about 23s alone, over the 30s default on a busy runner
   const VALUES = {
     light: { hover: "rgba(129, 139, 152, 0.1)", active: "rgba(129, 139, 152, 0.15)", border: "rgb(209, 217, 224)", bg: "rgb(255, 255, 255)", muted: "rgb(89, 99, 110)", def: "rgb(31, 35, 40)", accent: "rgb(9, 105, 218)", ring: "rgb(9, 105, 218)" },
     dark: { hover: "rgba(101, 108, 118, 0.2)", active: "rgba(101, 108, 118, 0.25)", border: "rgb(61, 68, 77)", bg: "rgb(13, 17, 23)", muted: "rgb(145, 152, 161)", def: "rgb(240, 246, 252)", accent: "rgb(68, 147, 248)", ring: "rgb(31, 111, 235)" },

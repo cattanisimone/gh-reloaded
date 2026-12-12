@@ -75,6 +75,10 @@
     return [...(input.labels || [])].map((l) => l.textContent).join(" ");
   }
 
+  function findClear(fieldBox, input) {
+    return [...fieldBox.querySelectorAll("button")].find((b) => !b.closest(".ghst-layer") && input.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
+  }
+
   function findAnchors() {
     const landmark = [...document.querySelectorAll('[role="search"]')].find((el) => (el.getAttribute("aria-label") || "").trim().toLowerCase() === "issues");
     if (!landmark) return null;
@@ -97,7 +101,7 @@
     while (container.parentElement && container.parentElement !== fieldBox) container = container.parentElement;
     if (container.parentElement !== fieldBox) return null;
     // the clear button: the button of the field box after the input; GitHub renders none while the field is empty
-    const clear = [...fieldBox.querySelectorAll("button")].find((b) => !b.closest(".ghst-layer") && input.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) || null;
+    const clear = findClear(fieldBox, input);
     if (!clear && value !== "") return null;
     // the search row (alignment and Reset): the outermost flex row above the landmark
     let searchRow = null;
@@ -253,7 +257,10 @@
   // Position the layer over the native text and grow the field box to hold it.
   function layout() {
     if (!ctx || !layer || mode !== "rest") return;
-    const { input, fieldBox, clear, searchRow } = ctx;
+    const { input, fieldBox, searchRow } = ctx;
+    // GitHub renders the clear button a moment after the first character: ask the field now, not the last scan
+    const clear = ctx.clear?.isConnected ? ctx.clear : findClear(fieldBox, input);
+    ctx.clear = clear;
     remember();
     fieldBox.style.minHeight = saved.minHeight;
     if (saved.row) saved.row.style.alignItems = saved.alignItems;

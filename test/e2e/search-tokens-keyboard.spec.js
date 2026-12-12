@@ -131,7 +131,11 @@ test("12: the token group, token names, × names and polite announcements; the i
   await expect(live).toHaveAttribute("aria-live", "polite");
   await expect(live).toHaveText("Removed Label is not enhancement");
   await expect(page.locator(".ghst-live")).toHaveCount(1);
+  // the list is navigated and the focus goes back to the text once the new query is drawn (the last token was removed);
+  // leave the field only after that, or the click on the heading races the deferred focus and the layer stays hidden
+  await expect(input(page)).toBeFocused();
   await page.locator("h1").click();
+  await expect(layer(page)).toBeVisible();
   await tok(page, "Type is issue").click();
   await choose(page, "Field", "State");
   await editor(page).getByRole("combobox", { name: "Value" }).fill("closed");
