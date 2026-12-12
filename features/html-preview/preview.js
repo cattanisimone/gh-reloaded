@@ -95,18 +95,12 @@ if (!owner || !repo || (!segments && (!ref || !path))) {
     // inherits, blocking any inline <script> in the previewed file (and
     // the <base> tag above). Handing it to the sandbox page instead
     // (see sandbox.js) gets it a separate, permissive-by-default CSP.
-    //
-    // F2 (the frame leaves the rendered document): a normal render fires
-    // exactly two loads of the frame (sandbox.html, then document.close()
-    // in sandbox.js), so a third one is a navigation. sandbox.js's
-    // "pagehide" message is the primary signal; this one only adds
-    // coverage and never fires on a page that stays.
-    let loads = 0;
-    frame.addEventListener("load", () => {
-      loads += 1;
-      if (loads === 1) frame.contentWindow.postMessage({ html }, "*");
-      else if (loads >= 3) reportFailure("left");
-    });
+    frame.addEventListener("load", () => frame.contentWindow.postMessage({ html }, "*"), { once: true });
+    // F2 (the frame leaves the rendered document): sandbox.js sends a
+    // "pagehide" message when its window unloads, which covers every way
+    // out (link, form, script redirect, meta refresh, at once or later).
+    // Counting the frame's loads instead would also fire on a page that
+    // stays but rewrites itself with document.open/write/close.
     // The sandbox page has an opaque origin ("null"). By the time a "pagehide"
     // message is delivered the window that sent it is already gone, so
     // e.source is null: the origin is the check (github.com, the only other
