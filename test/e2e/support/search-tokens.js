@@ -26,7 +26,8 @@ export const NAMING = {
 };
 
 export function transformFor({ variant = {}, naming = "live", font = true, tweak } = {}) {
-  const flags = Object.entries(variant).filter(([, v]) => v).map(([k]) => `data-${k}`).join(" ");
+  // flags: true → data-name, "value" → data-name="value"; the pinned-issues block is on unless a test turns it off
+  const flags = Object.entries({ pinned: true, ...variant }).filter(([, v]) => v).map(([k, v]) => (v === true ? `data-${k}` : `data-${k}="${v}"`)).join(" ");
   return (html) => {
     let out = html.split("__VARIANT__").join(flags);
     if (variant.dark) out = out.replace('data-color-mode="light"', 'data-color-mode="dark"');
@@ -72,7 +73,7 @@ export const rect = (locator) => locator.evaluate((el) => { const r = el.getBoun
 export async function geometry(page) {
   return page.evaluate(() => {
     const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, r: b.right, b: b.bottom }; };
-    const lm = document.querySelector('[role="search"][aria-label="Issues"]');
+    const lm = document.querySelector('[role="search"]');
     const inp = lm.querySelector('input[role="combobox"]');
     let box = inp.parentElement;
     while (box && parseFloat(getComputedStyle(box).borderTopWidth) < 1) box = box.parentElement;

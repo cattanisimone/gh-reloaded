@@ -765,7 +765,7 @@
     });
     value.addEventListener("input", () => { fillList(); placeEditor(); });
     value.addEventListener("keydown", (ev) => {
-      const opts = [...list.querySelectorAll(".ghst-opt")];
+      const opts = [...list.querySelectorAll(".ghst-ed-opt")];
       if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
         ev.preventDefault();
         if (!opts.length) return;
@@ -845,6 +845,8 @@
       lastUrl = location.href;
       schedule();
     } else if (ctx && mode === "rest" && ctx.input.value !== drawnText) schedule();
+    // a Reset slot that was missing (or lost) is looked for again on the next scan
+    else if (ctx && M.showReset(location.search) && (!resetRow || !resetRow.isConnected)) schedule();
   }, 800);
 
   schedule();
