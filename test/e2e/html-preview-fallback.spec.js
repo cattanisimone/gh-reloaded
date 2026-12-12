@@ -369,6 +369,26 @@ test.describe("the outcome decides, nothing else", () => {
     });
   }
 
+  test("no fallback: the previewed page's scripts still run when they reuse the sandbox's own names", async ({ context, page }) => {
+    await open(context, page, {
+      html: page_("", '<h1 id="top">Harbor Cafe</h1><script>const left = 1; let arm = 2; document.getElementById("top").textContent = "ran " + (left + arm);</script>'),
+    });
+    await expect
+      .poll(() => sandboxFrame(page)?.evaluate(() => document.getElementById("top")?.textContent).catch(() => null), { timeout: 30_000 })
+      .toBe("ran 3");
+    await previewShown(page);
+  });
+
+  test("no fallback: a page entering the back/forward cache (pagehide, persisted) is not a leave, and a later leave is still seen", async ({ context, page }) => {
+    await open(context, page, { html: page_("", '<h1 id="top">Harbor Cafe</h1><a id="go" href="about.html">go</a>') });
+    await rendered(page);
+    await sandboxFrame(page).evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+    await page.waitForTimeout(2000);
+    await previewShown(page);
+    await sandboxFrame(page).locator("#go").click();
+    await expectNative(page);
+  });
+
   test("no fallback: a simple page keeps Preview and an opaque sandbox origin", async ({ context, page }) => {
     await open(context, page);
     await rendered(page);
