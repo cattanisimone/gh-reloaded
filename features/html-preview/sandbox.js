@@ -20,17 +20,30 @@
 // chrome.* access, and no same-origin capability towards github.com or
 // the extension regardless of how permissive script-src is — the origin
 // isolation is what protects everything else, not CSP strictness.
+// The one signal for "the preview frame left the rendered document": this
+// window unloads when the previewed page navigates anywhere (a relative or
+// fragment link, a form, a script redirect, a meta refresh), including to
+// the browser's error page. The message carries no data, and nothing here
+// inspects the previewed HTML.
+//
+// document.open() erases the window's listeners, and so does a previewed page
+// that rewrites itself later (a timer, a click handler, an implicit open by
+// document.write). So the listener is registered again after every call of
+// open / write / writeln / close; registering the same function twice is a
+// no-op. The wrappers only call the original and return its result.
+const left = () => window.parent.postMessage({ ghhpLeft: true }, "*");
+const arm = () => window.addEventListener("pagehide", left, { once: true });
+for (const name of ["open", "write", "writeln", "close"]) {
+  const original = document[name];
+  document[name] = function (...args) {
+    const result = original.apply(this, args);
+    arm();
+    return result;
+  };
+}
 window.addEventListener("message", (e) => {
   if (e.source !== window.parent || typeof e.data?.html !== "string") return;
   document.open();
   document.write(e.data.html);
   document.close();
-  // The one signal for "the preview frame left the rendered document":
-  // this window unloads when the previewed page navigates anywhere (a
-  // relative or fragment link, a form, a script redirect, a meta refresh),
-  // including to the browser's error page. Registered only now, after
-  // document.close(): document.open() erases the window's listeners, so an
-  // earlier one would never fire. The message carries no data, and nothing
-  // here inspects the previewed HTML.
-  window.addEventListener("pagehide", () => window.parent.postMessage({ ghhpLeft: true }, "*"), { once: true });
 });
