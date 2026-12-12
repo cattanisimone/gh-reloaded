@@ -123,15 +123,21 @@
 
   // --- values the page shows (for suggestions) -----------------------------------------------------
 
+  // Label names come from the label pills of the list rows: each is a button named "Filter by label <name>" on the live page
+  // (a span-based pill, no href). Never from links, whose hrefs carry the current q= (state tabs, pagination, New issue).
+  // A field with no source on the page (Milestone) suggests only the values already in the query.
   function pageValues() {
     const text = (els) => [...new Set([...els].map((e) => (e.textContent || "").trim()).filter(Boolean))];
-    const scope = document;
-    const labels = text(scope.querySelectorAll('a[href*="label%3A"], a[href*="label:"], a[href*="/labels/"]'));
-    const logins = text(scope.querySelectorAll('a[data-hovercard-type="user"]')).map((s) => s.replace(/^@/, ""));
-    const milestones = text(scope.querySelectorAll('a[href*="/milestone/"]'));
+    const PREFIX = "Filter by label ";
+    const labels = [...new Set([...document.querySelectorAll("button[aria-label]")]
+      .map((b) => b.getAttribute("aria-label") || "")
+      .filter((n) => n.startsWith(PREFIX))
+      .map((n) => n.slice(PREFIX.length).trim())
+      .filter(Boolean))];
+    const logins = text(document.querySelectorAll('a[data-hovercard-type="user"]')).map((s) => s.replace(/^@/, ""));
     const query = M.tokensOf(M.parse(ctx?.input.value || "").items);
     const of = (f) => query.filter((t) => t.field === f).flatMap((t) => t.values);
-    return { labels, logins: [...logins, ...of("assignee")], milestones, query, of };
+    return { labels, logins: [...logins, ...of("assignee")], milestones: [], query, of };
   }
 
   // --- navigation ----------------------------------------------------------------------------------

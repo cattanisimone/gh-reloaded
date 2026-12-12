@@ -197,6 +197,29 @@ test("9: suggestions come from the labels and logins on the page and the query; 
   await expect(tok(page, "Label is needs triage")).toBeVisible();
 });
 
+test("9b: the Label list holds only the label pills of the rows, with and without a label in the query, never tabs, pagination or New issue", async ({ context, page }) => {
+  const PILLS = ["bug", "docs", "enhancement", "good first issue", "stale", "ui"];
+  for (const query of ["is:issue state:open", "is:issue state:open label:bug", "is:issue state:open label:wontfix"]) {
+    await open(context, page, q(query));
+    // the state tabs, pagination and New issue links carry the current q= in their href, label: included
+    if (query.includes("label:")) expect(await page.locator('a[href*="label%3A"]').count()).toBeGreaterThan(0);
+    await layer(page).getByRole("button", { name: "+ Add condition" }).click();
+    await choose(page, "Field", "Label");
+    await choose(page, "Operator", "is");
+    const opts = await editor(page).getByRole("option").allInnerTexts();
+    expect([...opts].sort()).toEqual([...new Set([...PILLS, ...(query.includes("wontfix") ? ["wontfix"] : [])])].sort());
+    for (const junk of ["Open", "Closed", "Previous", "2", "New issue"]) expect(opts.some((o) => o.startsWith(junk))).toBe(false);
+  }
+});
+
+test("9c: Milestone has no source on the page, so it suggests only the values already in the query", async ({ context, page }) => {
+  await open(context, page, q("is:issue milestone:v2"));
+  await layer(page).getByRole("button", { name: "+ Add condition" }).click();
+  await choose(page, "Field", "Milestone");
+  await choose(page, "Operator", "is");
+  expect(await editor(page).getByRole("option").allInnerTexts()).toEqual(["v2"]);
+});
+
 test("10: the native input stays in place with its role and name; ⊗, search and the suggestions keep working", async ({ context, page }) => {
   await open(context, page, q("is:issue label:bug"));
   await expect(layer(page)).toBeVisible();

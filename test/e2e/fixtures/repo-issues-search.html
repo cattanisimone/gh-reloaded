@@ -111,7 +111,7 @@
       const q = fieldText();
       const openHref = `${BASE}?q=${encodeURIComponent("is:issue state:open")}`;
       const closedHref = `${BASE}?q=${encodeURIComponent("is:issue state:closed")}`;
-      const rows = ISSUES.map((i) => `<li><a class="title" data-testid="issue-pr-title-link" href="${BASE}/${i.n}">${esc(i.t)}</a>${i.labels.map((l) => `<a class="lbl" href="/acme/web/issues?q=${encodeURIComponent("label:" + l)}">${esc(l)}</a>`).join("")}<a data-hovercard-type="user" href="/${i.user}">${i.user}</a></li>`).join("");
+      const rows = ISSUES.map((i) => `<li><a class="title" data-testid="issue-pr-title-link" href="${BASE}/${i.n}">${esc(i.t)}</a>${i.labels.map((l) => `<button type="button" class="filterLink lbl" aria-label="Filter by label ${esc(l)}"><span class="prc-Token-TokenBase-te5-F prc-Token-IssueLabel-2IazM IssueLabelToken"><span class="prc-Token-TokenTextContainer-cOUaD"><span>${esc(l)}</span></span></span></button>`).join("")}<a data-hovercard-type="user" href="/${i.user}">${i.user}</a></li>`).join("");
       const flat = has("data-flat");
       const search = `
         <div class="FilterField__Nx5IKu" role="search" aria-label="Issues">
@@ -144,6 +144,7 @@
         </div>
         <div class="listWrap">
           <div class="listHeader"><a class="oc" href="${openHref}">Open</a><a class="oc" href="${closedHref}">Closed</a><button type="button" aria-label="Author">Author ▾</button></div>
+          <nav class="tabs" aria-label="State and pages"><a href="${BASE}?q=${encodeURIComponent(q + "state:open")}">Open2 (2)</a><a href="${BASE}?q=${encodeURIComponent(q + "state:closed")}">Closed9 (9)</a><a href="/acme/web/issues/new?q=${encodeURIComponent(q)}">New issue</a><a href="${BASE}?q=${encodeURIComponent(q)}&amp;page=2">Previous</a><a href="${BASE}?q=${encodeURIComponent(q)}&amp;page=2">2</a></nav>
           <h2 id="_R_6jqkqm5_-list-view-container-title" class="sr-only">Issues</h2>
           <ul class="issues" role="list" aria-labelledby="_R_6jqkqm5_-list-view-container-title">${rows}</ul>
         </div>`;
