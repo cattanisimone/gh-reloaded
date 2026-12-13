@@ -227,7 +227,9 @@
         "features/viewed-folders/model.js",
         "features/viewed-folders/content.js",
         "features/sort-order/model.js",
-        "features/sort-order/content.js"
+        "features/sort-order/content.js",
+        "features/search-tokens/model.js",
+        "features/search-tokens/content.js"
       ],
       "css": [
         "features/image-gallery/content.css",
@@ -236,7 +238,8 @@
         "features/resolved-conversations/files.css",
         "features/split-one-column/content.css",
         "features/viewed-folders/content.css",
-        "features/sort-order/content.css"
+        "features/sort-order/content.css",
+        "features/search-tokens/content.css"
       ],
       "run_at": "document_idle"
     }

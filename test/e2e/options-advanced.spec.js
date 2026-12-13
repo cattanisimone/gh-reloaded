@@ -248,10 +248,10 @@ test("HTML preview switch is not experimental, defaults on, has no Configure lin
   await expect(sw).toHaveAttribute("aria-label", "HTML preview");
   await expect(row.locator("a.cfg")).toHaveCount(0);
   // The other features keep their Experimental badge.
-  for (const id of ["#feature-ghbd", "#feature-ghqa", "#feature-ghvf"]) {
+  for (const id of ["#feature-ghbd", "#feature-ghqa", "#feature-ghvf", "#feature-ghst"]) {
     await expect(page.locator(".row", { has: page.locator(id) }).locator(".badge")).toHaveText("Experimental");
   }
-  await expect(page.locator(".badge", { hasText: "Experimental" })).toHaveCount(4);
+  await expect(page.locator(".badge", { hasText: "Experimental" })).toHaveCount(5);
   // The title starts where a badge-free neighbour's does.
   const standup = page.locator(".row", { has: page.locator("#feature-ghsm") }).locator(".row-title");
   const [a, b] = [await title.boundingBox(), await standup.boundingBox()];
