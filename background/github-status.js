@@ -7,12 +7,21 @@
 // last good snapshot is kept on failure; the page decides, from fetchedAt,
 // when it is too old to be shown as current.
 //
+// The "Last 30 days" row reads incidents.json the same way (one anonymous GET
+// of GitHub's last 50 incidents, 5-minute cache in the same session storage,
+// single flight, 10 s timeout), but only when the panel is opened. A failure
+// is never written down: the next opening asks again.
+//
 // Nothing about the user, the page or a token is sent: no query string, no
 // credentials, no referrer.
 
 export const MESSAGE_TYPE = "GITHUB_STATUS_GET";
 export const SUMMARY_URL = "https://www.githubstatus.com/api/v2/summary.json";
 export const CACHE_KEY = "ghgsCache";
+export const INCIDENTS_URL = "https://www.githubstatus.com/api/v2/incidents.json";
+export const RECENT_CACHE_KEY = "ghgsRecentCache";
+export const RECENT_MESSAGE_TYPE = "GITHUB_STATUS_RECENT_GET";
+const RECENT_KEEP = 100;
 export const TTL_MS = 5 * 60_000;
 export const TIMEOUT_MS = 10_000;
 const BACKOFF_MS = [30_000, 60_000, 120_000, 240_000, 300_000];
@@ -20,6 +29,7 @@ const RETRY_AFTER_CAP_MS = 15 * 60_000;
 const MIN_FORCE_GAP_MS = 5_000;
 
 const INDICATORS = ["none", "minor", "major", "critical"];
+const RECENT_IMPACTS = [...INDICATORS, "maintenance"];
 // Statuspage reports a running scheduled maintenance as its own page indicator.
 const PAGE_INDICATORS = [...INDICATORS, "maintenance"];
 const COMPONENT_STATUSES = ["operational", "degraded_performance", "partial_outage", "major_outage", "under_maintenance"];
@@ -86,7 +96,38 @@ export function parseSummary(json) {
     components: components.filter((c) => c.status !== "operational"),
     incidents: json.incidents.map(parseIncident),
     maintenances,
+    services: services(json.components),
   };
+}
+
+// The services the status page itself lists: top-level components, no group and no
+// component the page hides from its own list (showcase: false, e.g. its "Visit
+// www.githubstatus.com" notice), in the page's own order.
+function services(list) {
+  const seen = new Set();
+  const out = [];
+  for (const c of list) {
+    const name = str(c?.name, 120);
+    if (!name || c.group === true || c.group_id || c.showcase === false || seen.has(name)) continue;
+    seen.add(name);
+    out.push(name);
+  }
+  return out;
+}
+
+// incidents.json -> what the "Last 30 days" row counts: per incident its id, creation time (ms), impact
+// and component names, and how many incidents the feed returned. Throws on anything that is not the
+// documented shape, so a changed feed reads as "unavailable", never as "no incidents".
+export function parseIncidents(json) {
+  need(json && typeof json === "object" && Array.isArray(json.incidents), "incidents");
+  const incidents = json.incidents.map((i) => {
+    need(i && typeof i === "object" && str(i.id), "incident");
+    const createdAt = Date.parse(i.created_at);
+    need(Number.isFinite(createdAt), "incident created_at");
+    const names = (Array.isArray(i.components) ? i.components : []).map((c) => str(c?.name, 120)).filter(Boolean);
+    return { id: str(i.id, 64), createdAt, impact: RECENT_IMPACTS.includes(i.impact) ? i.impact : "none", components: [...new Set(names)] };
+  });
+  return { incidents: incidents.slice(0, RECENT_KEEP), total: incidents.length };
 }
 
 // Retry-After is delay-seconds or an HTTP-date; returns seconds, or NaN.
@@ -158,8 +199,55 @@ export function createStatusService({ fetchImpl = (...a) => fetch(...a), area, n
   return { get };
 }
 
+// The incidents feed: a snapshot kept for 5 minutes, one request at a time. Only a good answer is written, so
+// a failure is retried by the next question and a restart of the worker loses nothing but the single flight.
+export function createRecentService({ fetchImpl = (...a) => fetch(...a), area, now = Date.now } = {}) {
+  let inflight = null;
+  const view = (c, error) => ({ incidents: error ? null : c.incidents, total: error ? 0 : c.total, fetchedAt: error ? 0 : c.fetchedAt, error: !!error });
+
+  async function refresh() {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetchImpl(INCIDENTS_URL, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: ctl.signal });
+      if (!res.ok) throw new Error(`githubstatus.com answered ${res.status}`);
+      const next = { ...parseIncidents(await res.json()), fetchedAt: now() };
+      await area.set({ [RECENT_CACHE_KEY]: next });
+      return view(next, false);
+    } catch {
+      return view({}, true);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function get({ force = false } = {}) {
+    if (inflight) return inflight;
+    inflight = (async () => {
+      const c = (await area.get(RECENT_CACHE_KEY))[RECENT_CACHE_KEY];
+      if (!force && c && Array.isArray(c.incidents) && now() - c.fetchedAt < TTL_MS && c.fetchedAt <= now()) return view(c, false);
+      return refresh();
+    })().finally(() => {
+      inflight = null;
+    });
+    return inflight;
+  }
+
+  return { get };
+}
+
 let service;
 export async function handleMessage(payload) {
   service ||= createStatusService({ area: chrome.storage.session || chrome.storage.local });
   return service.get({ force: !!payload?.force });
 }
+
+// A second message type for the same feature: the router takes any object with MESSAGE_TYPE and handleMessage.
+let recentService;
+export const recentIncidents = {
+  MESSAGE_TYPE: RECENT_MESSAGE_TYPE,
+  async handleMessage(payload) {
+    recentService ||= createRecentService({ area: chrome.storage.session || chrome.storage.local });
+    return recentService.get({ force: !!payload?.force });
+  },
+};

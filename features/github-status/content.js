@@ -11,14 +11,23 @@
 // and the pill on the header's search control. If an anchor is missing
 // nothing is inserted and the next scan tries again: there is no other
 // container to fall back to. The rules live in relevance.js (loaded first).
+//
+// The panel also holds one collapsible "Last 30 days" row (the rules and the strings live in recent.js).
+// Its data, GitHub's last 50 incidents, is asked for only when the panel opens, never on page load, and
+// the row repaints itself in place so an open row, and the focus on it, survive the answer.
 
 (function () {
   const R = globalThis.GHGS_RELEVANCE;
+  const RC = globalThis.GHGS_RECENT;
   const DOT_ID = "ghgs-dot";
   const PILL_ID = "ghgs-pill";
   const LINE_ID = "ghgs-line"; // drawn by older versions: only removed now
   const PANEL_ID = "ghgs-panel";
   const MESSAGE_TYPE = "GITHUB_STATUS_GET"; // matches background/github-status.js
+  const RECENT_MESSAGE_TYPE = "GITHUB_STATUS_RECENT_GET"; // same file, the incidents feed
+  const RECENT_ID = "ghgs-recent";
+  const UPTIME_URL = "https://www.githubstatus.com/uptime";
+  const HISTORY_URL = "https://mrshu.github.io/github-statuses/";
   const REFRESH_MS = 5 * 60_000;
   const TICK_MS = 30_000;
   const SVG = "http://www.w3.org/2000/svg";
@@ -31,6 +40,11 @@
     loaded: false,
     path: "",
     lastAsk: 0,
+    // The "Last 30 days" row: loading until the first answer, then ok (feed) or error. Its open state is
+    // kept for the tab so a redraw of the panel does not fold what the user opened. Nothing is stored.
+    recent: { status: "loading", feed: null },
+    recentOpen: false,
+    recentAsk: null,
   };
 
   function extensionAlive() {
@@ -476,7 +490,7 @@
       const retry = el("button", { type: "button", class: "ghgs-retry", text: "Retry" });
       retry.addEventListener("click", async () => {
         retry.disabled = true;
-        await refresh(true);
+        await Promise.all([refresh(true), askRecent(true)]);
         retry.disabled = false;
       });
       panel.append(retry);
@@ -507,8 +521,106 @@
         panel.append(section("Maintenance in progress"));
         for (const m of snap.maintenances) panel.append(incidentBlock(m));
       }
+      panel.append(buildRecent());
     }
     panel.append(el("p", { class: "ghgs-foot" }, el("span", { text: "GitHub Status · via GH Reloaded" }), el("a", { href: "https://www.githubstatus.com/", target: "_blank", rel: "noopener noreferrer", text: "githubstatus.com ↗" })));
+  }
+
+  // --- "Last 30 days" row ------------------------------------------------------
+
+  function chevron() {
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("width", "10");
+    svg.setAttribute("height", "10");
+    svg.setAttribute("class", "ghgs-recent-chev");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", "M5.5 2.5l5.5 5.5-5.5 5.5");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    path.setAttribute("fill", "none");
+    svg.append(path);
+    return svg;
+  }
+
+  function buildRecent() {
+    const row = el("details", { id: RECENT_ID, class: "ghgs-recent" });
+    row.open = state.recentOpen;
+    row.append(el("summary", {}, chevron(), el("span", { class: "ghgs-recent-title", text: "Last 30 days" }), el("span", { class: "ghgs-recent-state" })), el("div", { class: "ghgs-recent-body" }));
+    row.addEventListener("toggle", () => {
+      state.recentOpen = row.open;
+    });
+    paintRecent(row);
+    return row;
+  }
+
+  const recentLinks = () => [
+    el("a", { class: "ghgs-recent-link", href: UPTIME_URL, target: "_blank", rel: "noopener noreferrer", text: "Official 90-day uptime ↗" }),
+    el("a", { class: "ghgs-recent-link", href: HISTORY_URL, target: "_blank", rel: "noopener noreferrer", text: "Full history on mrshu ↗" }),
+    el("p", { class: "ghgs-note", text: "unofficial: figures may differ from GitHub's" }),
+  ];
+
+  // What the row shows for the current answer: its collapsed summary and the nodes of its body.
+  function recentView() {
+    if (state.recent.status === "ok") {
+      const m = RC.summarize(state.recent.feed, (state.view.snapshot && state.view.snapshot.services) || [], Date.now());
+      const body = [el("p", { class: "ghgs-note", text: m.source })];
+      if (m.lines.length) {
+        const ul = el("ul", { class: "ghgs-list" });
+        for (const l of m.lines) ul.append(el("li", {}, el("span", { text: l.name }), el("span", { class: "ghgs-comp-state", text: l.text })));
+        body.push(ul);
+      }
+      if (m.quiet) body.push(el("p", { class: "ghgs-note", text: m.quiet }));
+      return { summary: m.summary, body: [...body, ...recentLinks()] };
+    }
+    if (state.recent.status === "error") {
+      return { summary: "unavailable", body: [el("p", { class: "ghgs-note", text: "Could not load GitHub's recent incidents. This does not mean there were none." }), ...recentLinks()] };
+    }
+    return { summary: "…", body: [el("p", { class: "ghgs-note", text: "Loading…" })] };
+  }
+
+  // Repaints the summary text and the body only: the <details> and its open state are never rebuilt, so the
+  // focus on the summary survives. Skipped when nothing changed, so a link the user is on is not replaced.
+  function paintRecent(row = document.getElementById(RECENT_ID)) {
+    if (!row) return;
+    const v = recentView();
+    const sig = v.summary + "|" + v.body.map((n) => n.textContent).join("|");
+    if (row.dataset.sig === sig) return;
+    row.dataset.sig = sig;
+    row.querySelector(".ghgs-recent-state").textContent = v.summary;
+    row.querySelector(".ghgs-recent-body").replaceChildren(...v.body);
+  }
+
+  // Asked for when the panel opens (the background answers from its 5-minute cache) and by the Retry of the
+  // Unverified state, never on page load. One message in flight per tab. While a retry is out a previous
+  // answer stays on screen; a previous failure goes back to Loading.
+  async function askRecent(force = false) {
+    if (!state.enabled || !extensionAlive()) return;
+    if (state.recentAsk) {
+      const out = state.recentAsk;
+      if (!force) return out;
+      await out;
+    }
+    if (state.recent.status === "error") {
+      state.recent = { status: "loading", feed: null };
+      paintRecent();
+    }
+    state.recentAsk = (async () => {
+      let res;
+      try {
+        res = await chrome.runtime.sendMessage({ type: RECENT_MESSAGE_TYPE, payload: { force } });
+      } catch {
+        res = null;
+      }
+      state.recent = res && res.ok && !res.error && Array.isArray(res.incidents) ? { status: "ok", feed: { incidents: res.incidents, total: res.total } } : { status: "error", feed: null };
+      paintRecent();
+    })().finally(() => {
+      state.recentAsk = null;
+    });
+    return state.recentAsk;
   }
 
   // Storage hands objects back with sorted keys, a fresh fetch does not: compare by content, not by key order.
@@ -543,6 +655,7 @@
         if (e.newState !== "open") return;
         renderPanel(panel);
         placePanel(panel);
+        askRecent();
       });
       panel.addEventListener("toggle", (e) => {
         document.getElementById(DOT_ID)?.setAttribute("aria-expanded", String(e.newState === "open"));
