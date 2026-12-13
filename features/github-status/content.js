@@ -631,8 +631,11 @@
   }
 
   function panelSig() {
-    // What the panel shows, not when it was fetched: an unchanged refresh must not redraw it.
-    return `${dotState()}|${state.loaded}|${state.view.error}|${stable(state.view.snapshot)}`;
+    // What the panel shows, not when it was fetched: an unchanged refresh must not redraw it. The status page's
+    // service list only feeds the "Last 30 days" row, which repaints itself, so it is left out.
+    const snap = state.view.snapshot;
+    const shown = snap ? { ...snap, services: undefined } : snap;
+    return `${dotState()}|${state.loaded}|${state.view.error}|${stable(shown)}`;
   }
 
   function placePanel(panel) {
@@ -675,6 +678,7 @@
       renderPanel(panel);
       return;
     }
+    paintRecent();
     for (const m of panel.querySelectorAll(".ghgs-meta")) {
       if (!m.ageText) continue;
       const t = m.ageText();
