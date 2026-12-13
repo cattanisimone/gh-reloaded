@@ -220,3 +220,31 @@ html[data-color-mode="dark"] .ghgs-retry { background: #212830; color: #f0f6fc; 
 }
 .ghgs-retry:hover { filter: brightness(0.95); }
 .ghgs-retry:focus-visible { outline: 2px solid var(--ghgs-focus); outline-offset: -2px; }
+
+/* --- "Last 30 days" row ---
+   A native <details>. Spaced like the footer (12px, a 1px rule, 8px): the chevron's box starts at the content
+   column's left edge and the title where the head's "GitHub Status" starts (a 10px mark and the head's 8px gap),
+   the body lines start at the column edge and end at its right edge. No margin of its own on the parts. */
+.ghgs-recent { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--ghgs-border); }
+.ghgs-recent > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.ghgs-recent > summary::-webkit-details-marker { display: none; }
+.ghgs-recent > summary:focus-visible { outline: 2px solid var(--ghgs-focus); outline-offset: 2px; }
+.ghgs-recent-chev { flex: none; color: var(--ghgs-muted); transition: transform 0.12s; }
+.ghgs-recent[open] .ghgs-recent-chev { transform: rotate(90deg); }
+.ghgs-recent-title { font-size: 14px; font-weight: 600; }
+.ghgs-recent-state { margin-left: auto; min-width: 0; color: var(--ghgs-muted); font-size: 12px; text-align: right; }
+.ghgs-recent-body { margin-top: 4px; }
+.ghgs-recent-body .ghgs-list li { align-items: baseline; }
+.ghgs-recent-body .ghgs-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ghgs-recent-body .ghgs-list .ghgs-comp-state { text-align: right; }
+.ghgs-recent-link { display: block; margin-top: 8px; width: fit-content; font-size: 12px; }
+.ghgs-recent-link + .ghgs-recent-link { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .ghgs-recent-chev { transition: none; } }

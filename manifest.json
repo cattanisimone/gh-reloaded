@@ -189,6 +189,7 @@
       ],
       "js": [
         "features/github-status/relevance.js",
+        "features/github-status/recent.js",
         "features/github-status/content.js"
       ],
       "css": [

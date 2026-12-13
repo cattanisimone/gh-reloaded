@@ -133,20 +133,64 @@ export async function routeApi(context, handlers = []) {
   });
 }
 
-// Mock githubstatus.com's summary feed at the extension's boundary. `json` may
-// be a function of the call number. Every request is pushed to `log` so a test
-// can assert what was (or was not) sent. `fail` answers with a network error.
-export async function routeStatus(context, { json, status = 200, headers = {}, fail = false, log = [], delay = 0 } = {}) {
+// Mock githubstatus.com at the extension's boundary. summary.json is answered from `json` (a value or a
+// function of the call number) and logged in `log`, which stays the log of summary.json alone; incidents.json
+// is answered from `incidents` (default: no incidents) and logged in `incidentsLog`; any other path of the site
+// is a 404 logged in `otherLog`, so a test can assert what was (or was not) sent. `fail` / `incidentsFail`
+// answer with a network error, `incidentsStatus` with another status, `incidentsBody` with a raw body.
+export async function routeStatus(
+  context,
+  { json, status = 200, headers = {}, fail = false, log = [], delay = 0, incidents = { incidents: [] }, incidentsFail = false, incidentsStatus = 200, incidentsBody, incidentsLog = [], incidentsDelay = 0, otherLog = [] } = {},
+) {
   await context.route("https://www.githubstatus.com/**", async (route) => {
     const request = route.request();
-    log.push({ url: request.url(), headers: request.headers(), method: request.method() });
+    const entry = { url: request.url(), headers: request.headers(), method: request.method() };
+    const path = new URL(request.url()).pathname;
+    const cors = { "access-control-allow-origin": "*" };
+    if (path === "/api/v2/incidents.json") {
+      incidentsLog.push(entry);
+      const nth = incidentsLog.length;
+      const wait = typeof incidentsDelay === "function" ? incidentsDelay(nth) : incidentsDelay;
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      const failNow = typeof incidentsFail === "function" ? incidentsFail(nth) : incidentsFail;
+      if (failNow) return route.abort();
+      const st = typeof incidentsStatus === "function" ? incidentsStatus(nth) : incidentsStatus;
+      if (incidentsBody !== undefined) return route.fulfill({ status: st, contentType: "application/json", headers: cors, body: incidentsBody });
+      const body = typeof incidents === "function" ? incidents(nth) : incidents;
+      return route.fulfill({ status: st, contentType: "application/json", headers: cors, body: JSON.stringify(body ?? {}) });
+    }
+    if (path !== "/api/v2/summary.json") {
+      otherLog.push(entry);
+      return route.fulfill({ status: 404, contentType: "text/plain", body: "not found" });
+    }
+    log.push(entry);
     const wait = typeof delay === "function" ? delay(log.length) : delay;
     if (wait) await new Promise((r) => setTimeout(r, wait));
     if (fail) return route.abort();
     const body = typeof json === "function" ? json(log.length) : json;
-    return route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*", ...headers }, body: JSON.stringify(body ?? {}) });
+    return route.fulfill({ status, contentType: "application/json", headers: { ...cors, ...headers }, body: JSON.stringify(body ?? {}) });
   });
   return log;
+}
+
+// An incidents.json answer built relative to now: each item is { ago (days, may be fractional), components
+// (names), impact, id }. Newest first, like the real feed.
+export function recentFeed(items = []) {
+  const incidents = items
+    .map((it, n) => {
+      const at = new Date(Date.now() - (it.ago ?? 1) * 86_400_000).toISOString();
+      return {
+        id: it.id || "r" + n,
+        name: it.name || "Incident " + n,
+        status: it.open ? "investigating" : "resolved",
+        impact: it.impact || "minor",
+        created_at: at,
+        updated_at: at,
+        components: (it.components || []).map((name) => ({ id: name, name })),
+      };
+    })
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return { page: { updated_at: new Date().toISOString() }, incidents };
 }
 
 // A githubstatus.com summary with the given overrides; operational by default.
