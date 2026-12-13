@@ -107,7 +107,7 @@ Each entry links to its own page with the details, settings and permissions.
 ### GitHub
 
 - [Actions log shortcuts](features/actions-log-shortcuts): Copy gh command, Open raw log and Go to failed step on Actions run and job pages.
-- [GitHub Status](features/github-status): a status badge on the GitHub logo that follows githubstatus.com, with a panel for the open incidents.
+- [GitHub Status](features/github-status): a status badge on the GitHub logo that follows githubstatus.com, with a panel for the open incidents and a "Last 30 days" row that counts GitHub's published incidents per service.
 
 ## Help
 
