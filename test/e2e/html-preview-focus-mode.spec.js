@@ -306,6 +306,9 @@ test.describe("expand control", () => {
     expect(await count()).toEqual({ all: 1, visible: 0, next: true });
     await page.locator("#ghhp-blob-tab").click();
     expect(await count()).toEqual({ all: 1, visible: 1, next: true });
+    // The Code click above is an explicit choice: for 5 s (CODE_CLICK_WINDOW_MS) the next file does not auto-select Preview.
+    // Arriving inside that window left the button hidden on a fast machine, so wait it out: this tests the button, not the window.
+    await page.waitForTimeout(5200);
     await page.evaluate(() => { history.pushState({}, "", "/acme/web/blob/main/docs/other.html"); document.dispatchEvent(new Event("turbo:load")); });
     await expect.poll(count, { timeout: 8000 }).toEqual({ all: 1, visible: 1, next: true });
     await page.evaluate(() => history.back());
