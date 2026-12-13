@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.15.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.14.0...v1.15.0) (2026-12-13)
+
+
+### Features
+
+* **github-status:** add a Last 30 days row with recent incidents per service to the status panel ([#184](https://github.com/cattanisimone/gh-reloaded/issues/184)) ([d3e7a65](https://github.com/cattanisimone/gh-reloaded/commit/d3e7a65a6b4d8355bc01752fb7c0de633fa7a2bf))
+
+
+### Bug Fixes
+
+* **html-preview:** fall back to Code and Blame when the preview fails ([#181](https://github.com/cattanisimone/gh-reloaded/issues/181)) ([913244f](https://github.com/cattanisimone/gh-reloaded/commit/913244f155c803f59e80061019d773327df830bd))
+
 ## [1.14.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.13.0...v1.14.0) (2026-12-13)
 
 
