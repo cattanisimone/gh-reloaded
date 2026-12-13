@@ -21,7 +21,7 @@
 
   const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
-  // feed: { incidents: [{ id, createdAt (ms), impact, components: [name] }], total } as parsed by the
+  // feed: { incidents: [{ id, createdAt (ms), impact, open, components: [name] }], total } as parsed by the
   // background. services: the status page's own top-level services, in its order (may be missing).
   // -> { state: "full" | "partial" | "none", summary, source, lines: [{ name, count, text }], quiet, count, start }
   function summarize(feed, services = [], now = Date.now(), fmt = dayMonth) {
@@ -48,8 +48,10 @@
       for (const name of names) {
         const s = by.get(name) || { name, count: 0, latestAt: -Infinity, impact: "none" };
         s.count += 1;
-        if (i.createdAt > s.latestAt) {
-          s.latestAt = i.createdAt;
+        // An incident still open is dated today, whatever day it started: it is happening now.
+        const at = i.open ? now : i.createdAt;
+        if (at > s.latestAt) {
+          s.latestAt = at;
           s.impact = i.impact;
         }
         by.set(name, s);

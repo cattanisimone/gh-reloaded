@@ -111,7 +111,7 @@ test("an open incident is counted and dated today; the sections above are unchan
     components: statusFeed().components.map((c) => (c.name === "Git Operations" ? { ...c, status: "degraded_performance" } : c)),
     incidents: [statusIncident({ id: "open1", name: "Slower git operations", components: [{ name: "Git Operations" }] })],
   });
-  await setup(context, page, { feed, recent: recentFeed([{ ago: 0.02, components: ["Git Operations"], open: true, id: "open1" }, { ago: 7, components: ["Actions"], id: "x" }]) });
+  await setup(context, page, { feed, recent: recentFeed([{ ago: 2, components: ["Git Operations"], open: true, id: "open1" }, { ago: 7, components: ["Actions"], id: "x" }]) });
   await openPanel(page, "minor");
   await expect(summary(page)).toContainText("2 incidents · 2 services");
   await summary(page).click();
@@ -419,6 +419,8 @@ test("the title is 14px / 600 like the panel head's, and the summary text the pa
   expect(await css("#ghgs-recent .ghgs-recent-title")).toEqual({ size: "14px", weight: "600" });
   expect((await css("#ghgs-panel .ghgs-head strong")).size).toBe("14px");
   expect((await css("#ghgs-recent .ghgs-recent-state")).size).toBe("12px");
+  await summary(page).click();
+  for (const l of await row(page).locator(".ghgs-recent-link").all()) expect((await l.evaluate((n) => getComputedStyle(n).fontSize)), "link size").toBe("12px");
 });
 
 test("only summary.json and incidents.json reach githubstatus.com; nothing reaches mrshu or the uptime page", async ({ page, context }) => {

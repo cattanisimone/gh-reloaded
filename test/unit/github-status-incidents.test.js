@@ -34,14 +34,21 @@ const raw = (over = {}) => ({ id: "a1", name: "x", impact: "minor", created_at: 
 test("incidents: id, creation time, impact and the distinct component names", () => {
   const p = parseIncidents({ incidents: [raw(), raw({ id: "a2", impact: "maintenance", components: [] }), raw({ id: "a3", impact: "weird", components: undefined })] });
   assert.equal(p.total, 3);
-  assert.deepEqual(p.incidents[0], { id: "a1", createdAt: Date.parse("2026-12-01T10:00:00Z"), impact: "minor", components: ["Actions", "Pull Requests"] });
+  assert.deepEqual(p.incidents[0], { id: "a1", createdAt: Date.parse("2026-12-01T10:00:00Z"), impact: "minor", open: false, components: ["Actions", "Pull Requests"] });
   assert.equal(p.incidents[1].impact, "maintenance");
-  assert.deepEqual(p.incidents[2], { id: "a3", createdAt: Date.parse("2026-12-01T10:00:00Z"), impact: "none", components: [] });
+  assert.deepEqual(p.incidents[2], { id: "a3", createdAt: Date.parse("2026-12-01T10:00:00Z"), impact: "none", open: false, components: [] });
+});
+
+test("incidents: open means a running status and no resolution time", () => {
+  const open = (over) => parseIncidents({ incidents: [raw(over)] }).incidents[0].open;
+  for (const status of ["investigating", "identified", "monitoring", "in_progress", "verifying"]) assert.equal(open({ status }), true, status);
+  for (const status of ["resolved", "postmortem", "completed", "scheduled", undefined]) assert.equal(open({ status }), false, String(status));
+  assert.equal(open({ status: "monitoring", resolved_at: "2026-12-02T10:00:00Z" }), false);
 });
 
 test("incidents: no title, link or body is kept", () => {
   const p = parseIncidents({ incidents: [raw({ name: "secret", shortlink: "https://stspg.io/x", incident_updates: [{ body: "text" }] })] });
-  assert.deepEqual(Object.keys(p.incidents[0]).sort(), ["components", "createdAt", "id", "impact"]);
+  assert.deepEqual(Object.keys(p.incidents[0]).sort(), ["components", "createdAt", "id", "impact", "open"]);
 });
 
 test("incidents: at most 100 are kept, the feed's count is reported", () => {

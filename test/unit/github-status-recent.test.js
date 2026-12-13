@@ -79,6 +79,13 @@ test("an open incident counts and is dated today", () => {
   assert.equal(m.lines[0].text, "1 incident · latest today · Minor");
 });
 
+test("an incident still open is dated today, even when it started on an earlier day", () => {
+  const m = run([{ ...inc(1, 3, ["Git Operations"]), open: true }, inc(2, 1, ["Git Operations"], "major")]);
+  assert.equal(m.lines[0].text, "2 incidents · latest today · Minor");
+  // The open one is the latest of its service, so its impact is the one shown; a resolved one is dated by its start.
+  assert.equal(run([{ ...inc(1, 3), open: false }]).lines[0].text, "1 incident · latest 01/12 · Minor");
+});
+
 test("duplicate ids count once", () => {
   assert.equal(run([inc(1, 2), inc(1, 2)]).count, 1);
 });

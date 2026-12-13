@@ -22,6 +22,8 @@ export const INCIDENTS_URL = "https://www.githubstatus.com/api/v2/incidents.json
 export const RECENT_CACHE_KEY = "ghgsRecentCache";
 export const RECENT_MESSAGE_TYPE = "GITHUB_STATUS_RECENT_GET";
 const RECENT_KEEP = 100;
+// Statuses of an incident or maintenance that is still going on (a scheduled one has not started).
+const OPEN_STATUSES = ["investigating", "identified", "monitoring", "in_progress", "verifying"];
 export const TTL_MS = 5 * 60_000;
 export const TIMEOUT_MS = 10_000;
 const BACKOFF_MS = [30_000, 60_000, 120_000, 240_000, 300_000];
@@ -115,8 +117,8 @@ function services(list) {
   return out;
 }
 
-// incidents.json -> what the "Last 30 days" row counts: per incident its id, creation time (ms), impact
-// and component names, and how many incidents the feed returned. Throws on anything that is not the
+// incidents.json -> what the "Last 30 days" row counts: per incident its id, creation time (ms), impact,
+// whether it is still open and its component names, and how many incidents the feed returned. Throws on anything that is not the
 // documented shape, so a changed feed reads as "unavailable", never as "no incidents".
 export function parseIncidents(json) {
   need(json && typeof json === "object" && Array.isArray(json.incidents), "incidents");
@@ -125,7 +127,8 @@ export function parseIncidents(json) {
     const createdAt = Date.parse(i.created_at);
     need(Number.isFinite(createdAt), "incident created_at");
     const names = (Array.isArray(i.components) ? i.components : []).map((c) => str(c?.name, 120)).filter(Boolean);
-    return { id: str(i.id, 64), createdAt, impact: RECENT_IMPACTS.includes(i.impact) ? i.impact : "none", components: [...new Set(names)] };
+    const open = OPEN_STATUSES.includes(i.status) && !i.resolved_at;
+    return { id: str(i.id, 64), createdAt, impact: RECENT_IMPACTS.includes(i.impact) ? i.impact : "none", open, components: [...new Set(names)] };
   });
   return { incidents: incidents.slice(0, RECENT_KEEP), total: incidents.length };
 }

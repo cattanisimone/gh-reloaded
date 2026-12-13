@@ -245,6 +245,6 @@ html[data-color-mode="dark"] .ghgs-retry { background: #212830; color: #f0f6fc; 
 .ghgs-recent-body .ghgs-list li { align-items: baseline; }
 .ghgs-recent-body .ghgs-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .ghgs-recent-body .ghgs-list .ghgs-comp-state { text-align: right; }
-.ghgs-recent-link { display: block; margin-top: 8px; width: fit-content; }
+.ghgs-recent-link { display: block; margin-top: 8px; width: fit-content; font-size: 12px; }
 .ghgs-recent-link + .ghgs-recent-link { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .ghgs-recent-chev { transition: none; } }
