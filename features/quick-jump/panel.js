@@ -331,8 +331,15 @@
       searchTimer = 0;
       if (closed || my !== searchSeq) return;
       const key = textKey();
-      if (answers.has(key) || refused.has(key) || inflight.has(key) || isDenied() || data?.serving === "none") return;
-      if (activePause()) return;
+      if (isDenied()) {
+        rerender(); // learned from an answer to an older text: show the line for this one
+        return;
+      }
+      if (answers.has(key) || refused.has(key) || inflight.has(key) || data?.serving === "none") return;
+      if (activePause()) {
+        rerender(); // the answer that set the pause came for an older text: show its line for this one
+        return;
+      }
       const sc = scope;
       const where = searchCtx();
       inflight.add(key);
@@ -498,7 +505,11 @@
       let idx = keepId && moved ? rows.findIndex((r) => r.getAttribute("data-row") === keepId) : -1;
       if (idx < 0) idx = view.none ? rows.length - 1 : 0;
       select(idx, false);
-      if (keepScroll) list.scrollTop = top;
+      if (keepScroll) {
+        list.scrollTop = top;
+        // rows added above a selection the user moved push it down: it must still be in view
+        if (moved && rows[selected]) rows[selected].scrollIntoView({ block: "nearest" });
+      }
     }
 
     function skeleton() {

@@ -3,7 +3,7 @@
 // and every state of the group. The layout numbers are in quick-jump-own-layout.spec.js.
 import { test, expect } from "./support/extension.js";
 import { backgroundWorker } from "./support/extension.js";
-import { setup, openPanel, toggle, panel, input, rows, selected, group, found, TOKENS, ME } from "./support/quick-jump.js";
+import { setup, openPanel, toggle, panel, input, rows, selected, group, found, issue, TOKENS, ME } from "./support/quick-jump.js";
 
 const EVERY = { "*": { title: "Notifications", nwo: "" } };
 const REPO = { "*": { title: "Retry · Issue #9 · acme/web", repoHeader: true } };
@@ -329,6 +329,40 @@ test.describe("states", () => {
     expect(await marksOf(ownRows(page).first())).toEqual(["assigned"]);
     expect(searches(log).length).toBe(2);
   });
+});
+
+test("rows added above a selection the user moved keep that selection in view", async ({ context, page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  const g = gate();
+  const items = Array.from({ length: 10 }, (_, i) => found(500 + i, "acme/api", `Web remote ${i}`, mine()));
+  const review = { total_count: 6, items: Array.from({ length: 6 }, (_, i) => issue(70 + i, "acme/web", 100 + i, `Web review ${i}`)) };
+  await openEverywhere(context, page, { data: { review, own: () => ({ wait: () => g.wait, items }) } });
+  await input(page).fill("web");
+  await expect(group(page, "own").locator('[data-line="own-loading"]')).toBeVisible();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
+  const before = await selected(page).getAttribute("data-row");
+  const inView = () => page.evaluate(() => {
+    const l = document.querySelector(".ghqj-list").getBoundingClientRect();
+    const r = document.querySelector(".ghqj-row.ghqj-sel").getBoundingClientRect();
+    return r.top >= l.top - 1 && r.bottom <= l.bottom + 1;
+  });
+  expect(await inView()).toBe(true);
+  g.release();
+  await expect(ownRows(page)).toHaveCount(11);
+  await expect(selected(page)).toHaveAttribute("data-row", before);
+  await expect.poll(inView).toBe(true);
+});
+
+test("a refused token learned from an older text shows its line for the text on screen", async ({ context, page }) => {
+  const g = gate();
+  const log = await openEverywhere(context, page, { data: { own: (n) => (n === 0 ? { wait: () => g.wait, status: 401, message: "Bad credentials" } : { items: [] }) } });
+  await input(page).fill("invoice");
+  await expect(group(page, "own").locator('[data-line="own-loading"]')).toBeVisible();
+  await input(page).fill("invoice t");
+  g.release();
+  await expect(page.locator('[data-line="own-denied"]')).toBeVisible();
+  await page.waitForTimeout(700);
+  expect(searches(log).length).toBe(1);
 });
 
 test("accessibility: rows are named with their markers, lines are not options, one count is announced", async ({ context, page }) => {
