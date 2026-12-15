@@ -22,6 +22,8 @@
   --ghqj-backdrop: var(--overlay-backdrop-bgColor, rgba(140, 149, 159, 0.2));
   --ghqj-skel: rgba(129, 139, 152, 0.14);
   --ghqj-mark: var(--fgColor-default, #1f2328);
+  --ghqj-done: var(--fgColor-done, #8250df);
+  --ghqj-done-bd: var(--borderColor-done-emphasis, #8250df);
   position: fixed;
   inset: 0;
   z-index: 2147483000;
@@ -50,6 +52,8 @@
     --ghqj-shadow: 0 0 0 1px #3d444d, 0 6px 12px -3px rgba(1, 4, 9, 0.4), 0 6px 18px 0 rgba(1, 4, 9, 0.4);
     --ghqj-backdrop: var(--overlay-backdrop-bgColor, rgba(1, 4, 9, 0.8));
     --ghqj-skel: rgba(101, 108, 118, 0.25);
+    --ghqj-done: var(--fgColor-done, #ab7df8);
+    --ghqj-done-bd: var(--borderColor-done-emphasis, #8957e5);
   }
 }
 
@@ -71,6 +75,8 @@ html[data-color-mode="dark"] .ghqj-root {
   --ghqj-shadow: 0 0 0 1px #3d444d, 0 6px 12px -3px rgba(1, 4, 9, 0.4), 0 6px 18px 0 rgba(1, 4, 9, 0.4);
   --ghqj-backdrop: var(--overlay-backdrop-bgColor, rgba(1, 4, 9, 0.8));
   --ghqj-skel: rgba(101, 108, 118, 0.25);
+  --ghqj-done: var(--fgColor-done, #ab7df8);
+  --ghqj-done-bd: var(--borderColor-done-emphasis, #8957e5);
 }
 
 .ghqj-root *,
@@ -502,6 +508,112 @@ html[data-color-mode="dark"] .ghqj-root {
   margin: 2px 0;
   border-radius: 6px;
   background: var(--ghqj-skel);
+}
+
+/* ---- Your issues: the relation to the user, a closed issue and the lines of the remote search ---- */
+
+/* the markers sit where the type word sits on the other rows; they hug their content and take at most half the row */
+.ghqj-marks {
+  flex: 0 1 auto;
+  align-self: center;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 50%;
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+/* Primer's Label: 20px high, 1px border, round, 12px / 500 */
+.ghqj-label {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--ghqj-line);
+  border-radius: 2em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ghqj-muted);
+  white-space: nowrap;
+}
+
+.ghqj-label-assigned {
+  border-color: var(--ghqj-bar);
+  color: var(--ghqj-link);
+}
+
+.ghqj-label-closed {
+  border-color: var(--ghqj-done-bd);
+  color: var(--ghqj-done);
+}
+
+.ghqj-row.ghqj-closed .ghqj-title {
+  color: var(--ghqj-muted);
+}
+
+.ghqj-row[data-type="issue"] .ghqj-svg-issue-closed {
+  fill: var(--ghqj-done);
+}
+
+/* the loading, paused, error, unavailable and partial-results lines: the icon sits where the row icons sit
+   and the text where the row titles start */
+.ghqj-ownline {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ghqj-lineico {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+.ghqj-lineico .ghqj-svg {
+  fill: var(--ghqj-muted);
+}
+
+.ghqj-ownline[data-kind="denied"] .ghqj-lineico .ghqj-svg {
+  fill: var(--fgColor-attention, #9a6700);
+}
+
+.ghqj-ownline[data-kind="limited"],
+.ghqj-ownline[data-kind="error"],
+.ghqj-ownline[data-kind="denied"] {
+  color: var(--ghqj-fg);
+}
+
+.ghqj-linetext {
+  min-width: 0;
+}
+
+.ghqj-spinner {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin: 2px;
+  border: 2px solid var(--ghqj-muted);
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ghqj-spinner {
+    animation: ghqj-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes ghqj-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---- footer ---- */

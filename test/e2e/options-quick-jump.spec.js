@@ -68,7 +68,7 @@ test("with a token and the switch on, the row is described, with the Shortcut se
   await start(context, page);
   await expect(sw(page)).toHaveAttribute("aria-checked", "true");
   await expect(sw(page)).not.toHaveAttribute("aria-disabled", "true");
-  await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. Clear recent items");
+  await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. While you type, it also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored. Clear recent items");
   await expect(page.getByLabel("Shortcut", { exact: true })).toBeVisible();
   await expect(change(page)).toBeVisible();
   await expect(clear(page)).toBeVisible();
@@ -105,7 +105,7 @@ test("switching off hides the select and the links and stores false; the choice 
   await expect(change(page)).toHaveCount(0);
   await expect(clear(page)).toHaveCount(0);
   await expect(page.locator("#qj-line")).toBeHidden();
-  await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only.");
+  await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. While you type, it also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored.");
   await sw(page).click();
   await expect(select(page)).toHaveValue("cmdk");
   await expect(change(page)).toBeVisible();

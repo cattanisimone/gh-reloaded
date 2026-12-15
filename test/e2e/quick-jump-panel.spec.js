@@ -73,7 +73,9 @@ test("typing filters everything fetched locally with no request per keystroke; t
   const { reqs } = await setup(context, { pages: REPO_PAGES });
   await openPanel(context, page, "https://github.com/acme/web/issues/9");
   await expect(rows(page).first()).toContainText("Retry the upload");
-  const before = reqs.length;
+  // the three lists are never read again while typing (the own-issues search is its own request, see quick-jump-own.spec.js)
+  const lists = () => reqs.filter((r) => r === "GET /issues" || r === "GET /user/repos").length;
+  const before = lists();
   await input(page).pressSequentially("upload", { delay: 20 });
   await expect(page.locator("#ghqj-g-matches")).toContainText("Matches in your work and recent items");
   expect(await titles(page)).toEqual(["Retry the upload when the worker times out", "Search GitHub for “upload”"]);
@@ -83,7 +85,7 @@ test("typing filters everything fetched locally with no request per keystroke; t
   await expect(last.locator(".ghqj-ctx")).toHaveCount(0);
   await expect(last.locator(".ghqj-type")).toHaveText("in this repository");
   await expect(last).toHaveAttribute("href", "https://github.com/search?q=repo%3Aacme%2Fweb+upload");
-  expect(reqs.length).toBe(before);
+  expect(lists()).toBe(before);
   await input(page).fill("zzz");
   await expect(page.locator(".ghqj-none")).toContainText("No matches in your work or recent items.");
   await expect(page.locator(".ghqj-none")).toContainText("Search GitHub to look beyond them.");

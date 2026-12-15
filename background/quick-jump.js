@@ -3,6 +3,7 @@
 //  - GHQJ_LISTS          the three personal lists and the recent items, for a scope. Two phases:
 //                        "cached" answers from the session cache and sends nothing; "refresh" reads
 //                        what is due (at most the three GETs below) with the token that serves the scope.
+//  - GHQJ_SEARCH         while typing: one search of the user's own issues (assigned or created) for the text.
 //  - GHQJ_VISIT          records a visited issue, pull request or repository.
 //  - GHQJ_STATE          is the feature on, which shortcut, how it is labelled.
 //  - GHQJ_OPEN_SETTINGS  opens the Settings page at an allowed anchor.
@@ -16,6 +17,9 @@
 // when the feature is switched off or the last token is removed.
 
 import { ghFetchRaw, getTokenRecords, resolveTokenRecord, hasAnyToken } from "../lib/github-api.js";
+// The pure rules of the panel (the own-issues query and the check on each answer) have one source: this
+// plain script only sets globalThis.GHQJ_MODEL.
+import "../features/quick-jump/model.js";
 
 export const MESSAGE_TYPE = "GHQJ_LISTS";
 const KEY_ENABLED = "ghqjEnabled";
@@ -292,6 +296,79 @@ export async function handleMessage(payload) {
   return out;
 }
 
+// ---- the own-issues search while typing ------------------------------------------
+
+// GHQJ_SEARCH: one GitHub search among the issues assigned to or created by the token's user for the typed
+// text. The query is rebuilt here from the raw text by the shared model, never taken from the page. Every
+// item is checked against the login of the token's user (GET /user, once per token record, in memory) before
+// it is returned. Nothing is stored: the login, the pauses and the answers live in this worker's memory.
+const SEARCH_TIMEOUT_MS = 10_000;
+const ERROR_BACKOFF_MS = 10_000;
+const logins = new Map(); // token record id -> { token, login }
+const pauses = new Map(); // token record id -> { kind: "limited" | "error", until }
+
+// What a failed search (or login) read means: refused for this text (422), GitHub's search limit, a token
+// that cannot search (401, 403 without a rate-limit signal, 404), or an error (5xx, the network, the timeout).
+export function classifySearch(err, now = Date.now()) {
+  const s = err?.status;
+  if (s === 422) return { status: "refused" };
+  if (err?.rateLimited) {
+    const known = Number.isFinite(err.retryAt);
+    return { status: "limited", until: known ? Math.max(err.retryAt, now + 1000) : now + MIN_WAIT_MS };
+  }
+  if (s === 401 || s === 403 || s === 404) return { status: "denied" };
+  return { status: "error", until: now + ERROR_BACKOFF_MS };
+}
+
+const model = () => globalThis.GHQJ_MODEL;
+
+async function readLogin(record, owner, signal) {
+  const hit = logins.get(record.id);
+  if (hit && hit.token === record.token) return hit.login;
+  const res = await ghFetchRaw("/user", { owner, requireToken: true, signal });
+  const login = String(res.data?.login || "");
+  if (login) logins.set(record.id, { token: record.token, login });
+  return login;
+}
+
+export const search = {
+  MESSAGE_TYPE: "GHQJ_SEARCH",
+  async handleMessage(payload, sender) {
+    if (!githubSender(sender) || !(await isActive())) return { status: "skip" };
+    const scope = payload?.scope === "repo" || payload?.scope === "owner" ? payload.scope : "everywhere";
+    const owner = scope === "everywhere" ? "" : String(payload?.owner || "");
+    const repo = scope === "repo" ? String(payload?.repo || "") : "";
+    const record = await resolveTokenRecord(owner);
+    if (!record?.token) return { status: "none" };
+    const q = model()?.ownSearchQuery(payload?.text, scope, { owner, repo });
+    if (!q) return { status: "skip", recordId: record.id };
+    const now = Date.now();
+    const paused = pauses.get(record.id);
+    if (paused && paused.until > now) return { status: paused.kind, until: paused.until, recordId: record.id };
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), SEARCH_TIMEOUT_MS);
+    let out;
+    try {
+      const path = "/search/issues?q=" + encodeURIComponent(q) + "&advanced_search=true&per_page=20";
+      const [found, who] = await Promise.allSettled([
+        ghFetchRaw(path, { owner, requireToken: true, signal: ctl.signal }),
+        readLogin(record, owner, ctl.signal),
+      ]);
+      const failure = found.status === "rejected" ? found.reason : who.status === "rejected" ? who.reason : null;
+      if (failure?.noToken) return { status: "none" };
+      if (failure) out = classifySearch(failure);
+      else out = { status: "ok", items: model().ownRemoteItems(found.value.data?.items, who.value), partial: /partial-results/i.test(found.value.sso || "") };
+    } finally {
+      clearTimeout(timer);
+    }
+    // The secret may have changed while the search ran: what the old credential saw is dropped.
+    const again = await resolveTokenRecord(owner);
+    if (again?.id !== record.id || again.token !== record.token) return { status: "skip" };
+    if (out.status === "limited" || out.status === "error") pauses.set(record.id, { kind: out.status, until: out.until });
+    return { ...out, recordId: record.id };
+  },
+};
+
 // ---- clean-up ------------------------------------------------------------------
 
 async function purgeSessionFor(ids) {
@@ -315,6 +392,11 @@ chrome.storage?.onChanged?.addListener((changes, area) => {
     const newList = changes.githubTokens.newValue || [];
     if (!newList.some((r) => r.token)) serial(() => chrome.storage.local.remove(KEY_RECENT));
     const newById = new Map(newList.map((r) => [r.id, r.token]));
-    purgeSessionFor(oldList.filter((r) => newById.get(r.id) !== r.token).map((r) => r.id));
+    const changed = oldList.filter((r) => newById.get(r.id) !== r.token).map((r) => r.id);
+    purgeSessionFor(changed);
+    for (const id of changed) {
+      logins.delete(id);
+      pauses.delete(id);
+    }
   }
 });
