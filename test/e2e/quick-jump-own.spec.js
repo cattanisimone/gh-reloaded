@@ -331,8 +331,8 @@ test.describe("states", () => {
   });
 });
 
-test("rows added above a selection the user moved keep that selection in view", async ({ context, page }) => {
-  await page.setViewportSize({ width: 1280, height: 420 });
+test("rows added above a selection the user moved keep that selection in view and where it was on screen", async ({ context, page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   const g = gate();
   const items = Array.from({ length: 10 }, (_, i) => found(500 + i, "acme/api", `Web remote ${i}`, mine()));
   const review = { total_count: 6, items: Array.from({ length: 6 }, (_, i) => issue(70 + i, "acme/web", 100 + i, `Web review ${i}`)) };
@@ -347,10 +347,14 @@ test("rows added above a selection the user moved keep that selection in view", 
     return r.top >= l.top - 1 && r.bottom <= l.bottom + 1;
   });
   expect(await inView()).toBe(true);
+  const topOf = () => page.evaluate(() => document.querySelector(".ghqj-row.ghqj-sel").getBoundingClientRect().top);
+  const topBefore = await topOf();
   g.release();
   await expect(ownRows(page)).toHaveCount(11);
   await expect(selected(page)).toHaveAttribute("data-row", before);
   await expect.poll(inView).toBe(true);
+  // a click aimed at the row the user moved to still lands on it
+  expect(Math.abs((await topOf()) - topBefore)).toBeLessThanOrEqual(2);
 });
 
 test("a refused token learned from an older text shows its line for the text on screen", async ({ context, page }) => {

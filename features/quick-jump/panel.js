@@ -445,6 +445,8 @@
 
     function render(keepId, keepScroll = false) {
       const top = list.scrollTop;
+      // where the row the user moved to sits in the list, to keep it there when rows appear above it
+      const anchor = keepScroll && moved && rows[selected]?.isConnected ? rows[selected].getBoundingClientRect().top : null;
       view = currentView();
       renderFooter();
       for (const [s, b] of Object.entries(segButtons)) {
@@ -507,8 +509,12 @@
       select(idx, false);
       if (keepScroll) {
         list.scrollTop = top;
-        // rows added above a selection the user moved push it down: it must still be in view
-        if (moved && rows[selected]) rows[selected].scrollIntoView({ block: "nearest" });
+        // rows added above a selection the user moved push it down: it stays where it was on screen
+        // (so a click aimed at it still lands on it) and, failing that, at least in view
+        if (moved && rows[selected]) {
+          if (anchor !== null) list.scrollTop = top + (rows[selected].getBoundingClientRect().top - anchor);
+          rows[selected].scrollIntoView({ block: "nearest" });
+        }
       }
     }
 
