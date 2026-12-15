@@ -4,7 +4,7 @@
 export const COMMAND_NAME = "open-quick-jump";
 export const CHOICES = ["browser", "cmdk"];
 
-export const DESC_REMEMBERS = "Remembers the issues, pull requests and repositories you open on GitHub, in this browser only.";
+export const DESC_REMEMBERS = "Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. While you type, it also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored.";
 export const DESC_NO_TOKEN = "Needs a GitHub token. Add one in GitHub tokens.";
 
 export const isMac = (platform) => /mac/i.test(String(platform || ""));

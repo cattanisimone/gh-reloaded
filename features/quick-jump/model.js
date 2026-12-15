@@ -2,7 +2,8 @@
 // context and its scopes, what counts as a visit and how the recent list is
 // kept, how the three personal lists and the recent items are merged into the
 // panel's sections, local filtering, the status and empty-state copy, the
-// search and fixed-row targets, and the shortcut wording. No DOM, no chrome.*,
+// search and fixed-row targets, the own-issues search ("Your issues": its query, the check of each
+// answer, the group it fills), and the shortcut wording. No DOM, no chrome.*,
 // so the page side and the unit tests share it. Exposed as globalThis.GHQJ_MODEL.
 
 (function () {
@@ -10,6 +11,9 @@
   const RECENT_LIMIT = 10;
   const REPO_LIMIT = 5;
   const MATCH_LIMIT = 10;
+  const OWN_LIMIT = 10;
+  const OWN_MIN_CHARS = 2;
+  const OWN_QUERY_MAX = 256; // GitHub's limit for a search query
   const MIN_WAIT_MS = 60_000;
   const DAY = 86_400_000;
 
@@ -348,11 +352,113 @@
     return { groups, statusLines: statusLines(lists) };
   }
 
-  // Typing: local filter over every fetched item and every stored recent item, within the scope.
+  // ---- your issues (the remote search of the typing view) -------------------
+
+  const SEGMENT = /^[A-Za-z0-9._-]{1,100}$/;
+  const SLUG = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+
+  // The GitHub search for the issues assigned to or created by the token's user that match the typed text,
+  // or null when none must be sent (under two characters, nothing left once quotes and parentheses are
+  // removed, a scope without a valid owner or repository, a query over GitHub's 256 characters).
+  // The text is searched as plain words, never as search syntax: quotes and parentheses are removed and
+  // every remaining word is put in double quotes, so a qualifier (is:pr, label:bug, repo:x/y), an
+  // operator (OR, AND, NOT, a leading -) or a parenthesis typed by the user is one more word and can
+  // neither widen nor replace the own-issues filter.
+  function ownSearchQuery(text, scope, ctx) {
+    const c = ctx || {};
+    if (squash(text).length < OWN_MIN_CHARS) return null;
+    const ws = squash(String(text || "").replace(/["()]/g, " ")).split(" ").filter(Boolean);
+    if (!ws.length) return null;
+    let qual = "";
+    if (scope === "repo") {
+      if (!SEGMENT.test(c.owner || "") || !SEGMENT.test(c.repo || "")) return null;
+      qual = ` repo:${c.owner}/${c.repo}`;
+    } else if (scope === "owner") {
+      if (!SEGMENT.test(c.owner || "")) return null;
+      qual = ` user:${c.owner}`;
+    }
+    const q = `is:issue (assignee:@me OR author:@me)${qual} ${ws.map((w) => `"${w}"`).join(" ")}`;
+    return q.length <= OWN_QUERY_MAX ? q : null;
+  }
+
+  // The check on arrival: the items of a search answer that are the user's own issues (not a pull request,
+  // a valid repository, the user as author or among the assignees), with the markers that say why.
+  // Compared with the login of the token's user, case-insensitively. The URL is rebuilt from the slug.
+  function ownRemoteItems(items, login) {
+    const me = low(login);
+    if (!me || !Array.isArray(items)) return [];
+    const out = [];
+    for (const it of items) {
+      if (!it || typeof it !== "object" || it.pull_request) continue;
+      const full = it.repository?.full_name || String(it.repository_url || "").replace(/^https:\/\/api\.github\.com\/repos\//, "");
+      if (!SLUG.test(full || "") || !Number.isInteger(it.number) || it.number < 1) continue;
+      const created = low(it.user?.login) === me;
+      const assigned = (Array.isArray(it.assignees) ? it.assignees : []).some((a) => low(a?.login) === me) || low(it.assignee?.login) === me;
+      if (!created && !assigned) continue;
+      out.push({ kind: "issue", repo: full, number: it.number, title: String(it.title || "").slice(0, 300), url: `https://github.com/${full}/issues/${it.number}`, state: it.state === "closed" ? "closed" : "open", assigned, created });
+    }
+    return out;
+  }
+
+  const OWN_COPY = {
+    loading: "Searching your issues on GitHub…",
+    limited: "Search on GitHub is paused. It resumes in {n} s.",
+    error: "Search on GitHub is paused after an error. It resumes in {n} s.",
+    denied: "Search on GitHub is unavailable. Check your token in Settings.",
+    partial: "Some organizations are not included. Authorize your token for them to include their issues.",
+  };
+
+  // The lines at the end of the Your issues group. own.state: { kind: limited|error|denied, until } or null.
+  // A paused, error or unavailable line replaces the loading line; the unavailable line is not added when
+  // Quick jump already shows its own token error (a list that cannot be read with the same token).
+  function ownLines(own, lists, now) {
+    const lines = [];
+    const st = own.state;
+    if (st && (st.kind === "limited" || st.kind === "error")) {
+      const secs = Math.max(1, Math.ceil(((st.until || now) - now) / 1000));
+      lines.push({ id: `own-${st.kind}`, kind: st.kind, icon: "clock", text: OWN_COPY[st.kind].replace("{n}", String(secs)), template: OWN_COPY[st.kind], until: st.until });
+    } else if (st && st.kind === "denied") {
+      const ownTokenError = ["assigned", "review"].some((n) => lists?.[n]?.status === "cannot");
+      if (!ownTokenError) lines.push({ id: "own-denied", kind: "denied", icon: "alert", text: OWN_COPY.denied, link: "Settings" });
+    } else if (own.loading) {
+      lines.push({ id: "own-loading", kind: "loading", icon: "spinner", text: OWN_COPY.loading });
+    }
+    if (own.partial) lines.push({ id: "own-partial", kind: "partial", icon: "info", text: OWN_COPY.partial });
+    return lines;
+  }
+
+  function ownMarks(assigned, created, closed) {
+    const out = [];
+    if (assigned) out.push({ id: "assigned", text: "assigned" });
+    if (created) out.push({ id: "created", text: "created" });
+    if (closed) out.push({ id: "closed", text: "closed" });
+    return out;
+  }
+
+  function ownRow(it, flags, query) {
+    const key = itemKey(it);
+    const ranges = matchRanges(it, query) || { title: [], repo: [] };
+    return { id: `o:${key}`, type: "issue", title: it.title, repo: it.repo, number: it.number, ctx: [`${it.repo} #${it.number}`], href: it.url, typeLabel: "Issue", key, marks: ownMarks(flags.assigned, flags.created, flags.closed), closed: !!flags.closed, remote: !!flags.remote, ranges };
+  }
+
+  // Typing: local filter over every fetched item and every stored recent item, within the scope, and the
+  // issues of GitHub's own-issues search for this text (input.own: { remote, markers, loading, state, partial }):
+  //   Your issues  the matching assigned issues (local, at once), then the remote ones not shown elsewhere
+  //   Matches in your work and recent items  review requests, recent items and repositories, as before
   function buildMatches(input) {
     const { query, scope, ctx, lists, recent, now } = input;
+    const own = input.own || {};
+    const markers = own.markers || {};
     const seen = new Set();
+    const ownRows = [];
     const rows = [];
+    const assigned = (lists.assigned?.status === "cannot" ? [] : lists.assigned?.items || []).filter((i) => inScope(i, scope, ctx)).slice().sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    for (const it of assigned) {
+      const k = itemKey(it);
+      if (seen.has(k) || ownRows.length >= MATCH_LIMIT || !matchRanges(it, query)) continue;
+      seen.add(k);
+      ownRows.push(ownRow(it, { assigned: true, created: !!markers[k]?.created }, query));
+    }
     const push = (it, row) => {
       const k = itemKey(it);
       if (seen.has(k) || rows.length >= MATCH_LIMIT) return;
@@ -361,19 +467,32 @@
       seen.add(k);
       rows.push({ ...row, ranges: m });
     };
-    for (const n of ["assigned", "review"]) {
-      for (const it of (lists[n]?.status === "cannot" ? [] : lists[n]?.items || []).filter((i) => inScope(i, scope, ctx)).slice().sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))) push(it, workRow(it, now));
-    }
+    const review = (lists.review?.status === "cannot" ? [] : lists.review?.items || []).filter((i) => inScope(i, scope, ctx)).slice().sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    for (const it of review) push(it, workRow(it, now));
     for (const it of (recent || []).filter((i) => inScope(i, scope, ctx))) push({ ...it, kind: it.kind }, recentRow(it, now));
     if (scope !== "repo") {
       for (const it of (lists.repos?.items || []).filter((i) => inScope(i, scope, ctx)).slice().sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt))) push(it, repoRow(it, now));
     }
+    // Remote rows are appended below the local ones: open before closed, GitHub's order inside each; an
+    // issue already shown in any group is not added again.
+    const remote = (Array.isArray(own.remote) ? own.remote : []).filter((i) => inScope(i, scope, ctx) && !seen.has(itemKey(i)));
+    const ordered = [...remote.filter((i) => i.state !== "closed"), ...remote.filter((i) => i.state === "closed")];
+    const added = new Set();
+    for (const it of ordered) {
+      const k = itemKey(it);
+      if (added.has(k)) continue;
+      if (added.size >= OWN_LIMIT) break;
+      added.add(k);
+      ownRows.push(ownRow(it, { assigned: it.assigned, created: it.created || !!markers[k]?.created, closed: it.state === "closed", remote: true }, query));
+    }
+    const lines = own.enabled === false ? [] : ownLines(own, lists, now);
     const search = link("search", `Search GitHub for “${squash(query)}”`, searchUrl(query, scope, ctx));
     search.scopeNote = scope === "repo" ? "in this repository" : scope === "owner" ? `in ${ctx.owner}` : "everywhere";
     search.type = "search";
     const groups = [];
+    if (ownRows.length || lines.length) groups.push({ id: "own", title: "Your issues", rows: ownRows, lines, busy: !!own.loading && !own.state });
     if (rows.length) groups.push({ id: "matches", title: "Matches in your work and recent items", rows, lines: [] });
-    const none = !rows.length ? { text: "No matches in your work or recent items.", second: "Search GitHub to look beyond them." } : null;
+    const none = !rows.length && !ownRows.length && !own.loading ? { text: "No matches in your work or recent items.", second: "Search GitHub to look beyond them." } : null;
     groups.push({ id: "search", title: "", rows: [search], lines: [] });
     return { groups, none, statusLines: statusLines(lists) };
   }
@@ -404,10 +523,10 @@
   }
 
   const api = {
-    WORK_LIMIT, RECENT_LIMIT, REPO_LIMIT, MATCH_LIMIT, MIN_WAIT_MS,
+    WORK_LIMIT, RECENT_LIMIT, REPO_LIMIT, MATCH_LIMIT, OWN_LIMIT, OWN_MIN_CHARS, MIN_WAIT_MS,
     pageContext, scopeLabel, parseVisit, relativeTime, inScope, itemKey,
     matchRanges, searchUrl, fixedUrls, statusLines, waitFor, cannotLine, noServingLine, ownerLine,
-    emptyWorkLine, emptyRecentLine, buildSections, buildMatches, shortcutText, footerShortcut, isCmdK, joinNames,
+    ownSearchQuery, ownRemoteItems, ownLines, emptyWorkLine, emptyRecentLine, buildSections, buildMatches, shortcutText, footerShortcut, isCmdK, joinNames,
   };
   (typeof globalThis !== "undefined" ? globalThis : window).GHQJ_MODEL = api;
 })();

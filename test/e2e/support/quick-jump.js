@@ -16,9 +16,43 @@ export const DEFAULT_DATA = {
   repos: [repoRow("acme/web", 120), repoRow("acme/billing-api", 1500), repoRow("octo-fixture/dotfiles", 4300)],
 };
 
+// An item of GitHub's issue search as the own-issues search returns it: by default someone else's issue
+// assigned to the user (login "mira", the user of the mocked GET /user); `extra` overrides any field.
+export const ME = "mira";
+export const found = (number, repo, title, extra = {}) => ({ number, title, state: "open", repository_url: `https://api.github.com/repos/${repo}`, user: { login: "dev-two" }, assignees: [{ login: ME }], ...extra });
+
 // handlers for routeApi; `data` overrides per list, a value may be { status, headers } for a failure or a function.
+// `data.own` shapes the own-issues search (GET /search/issues with advanced_search=true): { items | (url) => items,
+// status, message, headers, wait }, or a function (call number, url) => that object; every such search logs
+// "own:<q>" in `log`. `data.user` is GET /user.
 export function apiHandlers(data = {}, log = []) {
   const d = { ...DEFAULT_DATA, ...data };
+  // `data.own` may be a function of the call number (0, 1, ...) that returns the settings of that call
+  let calls = 0;
+  let cur = {};
+  const ownHandler = {
+    match: (p, url) => p === "/search/issues" && url.searchParams.get("advanced_search") === "true",
+    wait: (url) => {
+      cur = typeof d.own === "function" ? d.own(calls++, url) || {} : d.own || {};
+      return cur.wait?.(url);
+    },
+    status: () => cur.status || 200,
+    headers: () => cur.headers,
+    json: (url) => {
+      log.push(`own:${url.searchParams.get("q")}`);
+      if (cur.status && cur.status !== 200) return { message: cur.message || "x" };
+      const items = typeof cur.items === "function" ? cur.items(url) : cur.items || [];
+      return { total_count: items.length, incomplete_results: false, items };
+    },
+  };
+  const userHandler = {
+    match: /^\/user$/,
+    status: () => d.user?.status || 200,
+    json: () => {
+      log.push("user");
+      return d.user?.status ? { message: "x" } : { login: d.user?.login ?? ME };
+    },
+  };
   const one = (name, match, body) => ({
     match,
     status: () => (d[name]?.status ? d[name].status : 200),
@@ -28,6 +62,8 @@ export function apiHandlers(data = {}, log = []) {
     },
   });
   return [
+    ownHandler,
+    userHandler,
     one("assigned", /^\/issues$/, () => d.assigned),
     one("review", /^\/search\/issues$/, () => d.review),
     one("repos", /^\/user\/repos$/, () => d.repos),

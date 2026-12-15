@@ -11,9 +11,14 @@
     pull: "M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z",
     repo: "M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z",
     search: "M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z",
+    "issue-closed": "M11.28 6.78a.75.75 0 0 0-1.06-1.06L7.25 8.69 5.78 7.22a.75.75 0 0 0-1.06 1.06l2 2a.75.75 0 0 0 1.06 0l3.5-3.5ZM16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0Zm-1.5 0a6.5 6.5 0 1 0-13 0 6.5 6.5 0 0 0 13 0Z",
+    clock: "M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z",
+    alert: "M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z",
+    info: "M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z",
     link: "M4.53 4.75A.75.75 0 0 1 5.28 4h6.01a.75.75 0 0 1 .75.75v6.01a.75.75 0 0 1-1.5 0v-4.2l-5.26 5.261a.749.749 0 0 1-1.154-.114.749.749 0 0 1-.114-.946L9.43 5.5H5.28a.75.75 0 0 1-.75-.75Z",
   };
   const ICON = { issue: "issue", pull: "pull", repo: "repo", link: "link", search: "search" };
+  const SEARCH_WAIT_MS = 400; // the pause in typing before the own-issues search is sent
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -69,6 +74,16 @@
     let retryTimer = 0;
     let seq = 0;
     let closed = false;
+    // The own-issues search of the typing view. All of it lives in this window and is forgotten when it closes.
+    const answers = new Map(); // "scope\0text" -> { items, partial }
+    const refused = new Set(); // texts GitHub refused (422), per scope
+    const inflight = new Set(); // texts being searched
+    const markers = {}; // item key -> { created } learned from an answer
+    const denied = new Set(); // token records (or scopes before the record is known) that cannot search
+    const pauses = new Map(); // token record (or scope) -> { kind, until }
+    let searchTimer = 0;
+    let searchSeq = 0;
+    let countTimer = 0;
 
     const root = el("div", `ghqj-root ghqj-${headerVariant()}`);
     root.setAttribute("data-ghqj", "");
@@ -198,7 +213,7 @@
       const recent = data.recent || [];
       const common = { scope, ctx, lists: data.lists, recent, now: Date.now() };
       return query.trim()
-        ? m.buildMatches({ ...common, query })
+        ? m.buildMatches({ ...common, query, own: ownInput() })
         : m.buildSections({ ...common, tokenName: data.tokenName, mappedOwners: data.mappedOwners, serving: data.serving });
     }
 
@@ -216,6 +231,150 @@
       return p;
     }
 
+    // ---- the own-issues search
+
+    const textKey = () => `${scope}\u0000${query.trim().replace(/\s+/g, " ")}`;
+    const searchCtx = () => ({ owner: scope === "everywhere" ? "" : ctx.owner, repo: scope === "repo" ? ctx.repo : "" });
+    const canSearch = () => m.ownSearchQuery(query, scope, searchCtx()) !== null;
+    const recordKeys = () => [data?.recordId, `scope:${scope}`].filter(Boolean);
+    const isDenied = () => recordKeys().some((k) => denied.has(k));
+    function activePause() {
+      const now = Date.now();
+      for (const k of recordKeys()) {
+        const p = pauses.get(k);
+        if (p && p.until > now) return p;
+      }
+      return null;
+    }
+
+    // What the typing view needs of the search for the text on screen.
+    function ownInput() {
+      const key = textKey();
+      const hit = answers.get(key);
+      const base = { remote: hit ? hit.items : null, markers, partial: !!hit?.partial, enabled: data?.serving !== "none", loading: false, state: null };
+      if (!canSearch() || hit) return base;
+      if (isDenied()) return { ...base, state: { kind: "denied" } };
+      const pause = activePause();
+      if (pause) return { ...base, state: { kind: pause.kind, until: pause.until } };
+      return { ...base, loading: inflight.has(key) };
+    }
+
+    function ownLineNode(l) {
+      const p = el("p", "ghqj-line ghqj-ownline");
+      p.setAttribute("data-line", l.id);
+      p.setAttribute("data-kind", l.kind);
+      p.setAttribute("role", "status");
+      const ico = el("span", "ghqj-lineico");
+      ico.setAttribute("aria-hidden", "true");
+      if (l.icon === "spinner") ico.appendChild(el("span", "ghqj-spinner"));
+      else ico.appendChild(svg(l.icon));
+      const t = el("span", "ghqj-linetext");
+      if (l.until) {
+        // the number ticks on screen; assistive technology gets the sentence once, with the number it had
+        const [a, b] = l.template.split("{n}");
+        const n = el("span", "ghqj-count", String(Math.max(1, Math.ceil((l.until - Date.now()) / 1000))));
+        n.setAttribute("data-until", String(l.until));
+        t.setAttribute("aria-hidden", "true");
+        t.append(a, n, b);
+        p.append(ico, t, el("span", "ghqj-sr", l.text));
+      } else if (l.link && l.text.includes(l.link)) {
+        const [a, b] = l.text.split(l.link);
+        const btn = el("button", "ghqj-inline", l.link);
+        btn.type = "button";
+        btn.addEventListener("click", () => env.openSettings("tokens-section"));
+        t.append(a, btn, b);
+        p.append(ico, t);
+      } else {
+        t.textContent = l.text;
+        p.append(ico, t);
+      }
+      return p;
+    }
+
+    function startCountdown() {
+      if (countTimer) return;
+      countTimer = setInterval(tick, 1000);
+    }
+
+    // A paused line counts down each second; at zero it goes and the next typing searches.
+    function tick() {
+      if (closed) return;
+      const now = Date.now();
+      for (const [k, p] of pauses) if (p.until <= now) pauses.delete(k);
+      if (!pauses.size) {
+        clearInterval(countTimer);
+        countTimer = 0;
+      }
+      const counts = [...list.querySelectorAll(".ghqj-count")];
+      if (counts.some((n) => Number(n.getAttribute("data-until")) <= now)) {
+        rerender();
+        return;
+      }
+      for (const n of counts) n.textContent = String(Math.max(1, Math.ceil((Number(n.getAttribute("data-until")) - now) / 1000)));
+    }
+
+    // Draws again with what is on screen kept: the selected row, and the scroll position.
+    function rerender() {
+      const keep = rows[selected]?.getAttribute("data-row");
+      render(keep, true);
+    }
+
+    function scheduleSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = 0;
+      const my = ++searchSeq;
+      if (!canSearch()) return;
+      searchTimer = setTimeout(() => runSearch(my), SEARCH_WAIT_MS);
+    }
+
+    async function runSearch(my) {
+      searchTimer = 0;
+      if (closed || my !== searchSeq) return;
+      const key = textKey();
+      if (answers.has(key) || refused.has(key) || inflight.has(key) || isDenied() || data?.serving === "none") return;
+      if (activePause()) return;
+      const sc = scope;
+      const where = searchCtx();
+      inflight.add(key);
+      rerender();
+      let r = null;
+      try {
+        r = await env.search({ text: query, scope: sc, owner: where.owner, repo: where.repo });
+      } catch {
+        r = null;
+      }
+      inflight.delete(key);
+      if (closed) return;
+      onAnswer(key, sc, r);
+    }
+
+    function onAnswer(key, sc, r) {
+      const rk = r?.recordId ? [r.recordId, `scope:${sc}`] : [`scope:${sc}`];
+      let announce = false;
+      if (r?.status === "ok") {
+        const items = Array.isArray(r.items) ? r.items : [];
+        answers.set(key, { items, partial: !!r.partial });
+        for (const it of items) if (it.created) markers[m.itemKey(it)] = { created: true };
+        announce = true;
+      } else if (r?.status === "refused") refused.add(key);
+      else if (r?.status === "denied") rk.forEach((k) => denied.add(k));
+      else if (r?.status === "limited" || r?.status === "error") {
+        rk.forEach((k) => pauses.set(k, { kind: r.status, until: r.until }));
+        startCountdown();
+      } else if (!r) {
+        // no answer at all (the worker is unreachable): the same pause as a network error
+        const until = Date.now() + 10_000;
+        rk.forEach((k) => pauses.set(k, { kind: "error", until }));
+        startCountdown();
+      }
+      if (key !== textKey()) return;
+      rerender();
+      const own = view?.groups.find((g) => g.id === "own");
+      const n = announce && own ? own.rows.filter((x) => x.remote).length : 0;
+      if (n > 0) say(`${n} more result${n === 1 ? "" : "s"} in Your issues`);
+      else if (view?.none) say("No matches in your work or recent items.");
+    }
+
     function rowNode(r, idx) {
       const a = el("a", "ghqj-row");
       a.id = `ghqj-o-${idx}`;
@@ -223,10 +382,11 @@
       a.setAttribute("aria-selected", "false");
       a.setAttribute("data-type", r.type);
       a.setAttribute("data-row", r.id);
+      if (r.closed) a.classList.add("ghqj-closed");
       a.href = r.href;
       a.tabIndex = -1;
       const ico = el("span", "ghqj-ico");
-      ico.appendChild(svg(ICON[r.type] || "link"));
+      ico.appendChild(svg(r.closed ? "issue-closed" : ICON[r.type] || "link"));
       if (r.typeLabel) ico.appendChild(el("span", "ghqj-sr", `${r.typeLabel}. `));
       a.appendChild(ico);
       const main = el("span", "ghqj-main");
@@ -252,7 +412,15 @@
         main.appendChild(c);
       }
       a.appendChild(main);
-      if (r.typeLabel || r.scopeNote) {
+      if (r.marks && r.marks.length) {
+        // the relation to the user, as text: it takes the place of the type word on these rows
+        const mk = el("span", "ghqj-marks");
+        r.marks.forEach((mark, i) => {
+          if (i) mk.append(" ");
+          mk.appendChild(el("span", `ghqj-label ghqj-label-${mark.id}`, mark.text));
+        });
+        a.appendChild(mk);
+      } else if (r.typeLabel || r.scopeNote) {
         const t = el("span", "ghqj-type", r.typeLabel || r.scopeNote);
         t.setAttribute("aria-hidden", "true");
         a.appendChild(t);
@@ -268,7 +436,8 @@
       return a;
     }
 
-    function render(keepId) {
+    function render(keepId, keepScroll = false) {
+      const top = list.scrollTop;
       view = currentView();
       renderFooter();
       for (const [s, b] of Object.entries(segButtons)) {
@@ -299,6 +468,7 @@
       for (const g of view.groups) {
         const sec = el("div", g.id === "search" ? "ghqj-group ghqj-group-search" : "ghqj-group");
         sec.setAttribute("role", "group");
+        if (g.busy) sec.setAttribute("aria-busy", "true");
         if (g.title) {
           const h = el("div", "ghqj-gtitle");
           const id = `ghqj-g-${g.id}`;
@@ -308,7 +478,7 @@
           if (g.label) h.appendChild(el("span", "ghqj-glabel", g.label));
           sec.appendChild(h);
         } else sec.setAttribute("aria-label", "Search");
-        const lines = (g.lines || []).map(lineNode);
+        const lines = (g.lines || []).map(g.id === "own" ? ownLineNode : lineNode);
         if (g.loading && !g.rows.some((r) => !r.fixed)) sec.appendChild(skeleton());
         // the empty and error lines of Your work sit under its title; the others after their rows
         if (g.id === "work") lines.forEach((l) => sec.appendChild(l));
@@ -328,6 +498,7 @@
       let idx = keepId && moved ? rows.findIndex((r) => r.getAttribute("data-row") === keepId) : -1;
       if (idx < 0) idx = view.none ? rows.length - 1 : 0;
       select(idx, false);
+      if (keepScroll) list.scrollTop = top;
     }
 
     function skeleton() {
@@ -403,6 +574,7 @@
       render();
       say(`Scope: ${m.scopeLabel(s)}`);
       load("cached");
+      scheduleSearch();
     }
 
     function switchScope(dir) {
@@ -414,6 +586,8 @@
       if (closed) return;
       closed = true;
       clearTimeout(retryTimer);
+      clearTimeout(searchTimer);
+      clearInterval(countTimer);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", placeSignedOut);
       window.removeEventListener("popstate", onNav);
@@ -466,6 +640,7 @@
       selected = 0;
       moved = false;
       render();
+      scheduleSearch();
       if (view?.none) say("No matches in your work or recent items.");
     });
     // keep focus inside the dialog: anything focused outside returns to the input
