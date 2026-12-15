@@ -418,3 +418,33 @@ test("isProjectScopeDenial needs a non-empty list of errors", () => {
   assert.equal(isProjectScopeDenial([]), false);
   assert.equal(isProjectScopeDenial([{ type: "INSUFFICIENT_SCOPES" }]), true);
 });
+
+test("ghFetchRaw passes an optional signal to fetch and returns the X-GitHub-SSO value; callers without them are unchanged", async () => {
+  let seen;
+  globalThis.fetch = async (url, opts) => {
+    seen = opts;
+    return { ok: true, status: 200, json: async () => [], headers: hdrs({ "x-github-sso": "partial-results; organizations=1" }) };
+  };
+  const ctl = new AbortController();
+  const r = await ghFetchRaw("/search/issues?q=x", { signal: ctl.signal });
+  assert.equal(seen.signal, ctl.signal);
+  assert.equal(r.sso, "partial-results; organizations=1");
+  globalThis.fetch = async (url, opts) => {
+    seen = opts;
+    return { ok: true, status: 200, json: async () => [], headers: hdrs({}) };
+  };
+  const plain = await ghFetchRaw("/user");
+  assert.deepEqual(Object.keys(seen), ["headers"], "no signal key when none is given");
+  assert.equal(plain.sso, "");
+});
+
+test("ghFetchRaw with an aborted signal rejects like fetch does, and a 422 keeps its status", async () => {
+  const ctl = new AbortController();
+  globalThis.fetch = async (url, opts) => {
+    if (opts.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+    return { ok: false, status: 422, json: async () => ({ message: "Validation Failed" }), clone() { return this; }, headers: hdrs({}) };
+  };
+  await assert.rejects(() => ghFetchRaw("/search/issues?q=x", { signal: ctl.signal }), (e) => e.status === 422 && !e.rateLimited);
+  ctl.abort();
+  await assert.rejects(() => ghFetchRaw("/search/issues?q=x", { signal: ctl.signal }), (e) => e.name === "AbortError");
+});

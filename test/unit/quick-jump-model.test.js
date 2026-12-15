@@ -187,13 +187,16 @@ test("status lines: grouped in the stated order, names, cached wording, minutes"
 });
 
 test("typing: all fetched and stored items, grouped, once, capped at 10, highlighted; search row last", () => {
-  const assigned = [work("acme/web", 61, "pull", "review", 10, "Retry the upload when the worker times out"), work("acme/web", 54, "issue", "assigned", 12, "Sort by oldest")];
+  const assigned = [work("acme/web", 54, "issue", "assigned", 12, "Sort by oldest")];
+  const review = [work("acme/web", 61, "pull", "review", 10, "Retry the upload when the worker times out")];
   const many = Array.from({ length: 12 }, (_, i) => work("acme/web", 200 + i, "issue", "assigned", 20 + i, `upload job ${i}`));
   const recent = [{ key: "acme/web#61", url: "u", kind: "pull", repo: "acme/web", number: 61, title: "Retry the upload when the worker times out", at: NOW }, { key: "acme/web#300", url: "u", kind: "issue", repo: "acme/web", number: 300, title: "Upload docs", at: NOW }];
-  const lists = { assigned: ok([...assigned, ...many]), review: ok(), repos: ok([repoItem("acme/uploader", 5)]) };
+  const lists = { assigned: ok([...assigned, ...many]), review: ok(review), repos: ok([repoItem("acme/uploader", 5)]) };
   const v = M.buildMatches({ query: "Upload", scope: "everywhere", ctx: M.pageContext("/pulls"), lists, recent, now: NOW });
-  const rows = v.groups[0].rows;
-  assert.equal(rows.length, 10);
+  eq(v.groups.map((g) => g.id), ["own", "matches", "search"]);
+  assert.equal(v.groups[0].rows.length, 10, "the assigned issues that match, capped at 10, in Your issues");
+  const rows = v.groups[1].rows;
+  assert.equal(rows.length, 3);
   assert.equal(rows.filter((r) => r.number === 61).length, 1);
   eq(rows[0].ranges.title, [[10, 16]]);
   assert.equal(v.groups.at(-1).rows[0].title, "Search GitHub for “Upload”");
