@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #186 Quick jump: find your own assigned and created issues while you type</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--done:#8250df;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:15px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto}
+  /* mockup of the delivered Quick jump panel */
+  .shots{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+  .shot{flex:1 1 320px;min-width:0} .cap{font-size:13px;color:var(--muted);margin:0 0 6px}
+  .qj{border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(37,41,46,.12);background:#fff;font-size:14px;line-height:20px;overflow:hidden}
+  .qj-in{display:flex;align-items:center;gap:8px;margin:12px 12px 8px;height:32px;border:1px solid var(--line);border-radius:6px;padding:0 8px}
+  .qj-in b{font-weight:400} .qj-sc{display:flex;gap:6px;align-items:center;padding:0 12px 8px;font-size:12px;color:var(--muted)}
+  .seg{display:inline-flex;background:#e6eaef;border-radius:6px;padding:2px} .seg span{padding:0 8px;border-radius:5px;line-height:22px} .seg .on{background:#fff;box-shadow:0 0 0 1px var(--line);color:var(--fg)}
+  .qj-list{padding:0 12px 8px;border-top:1px solid var(--line)}
+  .gt{font-size:12px;line-height:18px;font-weight:600;color:var(--muted);padding:8px 4px 4px}
+  .row{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:6px;position:relative}
+  .row.sel{background:rgba(129,139,152,.15)} .row.sel::before{content:"";position:absolute;left:-8px;top:4px;bottom:4px;width:4px;border-radius:6px;background:var(--accent)}
+  .ic{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--ok);box-sizing:border-box;margin-top:2px}
+  .ic.cl{border-color:var(--done);background:radial-gradient(circle,var(--done) 30%,transparent 32%)} .ic.pr{border-radius:3px;border-color:var(--ok)} .ic.rp{border-radius:2px;border-color:var(--muted)} .ic.sr{border-color:var(--muted)}
+  .mn{flex:1 1 auto;min-width:0;display:flex;flex-direction:column} .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tt.mut{color:var(--muted)} .cx{font-size:12px;line-height:18px;color:var(--muted)}
+  mark{background:transparent;color:inherit;font-weight:600}
+  .mk{flex:none;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-self:center;max-width:50%}
+  .lb{display:inline-block;height:20px;box-sizing:border-box;padding:0 7px;border:1px solid var(--line);border-radius:2em;font-size:12px;line-height:18px;font-weight:500;color:var(--muted)}
+  .lb.as{border-color:var(--accent);color:var(--accent)} .lb.cr{} .lb.cd{border-color:var(--done);color:var(--done)}
+  .ty{flex:none;align-self:center;font-size:12px;color:var(--muted)}
+  .ln{display:flex;gap:8px;align-items:center;padding:4px 8px;font-size:12px;line-height:18px;color:var(--muted)} .ln .dot{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center}
+  .spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--muted)}
+  .ln.st{color:var(--fg)}
+  .sg{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+  .qj-ft{border-top:1px solid var(--line);padding:8px 12px;font-size:12px;color:var(--muted)}
+  .narrow{max-width:390px}
+  .ok{color:var(--ok)} .bad{color:var(--bad)}
+  svg text{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+</style></head><body><main>
+  <h1>#186 · Quick jump: find your own assigned and created issues while you type</h1>
+  <p class="meta">Issue <a href="https://github.com/cattanisimone/gh-reloaded/issues/186">cattanisimone/gh-reloaded#186</a> · Size: normal · PR type <code>feat(quick-jump)</code> (minor) · Goal: type a few words of any issue of yours, assigned to you or created by you, in any repository the token reaches, and open it with <kbd>Enter</kbd>.</p>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>While you type in Quick jump, the local filter stays instant. A new first group, <b>Your issues</b>, shows the assigned issues that match, and about 400 ms after you stop typing it also lists the matches of one GitHub search among your own issues (<code>assignee:@me OR author:@me</code>).</li>
+    <li>Each row in that group says why it is yours: <code>assigned</code>, <code>created</code> or both, plus <code>closed</code> with the closed-issue icon and a muted title. Open issues come before closed ones, with at most 10 remote rows.</li>
+    <li>Remote rows are appended below the local ones and never move the row you selected. An issue shows once across all groups. A <code>created</code> marker learned from an earlier answer stays for as long as the window is open.</li>
+    <li>Quiet states inside the group: searching, paused by GitHub's rate limit (with a countdown), paused after an error (10 s), unavailable (refused token) and partial results (SSO). A query GitHub refuses (422) shows only the local rows. Without a token for the scope, nothing changes.</li>
+    <li>No new permission, host, storage key or window. The typed text goes only to <code>api.github.com</code> with the token Quick jump already uses, and is not stored. The Quick jump README, PRIVACY.md and the Settings description say so.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <p class="meta">This is the delivered Quick jump panel (its rows, headings, selection bar and lines) with the new parts outlined. The structure, order and copy come from the issue's mockups. The pixels follow the delivered panel: the bold match highlight, the existing "Matches in your work and recent items" group and the "Search GitHub" row are unchanged. Repositories and issues are fictional.</p>
+  <div class="shots">
+    <div class="shot">
+      <p class="cap">1 · Typing "checkout", local and remote own issues (Everywhere)</p>
+      <div class="qj">
+        <div class="qj-in">🔍 <b>checkout</b></div>
+        <div class="qj-sc">Scope <span class="seg"><span>This repository</span><span class="on">Everywhere</span></span></div>
+        <div class="qj-list">
+          <div class="new">
+            <div class="gt">Your issues</div>
+            <div class="row sel"><span class="ic"></span><span class="mn"><span class="tt">Fix <mark>checkout</mark> total rounding</span><span class="cx">acme-store/web #412</span></span><span class="mk"><span class="lb as">assigned</span></span></div>
+            <div class="row"><span class="ic"></span><span class="mn"><span class="tt">Add retry to <mark>checkout</mark> webhook</span><span class="cx">acme-store/api #377</span></span><span class="mk"><span class="lb as">assigned</span><span class="lb cr">created</span></span></div>
+            <div class="row"><span class="ic"></span><span class="mn"><span class="tt">Review <mark>checkout</mark> email copy</span><span class="cx">northwind-labs/docs #58</span></span><span class="mk"><span class="lb cr">created</span></span></div>
+            <div class="row"><span class="ic cl"></span><span class="mn"><span class="tt mut"><mark>Checkout</mark> page flickers on resize</span><span class="cx">acme-store/web #198</span></span><span class="mk"><span class="lb cr">created</span><span class="lb cd">closed</span></span></div>
+          </div>
+          <div class="gt">Matches in your work and recent items</div>
+          <div class="row"><span class="ic pr"></span><span class="mn"><span class="tt">Cache cart totals during <mark>checkout</mark></span><span class="cx">acme-store/web #431 · Open · Review requested</span></span><span class="ty">Pull request</span></div>
+          <div class="row"><span class="ic"></span><span class="mn"><span class="tt"><mark>Checkout</mark> rollout plan</span><span class="cx">acme-store/web #360 · Visited 2 days ago</span></span><span class="ty">Issue</span></div>
+          <div class="row"><span class="ic rp"></span><span class="mn"><span class="tt"><b>acme-store/<mark>checkout</mark>-service</b></span><span class="cx">Repository · Pushed yesterday</span></span><span class="ty">Repository</span></div>
+          <div class="sg"><div class="row"><span class="ic sr"></span><span class="mn"><span class="tt">Search GitHub for “checkout”</span></span><span class="ty">everywhere</span></div></div>
+        </div>
+        <div class="qj-ft">↑↓ move · ↵ open · Esc close · Shortcut ⌃⇧K · Change</div>
+      </div>
+    </div>
+    <div class="shot">
+      <p class="cap">2 · Remote search running (one local row)</p>
+      <div class="qj">
+        <div class="qj-in">🔍 <b>billing</b></div>
+        <div class="qj-list">
+          <div class="new">
+            <div class="gt">Your issues</div>
+            <div class="row sel"><span class="ic"></span><span class="mn"><span class="tt">Rename <mark>billing</mark> export columns</span><span class="cx">acme-store/api #402</span></span><span class="mk"><span class="lb as">assigned</span></span></div>
+            <div class="ln"><span class="dot"><span class="spin"></span></span>Searching your issues on GitHub…</div>
+          </div>
+          <div class="gt">Matches in your work and recent items</div>
+          <div class="row"><span class="ic rp"></span><span class="mn"><span class="tt"><b>acme-store/<mark>billing</mark>-service</b></span><span class="cx">Repository · Pushed 3 days ago</span></span><span class="ty">Repository</span></div>
+          <div class="sg"><div class="row"><span class="ic sr"></span><span class="mn"><span class="tt">Search GitHub for “billing”</span></span></div></div>
+        </div>
+      </div>
+      <p class="cap" style="margin-top:12px">3 · No local match, remote matches (replaces "No matches…")</p>
+      <div class="qj">
+        <div class="qj-in">🔍 <b>invoice export</b></div>
+        <div class="qj-list">
+          <div class="new">
+            <div class="gt">Your issues</div>
+            <div class="row sel"><span class="ic"></span><span class="mn"><span class="tt"><mark>Invoice export</mark> fails over 10 000 rows</span><span class="cx">northwind-labs/reports #121</span></span><span class="mk"><span class="lb cr">created</span></span></div>
+            <div class="row"><span class="ic cl"></span><span class="mn"><span class="tt mut">Add <mark>invoice export</mark> to CSV</span><span class="cx">acme-store/api #289</span></span><span class="mk"><span class="lb as">assigned</span><span class="lb cd">closed</span></span></div>
+          </div>
+          <div class="sg"><div class="row"><span class="ic sr"></span><span class="mn"><span class="tt">Search GitHub for “invoice export”</span></span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="shots" style="margin-top:16px">
+    <div class="shot">
+      <p class="cap">4 · Status lines (one at a time, at the end of Your issues, <code>role="status"</code>)</p>
+      <div class="qj"><div class="qj-list">
+        <div class="gt">Your issues</div>
+        <div class="row"><span class="ic"></span><span class="mn"><span class="tt">Add retry to <mark>checkout</mark> webhook</span><span class="cx">acme-store/api #377</span></span><span class="mk"><span class="lb as">assigned</span><span class="lb cr">created</span></span></div>
+        <div class="ln st new"><span class="dot">⏱</span>Search on GitHub is paused. It resumes in 42 s.</div>
+        <div class="ln st new"><span class="dot">⏱</span>Search on GitHub is paused after an error. It resumes in 10 s.</div>
+        <div class="ln st new"><span class="dot">⚠</span>Search on GitHub is unavailable. Check your token in <u>Settings</u>.</div>
+        <div class="ln new"><span class="dot">ⓘ</span>Some organizations are not included. Authorize your token for them to include their issues.</div>
+      </div></div>
+      <p class="cap">The partial-results line can show together with rows. A paused, error or unavailable line replaces the loading line. A 422 shows none of these.</p>
+    </div>
+    <div class="shot narrow">
+      <p class="cap">5 · 390 px viewport: panel spans the window as today, titles clamp, markers stay and wrap</p>
+      <div class="qj" style="border-radius:0 0 12px 12px"><div class="qj-list">
+        <div class="gt">Your issues</div>
+        <div class="row sel"><span class="ic cl"></span><span class="mn"><span class="tt mut">Checkout page flickers on resize when…</span><span class="cx">acme-store/web #198</span></span><span class="mk"><span class="lb as">assigned</span><span class="lb cr">created</span><span class="lb cd">closed</span></span></div>
+      </div></div>
+    </div>
+  </div>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>Structure, order and copy: the issue's approved mockups (typing, loading, remote-only, rate-limit, error, this-repository, partial-results). Pixels: the delivered Quick jump panel's own <code>.ghqj-row</code>, <code>.ghqj-gtitle</code> and <code>.ghqj-line</code> (the issue says "match the delivered window"). Markers: Primer's native <code>Label</code> (accent for assigned, default for created, done for closed).</td></tr>
+    <tr><th>Anchor</th><td>New rows reuse the delivered row box. Their icon's left border box and their title's visible text start (first glyph) align with the existing rows of the same list. This is the title text start, not the row's link box, whose padding starts 8px earlier. The loading and status lines put their 16px icon on the row icon's left edge and their text start on the rows' title text start. Markers are vertically centred on the row, and their right border box aligns with the visible edge of the type word ("Issue") on the other rows.</td></tr>
+    <tr><th>Width</th><td>New rows fill the list column like their sibling rows: width equal to a sibling <code>.ghqj-row</code> (share 1.0 ±1px). The panel width is unchanged (it matches the delivered panel at every viewport). The marker group hugs its content and takes at most 50% of the row, so the title keeps at least half of it.</td></tr>
+    <tr><th>Responsive</th><td>At 1500 and 1100 px (signed-in, panel between the header edges) the markers sit on one line at the right. At 800 px the panel spans the window as today, with markers on one line. At 390 px (container &lt; 544px, where the type word is hidden as today) the markers stay visible and may wrap onto two lines, and the title clamps to 2 lines. Nothing overlaps and there is no horizontal scroll at any width.</td></tr>
+    <tr><th>Native controls</th><td>The input, the scope switch, the footer, the existing "Matches in your work and recent items" rows and the last "Search GitHub for …" row keep their size, order and look (unchanged). Unacceptable: a marker clipped or hidden, a title crushed below half the row, the Search row no longer last, a status line that takes the selection.</td></tr>
+    <tr><th>Evidence</th><td>Fixture tests: the e2e on the Quick jump test pages (<code>test/e2e/support/quick-jump.js</code> <code>page()</code>, signed-in and signed-out header variants, light and dark) with <code>api.github.com</code> mocked, at 1280, 800 and 390 viewports. Live: an anonymous Playwright run on a public live github.com repository page with the extension loaded, a dummy token and <code>api.github.com</code> routed to fixtures. It compares the panel's box and row geometry before and after at the same state, same text and same viewport. Authenticated search on real data: Not verified on live github.com (it needs a user token, which a factory session never has). The maintainer should look at it as listed under Risks.</td></tr>
+    <tr><th>Expected</th><td>Title text start of each Your issues row minus a sibling Matches row's: 0 ±1px. The icon left edge is the same, 0 ±1px. A loading or status line's text start minus the row title text start is 0 ±1px. Row width share 1.0 ±1px. Row height without wrapped markers is unchanged (±1px against a delivered row). Marker height 20px ±1px, radius ≥ 10px, border 1px. Panel box at 1280/800/390 is the same before and after (±1px). The marker right edge minus the type-word right edge on a sibling row is 0 ±2px.</td></tr>
+  </table>
+
+  <h3>Scope variants (the panel's "sibling views")</h3>
+  <table>
+    <tr><th>Page</th><th>Scopes (Tab switches)</th><th>Remote query adds</th><th>On scope switch</th></tr>
+    <tr><td>Repository page</td><td>This repository · Everywhere</td><td><code>repo:&lt;owner&gt;/&lt;name&gt;</code> · nothing</td><td>Remote rows of the other scope vanish. The window memory for (scope, text) answers at once, otherwise a new debounced search.</td></tr>
+    <tr><td>Owner page</td><td>This owner · Everywhere</td><td><code>user:&lt;owner&gt;</code> (assumption A3) · nothing</td><td>Same as above</td></tr>
+    <tr><td>Dashboard, notifications, search</td><td>Everywhere</td><td>nothing</td><td>n/a</td></tr>
+  </table>
+  <p>Each scope uses the token Quick jump already uses for it: the token mapped to the owner, else the default. Everywhere uses the default only. Remote rows are also re-checked with today's <code>inScope()</code>, so a row from another repository or owner never shows.</p>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 860 230" width="100%" role="img" aria-label="Data flow: panel to content script to background to GitHub search and back">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+    <g fill="#f6f8fa" stroke="#d1d9e0">
+      <rect x="10" y="20" width="190" height="96" rx="6"/><rect x="250" y="20" width="160" height="96" rx="6"/><rect x="460" y="20" width="210" height="96" rx="6"/><rect x="710" y="20" width="140" height="96" rx="6"/>
+      <rect x="10" y="150" width="400" height="66" rx="6"/><rect x="460" y="150" width="390" height="66" rx="6"/>
+    </g>
+    <g fill="#1f2328">
+      <text x="20" y="40" font-weight="600">panel.js (per open window)</text><text x="20" y="58">input → local rows at once</text><text x="20" y="74">debounce 400 ms, ≥ 2 chars</text><text x="20" y="90">seq: newer replaces older</text><text x="20" y="106">window memory (see below)</text>
+      <text x="260" y="40" font-weight="600">content.js</text><text x="260" y="58">env.search(payload)</text><text x="260" y="74">sendMessage</text><text x="260" y="90">GHQJ_SEARCH</text>
+      <text x="470" y="40" font-weight="600">background/quick-jump.js</text><text x="470" y="58">search.handleMessage</text><text x="470" y="74">token for scope · login (once)</text><text x="470" y="90">pause per token record</text><text x="470" y="106">check on arrival → rows</text>
+      <text x="720" y="40" font-weight="600">api.github.com</text><text x="720" y="58">GET /search/issues</text><text x="720" y="74">?advanced_search=true</text><text x="720" y="90">GET /user (login)</text>
+      <text x="20" y="170" font-weight="600">Window memory (panel closure, never storage)</text><text x="20" y="188">answers by (scope, text) · markers by issue key</text><text x="20" y="204">refused texts (422) · denied token records (401/403)</text>
+      <text x="470" y="170" font-weight="600">Worker memory (Map, never storage)</text><text x="470" y="188">login by token record (dropped when the secret changes)</text><text x="470" y="204">pausedUntil by token record (rate limit / error)</text>
+    </g>
+    <g stroke="#59636e" fill="none" marker-end="url(#a)"><path d="M200 60H248"/><path d="M410 60H458"/><path d="M670 60H708"/><path d="M708 96H672"/><path d="M458 96H412"/><path d="M248 96H202"/></g>
+  </svg></div>
+
+  <h3>Request lifecycle of one text</h3>
+  <table>
+    <tr><th>Event</th><th>Panel does</th></tr>
+    <tr><td>input</td><td>Re-render at once with local rows. Remote rows of the previous text disappear (unless memory holds this text). Restart the 400 ms timer and bump <code>seq</code>, so an older answer is ignored (but still kept in memory under its own text).</td></tr>
+    <tr><td>timer fires</td><td>Skip if: trimmed &lt; 2 chars; <code>data.serving === "none"</code>; token record denied in this window; text refused (422) in this scope; window paused; <code>ownSearchQuery()</code> returns null (empty or over 256 characters); memory already has (scope, text). Otherwise set <code>loading</code>, set <code>aria-busy="true"</code> on the group and send.</td></tr>
+    <tr><td>answer <code>ok</code></td><td>Store it, learn markers, render with the selected row kept (by <code>data-row</code> id), restore <code>list.scrollTop</code>, and <code>say("N more results in Your issues")</code> when N &gt; 0.</td></tr>
+    <tr><td><code>limited</code> / <code>error</code></td><td>Keep local rows and show the paused line with <code>until</code>. The number ticks each second in an <code>aria-hidden</code> span while the accessible text is set once. At zero the line is removed and the next input searches again.</td></tr>
+    <tr><td><code>refused</code> (422)</td><td>Remember the text for this scope and drop the loading line. No other line.</td></tr>
+    <tr><td><code>denied</code> (401 / 403 with no rate-limit signal)</td><td>Remember the token record as denied and send nothing more while the window is open. Show the unavailable line, unless Your work already shows Quick jump's own token line (a list with status <code>cannot</code>), in which case nothing is added.</td></tr>
+    <tr><td><code>none</code> / <code>skip</code></td><td>Nothing (behave as today).</td></tr>
+  </table>
+
+  <h3>Background <code>GHQJ_SEARCH</code> (new handler in <code>background/quick-jump.js</code>)</h3>
+  <ol>
+    <li>Only from a <code>https://github.com</code> sender, while the feature is on and a token exists (as <code>visit</code>). Payload: <code>{ text, scope, owner, repo }</code>, where owner and repo are validated slugs.</li>
+    <li><code>record = resolveTokenRecord(scope === "everywhere" ? "" : owner)</code>. With no token it returns <code>{status:"none"}</code> and sends nothing.</li>
+    <li><code>q = GHQJ_MODEL.ownSearchQuery(text, scope, {owner, repo})</code>, rebuilt here from the raw text and never taken from the page. Null returns <code>{status:"skip"}</code>.</li>
+    <li>When <code>pausedUntil[record.id] &gt; now</code> it returns <code>limited</code> or <code>error</code> with <code>until</code> and sends nothing. This covers every tab.</li>
+    <li>It sends <code>GET /search/issues?q=…&amp;advanced_search=true&amp;per_page=20</code> through <code>ghFetchRaw(…, {owner, requireToken:true, signal})</code> with a 10 s <code>AbortController</code> timeout. The first time for a record it sends <code>GET /user</code> in parallel and keeps <code>{token, login}</code> in a Map.</li>
+    <li>It classifies the outcome. A 2xx gives <code>ok</code>. A 422 gives <code>refused</code>. <code>rateInfo().rateLimited</code> (403 or 429 with <code>retry-after</code>, <code>x-ratelimit-remaining: 0</code> or a "rate limit" message) gives <code>limited</code>, until the header time or now + 60 s when no header gives it. A 401, or a 403 without a rate-limit signal, gives <code>denied</code>. A 5xx, the network or the timeout gives <code>error</code>, until now + 10 s. A failed <code>/user</code> follows the same table.</li>
+    <li>If the token's secret changed while the request ran, the answer is dropped (<code>skip</code>), as the lists already do.</li>
+    <li><code>ok</code> returns <code>{ items: GHQJ_MODEL.ownRemoteItems(data.items, login), partial: /partial-results/i.test(sso) }</code>. The check on arrival keeps an item only when it is not a pull request, its repository slug is valid and <code>user.login</code> or one of the <code>assignees[].login</code> equals the login (case-insensitive). That also gives <code>assigned</code> and <code>created</code>. Each item is <code>{kind:"issue", repo, number, title, url, state, assigned, created}</code>, and the URL is rebuilt from the slug and number.</li>
+  </ol>
+
+  <h3>Model: the typing view (<code>buildMatches</code>)</h3>
+  <ul>
+    <li><b>Your issues</b> (<code>id:"own"</code>): local assigned issues that match (today's <code>matchRanges</code>, the scope, up to 10, newest updated first) with markers <code>assigned</code> plus a <code>created</code> learned in this window. Then the remote items for this (scope, text) that are in scope, not already in any group (key <code>owner/repo#n</code>), open before closed and in GitHub's order inside each, up to 10. A local row gains <code>created</code> in place.</li>
+    <li><b>Matches in your work and recent items</b>: unchanged heading. It keeps review requests, recent items and repositories exactly as today, without the assigned issues already above (an issue shows once), up to 10.</li>
+    <li>The last row is "Search GitHub for “…”", unchanged. <code>none</code> (today's empty state) only when no group has a row and no search is loading.</li>
+    <li>Group lines: <code>loading</code>, or one of <code>paused</code>, <code>error</code> and <code>unavailable</code>, then <code>partial</code>. None of them is a row, so they never take the selection.</li>
+  </ul>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>features/quick-jump/model.js</code></td><td>Add <code>ownSearchQuery(text, scope, ctx)</code>, <code>ownRemoteItems(items, login)</code>, <code>ownSection()</code>, the marker merge, the status-line copy and <code>OWN_LIMIT</code>. <code>buildMatches</code> takes <code>{remote, markers}</code> and returns the <code>own</code> group first.</td><td>Pure rules, shared by the panel, the worker and the unit tests</td></tr>
+    <tr><td><code>features/quick-jump/panel.js</code></td><td>Debounce, <code>seq</code>, window memory, loading, status and partial lines, the countdown, <code>aria-busy</code>, the count announcement, the selection kept by id, <code>scrollTop</code> kept, marker labels, the closed icon (Octicon <code>issue-closed</code>) and the muted title</td><td>Rendering and lifecycle</td></tr>
+    <tr><td><code>features/quick-jump/content.js</code></td><td><code>env.search(payload)</code> → <code>GHQJ_SEARCH</code></td><td>Message to the worker</td></tr>
+    <tr><td><code>features/quick-jump/content.css</code></td><td><code>.ghqj-marks</code> and <code>.ghqj-label</code> (Primer Label: 20px, border 1px, radius 2em, 12px/18px 500, padding 0 7px; accent, default and done colours, dark-theme values), loading and status line icons, a spinner that is static under <code>prefers-reduced-motion</code>, <code>.ghqj-closed</code> with a muted title and a done-colour icon, and narrow wrapping</td><td>Look</td></tr>
+    <tr><td><code>background/quick-jump.js</code></td><td>New export <code>search</code> (<code>GHQJ_SEARCH</code>) and <code>classifySearch(err)</code>. It imports <code>../features/quick-jump/model.js</code> for its side effect (<code>globalThis.GHQJ_MODEL</code>), the login and pause Maps, and their purge on a token change</td><td>The request side, one source for the query</td></tr>
+    <tr><td><code>background.js</code> ⚠ shared</td><td>Add <code>quickJump.search</code> to <code>FEATURES</code></td><td>Routing</td></tr>
+    <tr><td><code>lib/github-api.js</code> ⚠ shared</td><td><code>ghFetchRaw</code> gains an optional <code>signal</code> (passed to <code>fetch</code>) and <code>sso</code> (the <code>x-github-sso</code> header, or "") in its result. Backward compatible.</td><td>Timeout and partial results. Reusable by any feature.</td></tr>
+    <tr><td><code>options/quick-jump-model.js</code></td><td>Add one sentence to <code>DESC_REMEMBERS</code>: "While you type, Quick jump also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored."</td><td>The privacy line the issue requires in Settings</td></tr>
+    <tr><td><code>features/quick-jump/README.md</code>, <code>README.md</code> Features, <code>PRIVACY.md</code>, <code>screenshots/quick-jump.svg</code></td><td>Describe Your issues, the markers, the states and the typed text sent to <code>api.github.com</code> (not stored). Refresh the mockup with the typing view.</td><td>Docs in sync (Materials)</td></tr>
+    <tr><td>Not changed</td><td><code>manifest.json</code>, <code>options/token-requirements.js</code> (same Issues read-only requirement and reason), storage keys, the opening requests</td><td>Non-goals</td></tr>
+  </table>
+
+  <h2>Data, permissions, privacy</h2>
+  <p>No new permission, host, token scope or storage key. New requests: <code>GET /search/issues</code> (on a pause in typing) and <code>GET /user</code> (once per token record per worker lifetime), both read-only to <code>api.github.com</code> with the token that serves the scope. The typed text leaves the browser only in that search query, and it is not stored. Remote results, learned markers, the login and the pause live in memory only: the panel's closure, and a Map in the service worker. None is written to <code>chrome.storage</code>. PRIVACY.md's Quick jump section gains one paragraph that says this. Token permissions: none.</p>
+
+  <h2>Test plan</h2>
+  <table>
+    <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+    <tr><td>A local assigned match shows at once in Your issues, before the other groups</td><td>e2e</td><td><code>quick-jump-own.spec.js</code> › local assigned match is first, before any remote answer</td></tr>
+    <tr><td>Created-only issue appears after the remote answer, marked <code>created</code>, with no "No matches…"</td><td>e2e + unit</td><td>remote-only rows replace the empty state · <code>quick-jump-model.test.js</code> › ownSection remote only</td></tr>
+    <tr><td>Both markers. A local row gains <code>created</code> in place without moving.</td><td>e2e + unit</td><td>created is added in place, same index and same selection</td></tr>
+    <tr><td>Closed after open, closed marker and icon, at most 10 remote rows</td><td>unit + e2e</td><td>ownSection orders open → closed and caps at 10 · closed row has <code>issue-closed</code> icon and muted title</td></tr>
+    <tr><td>No pull request in Your issues</td><td>unit</td><td>ownRemoteItems drops <code>pull_request</code> items</td></tr>
+    <tr><td>Appended rows keep selection and position, reachable with ↓</td><td>e2e</td><td>selection on the last local row stays; ↓ reaches the first remote row; a moved selection stays</td></tr>
+    <tr><td>No issue twice across groups</td><td>unit + e2e</td><td>a remote item already in Recent or Matches is not added; a local assigned item is not in Matches</td></tr>
+    <tr><td>Learned <code>created</code> persists in the window during running, paused and failed searches, and is forgotten after reopening</td><td>e2e</td><td>markers survive a paused search and are gone after close and reopen</td></tr>
+    <tr><td>No request under 2 chars or before about 400 ms. "checkout" typed quickly sends 1 request. A new text drops the old rows.</td><td>e2e (request counter on route)</td><td>debounce: one request for a fast word; stale answer ignored</td></tr>
+    <tr><td>Own-only whatever the text (<code>is:pr</code>, <code>label:bug</code>, <code>repo:other/repo</code>, <code>fix:</code>, <code>a OR b</code>, <code>NOT x</code>, <code>-x</code>, <code>(x)</code>, <code>"x"</code>)</td><td>unit + e2e</td><td>ownSearchQuery quotes every word and strips quotes and parentheses (table test) · ownRemoteItems drops items of other people · e2e asserts the sent <code>q</code></td></tr>
+    <tr><td>Text only to <code>api.github.com</code>, nothing stored</td><td>e2e</td><td>every request host is api.github.com; <code>chrome.storage.local</code>/<code>session</code> unchanged by a search</td></tr>
+    <tr><td>Token requirements unchanged</td><td>unit</td><td><code>token-requirements.test.js</code> unchanged and still passing (<code>ghqj: "issues+pulls"</code>)</td></tr>
+    <tr><td>This repository: only that repository</td><td>unit + e2e</td><td>query has <code>repo:acme/web</code>; an out-of-scope remote item is dropped</td></tr>
+    <tr><td>Fine-grained token limited to one owner: results and no error line</td><td>e2e (mocked 200 with that owner's items)</td><td>a 200 with one owner's items shows no line</td></tr>
+    <tr><td>Loading line shows while running and disappears at the end</td><td>e2e</td><td>loading line and <code>aria-busy</code> while the route is held</td></tr>
+    <tr><td>No match anywhere: today's empty state and last row only</td><td>e2e</td><td>empty remote answer shows today's empty state, no empty group</td></tr>
+    <tr><td>Rate limit 403/429 → paused line with seconds, next search after that time runs. Error → error line, 10 s.</td><td>e2e + unit</td><td>paused line counts down and the next text after expiry searches · classifySearch table</td></tr>
+    <tr><td>422: no row, no line, same text not re-sent, a different text searches</td><td>e2e</td><td>refused query is remembered per text</td></tr>
+    <tr><td>401 or 403 without signal → unavailable line, no further request. Own token error already shown → nothing added. No token → no request.</td><td>e2e</td><td>denied token stops searching; existing <code>cannot</code> line suppresses ours; no serving token sends nothing</td></tr>
+    <tr><td><code>X-GitHub-SSO: partial-results</code> → partial line, never without it</td><td>e2e</td><td>partial line follows the header</td></tr>
+    <tr><td>One polite count announcement; status lines are not options</td><td>e2e</td><td>live region says "2 more results in Your issues"; lines have no <code>role="option"</code></td></tr>
+    <tr><td>Accessible name includes title, repository, number and markers</td><td>e2e</td><td>option accessible name contains "assigned created closed"</td></tr>
+    <tr><td>Reduced motion: no spinner animation. 390 px: fits, markers visible.</td><td>e2e</td><td><code>quick-jump-own-layout.spec.js</code> › reduced motion and 390/800/1280 geometry (visual contract values)</td></tr>
+    <tr><td>Latency about 1.5 s; local rows never delayed</td><td>e2e (held route) + manual</td><td>local rows render before the route resolves · manual on the maintainer's account</td></tr>
+    <tr><td>Feature off or no token: no search</td><td>e2e</td><td>disabled state sends no <code>/search/issues</code></td></tr>
+    <tr><td>Settings privacy line</td><td>e2e + unit</td><td><code>options-quick-jump.spec.js</code> and <code>quick-jump-options-model.test.js</code> updated</td></tr>
+    <tr><td>Shared: <code>ghFetchRaw</code> <code>signal</code> and <code>sso</code></td><td>unit</td><td><code>github-api.test.js</code>: <code>sso</code> passthrough, abort gives an error, old callers unchanged</td></tr>
+  </table>
+  <p><b>Fixtures:</b> no new GitHub page fixture. It reuses the Quick jump test pages of <code>test/e2e/support/quick-jump.js</code> (signed-in and signed-out variants), whose <code>apiHandlers</code> are extended with a <code>search</code> route mock (status, headers and items) and a request log. <b>Anchors:</b> the panel injects no element into GitHub's markup beyond today's overlay, so no new selector. The layout spec asserts the new rows against the delivered rows (the visual contract). <b>Specs to run:</b> <code>quick-jump-*.spec.js</code>, <code>options-quick-jump.spec.js</code>, each new spec <code>--repeat-each=3</code>, and <code>npm run test:unit</code>. <b>Live check:</b> the Quick jump panel is the extension's own overlay and its anchoring does not change. The Developer opens it on a public live repository page (anonymous, dummy token, API routed to fixtures) and compares its geometry before and after. The real authenticated search (advanced search, quoted words, SSO header, latency) is Not verified on live github.com.</p>
+
+  <h2>Assumptions (product choices the issue left open)</h2>
+  <ol>
+    <li><b>A1</b> While typing, the delivered group "Matches in your work and recent items" stays below Your issues with an unchanged heading and holds review requests, recent items and repositories. Rejected: separate Review requests, Recent and Repositories groups as drawn in the mockup, because the issue says those stay unchanged and to match the delivered headings.</li>
+    <li><b>A2</b> When Your issues had no local row and the user has not moved the selection, the first remote row becomes selected when it arrives, as in the remote-only mockup. Rejected: keeping the automatic selection on "Search GitHub", because reaching your issue with Enter is the desired outcome and that selection was only an automatic default. A selection the user moved never changes.</li>
+    <li><b>A3</b> In This owner scope the query adds <code>user:&lt;owner&gt;</code> and rows are re-checked to that owner. Rejected: no qualifier, which spends the 10 rows on other owners.</li>
+    <li><b>A4</b> The paused countdown ticks each second on screen and is announced once. At zero the line disappears and the next typing searches. Rejected: a static number, which goes stale.</li>
+    <li><b>A5</b> The login comes from <code>GET /user</code>, once per token record, kept in worker memory and sent in parallel with the first search. Rejected: the page's <code>user-login</code> meta, because the token can belong to another account.</li>
+    <li><b>A6</b> In the same open window a (scope, text) already answered is reused, and a paused state applies to every tab served by that token. Rejected: re-sending the same search, because of GitHub's 30 searches per minute.</li>
+    <li><b>A7</b> A request that takes over 10 s counts as a network error, with a 10 s back-off. Markers use Primer's Label style at the right of the row, in place of the "Issue" type word.</li>
+  </ol>
+
+  <h2>Risks and open questions</h2>
+  <ul>
+    <li>Advanced search may still read a quoted <code>"is:pr"</code> or <code>"OR"</code> as syntax (default: the check on arrival keeps the group own-only, and a 422 shows local rows only. The maintainer checks with <code>fix: is:pr OR deploy</code>).</li>
+    <li><code>user:&lt;owner&gt;</code> might not match organization-owned repositories in advanced search (default: rows are still correct, only recall drops. If the maintainer sees no rows in This owner on an organization page, switch to <code>org:</code> for organizations in a follow-up).</li>
+    <li>The SSO header may never be sent on the search endpoint (default: the line never shows and the omission is silent, as the issue accepts).</li>
+    <li>Importing <code>model.js</code> into the worker is a first for this repository (default: it is a side-effect import of an IIFE that only sets <code>globalThis.GHQJ_MODEL</code>. If it is refused in review, copy the two pure functions into the worker and unit-test both copies against one table).</li>
+    <li>Not verified on live github.com: the authenticated search, its latency and the SSO behaviour. The maintainer types a word of an issue they created in another repository and checks that it appears marked <code>created</code> within about 1.5 s.</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Pull requests in Your issues. Partial-word remote matching. GitHub Projects as a source.</li>
+    <li>Any change to what Quick jump loads at opening, to the "Search GitHub for …" row, to the shortcut or to coexistence with GitHub's command palette.</li>
+    <li>A new window, search surface, token, permission or host.</li>
+  </ul>
+</main></body></html>
