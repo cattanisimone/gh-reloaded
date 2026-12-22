@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+
+### Features
+
+* **quick-jump:** find your own assigned and created issues while you type ([#187](https://github.com/cattanisimone/gh-reloaded/issues/187)) ([3e8ce21](https://github.com/cattanisimone/gh-reloaded/commit/3e8ce2187afa83912f7c30eac28201632fd315ad))
+
 ## [1.15.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.14.0...v1.15.0) (2026-12-13)
 
 
