@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" font-family="DejaVu Sans, sans-serif">
+<rect x="0" y="0" width="1200" height="700" fill="#fff" stroke="none" rx="0"/>
+<rect x="0" y="0" width="1200" height="58" fill="#f6f8fa" stroke="#d1d9e0" rx="0"/>
+<text x="28" y="35" font-size="19" fill="#1f2328" font-weight="600">◉  acme-store / web</text>
+<text x="30" y="94" font-size="14" fill="#1f2328" font-weight="400">Code       Issues       Pull requests       Actions       Projects</text>
+<rect x="85" y="110" width="60" height="3" fill="#fd8c73" stroke="none" rx="0"/>
+<text x="36" y="151" font-size="24" fill="#1f2328" font-weight="600">Issues</text>
+<rect x="36" y="175" width="1128" height="38" fill="#f6f8fa" stroke="#d1d9e0" rx="6"/>
+<text x="52" y="199" font-size="13" fill="#1f2328" font-weight="400">Filters    is:issue is:open</text>
+<rect x="0" y="58" width="1200" height="642" fill="#1f2328" fill-opacity="0.35" stroke="none" rx="0"/>
+<rect x="280" y="76" width="640" height="606" fill="#fff" stroke="#d1d9e0" rx="12"/>
+<text x="304" y="112" font-size="15" fill="#59636e" font-weight="400">⌕</text>
+<text x="328" y="112" font-size="14" fill="#1f2328" font-weight="400">checkout</text>
+<rect x="281" y="130" width="638" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="304" y="158" font-size="12" fill="#59636e" font-weight="400">Scope</text>
+<rect x="350" y="142" width="268" height="26" fill="#f6f8fa" stroke="#d1d9e0" rx="6"/>
+<text x="366" y="159" font-size="12" fill="#59636e" font-weight="400">This repository</text>
+<text x="466" y="159" font-size="12" fill="#59636e" font-weight="400">This owner</text>
+<rect x="536" y="144" width="80" height="22" fill="#fff" stroke="#d1d9e0" rx="5"/>
+<text x="548" y="159" font-size="12" fill="#1f2328" font-weight="600">Everywhere</text>
+<text x="780" y="159" font-size="12" fill="#59636e" font-weight="400">Tab  switch scope</text>
+<rect x="281" y="178" width="638" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="304" y="200" font-size="12" fill="#59636e" font-weight="600">Your issues</text>
+<rect x="288" y="210" width="624" height="52" fill="#ddf4ff" stroke="none" rx="6"/>
+<text x="304" y="241" font-size="14" fill="#1a7f37" font-weight="400">◎</text>
+<text x="330" y="232" font-size="14" fill="#1f2328" font-weight="600">Fix checkout total rounding</text>
+<text x="330" y="251" font-size="12" fill="#59636e" font-weight="400">acme-store/web #412</text>
+<rect x="836" y="226" width="68" height="20" fill="#ddf4ff" stroke="#54aeff" rx="10"/>
+<text x="870.0" y="240" font-size="12" fill="#0969da" font-weight="500" text-anchor="middle">assigned</text>
+<text x="304" y="293" font-size="14" fill="#1a7f37" font-weight="400">◎</text>
+<text x="330" y="284" font-size="14" fill="#1f2328" font-weight="600">Add retry to checkout webhook</text>
+<text x="330" y="303" font-size="12" fill="#59636e" font-weight="400">acme-store/api #377</text>
+<rect x="842" y="278" width="62" height="20" fill="#f6f8fa" stroke="#d1d9e0" rx="10"/>
+<text x="873.0" y="292" font-size="12" fill="#59636e" font-weight="500" text-anchor="middle">created</text>
+<rect x="768" y="278" width="68" height="20" fill="#ddf4ff" stroke="#54aeff" rx="10"/>
+<text x="802.0" y="292" font-size="12" fill="#0969da" font-weight="500" text-anchor="middle">assigned</text>
+<text x="304" y="345" font-size="14" fill="#1a7f37" font-weight="400">◎</text>
+<text x="330" y="336" font-size="14" fill="#1f2328" font-weight="600">Review checkout email copy</text>
+<text x="330" y="355" font-size="12" fill="#59636e" font-weight="400">northwind-labs/docs #58</text>
+<rect x="842" y="330" width="62" height="20" fill="#f6f8fa" stroke="#d1d9e0" rx="10"/>
+<text x="873.0" y="344" font-size="12" fill="#59636e" font-weight="500" text-anchor="middle">created</text>
+<text x="304" y="397" font-size="14" fill="#8250df" font-weight="400">✓</text>
+<text x="330" y="388" font-size="14" fill="#59636e" font-weight="600">Checkout page flickers on resize</text>
+<text x="330" y="407" font-size="12" fill="#59636e" font-weight="400">acme-store/web #198</text>
+<rect x="850" y="382" width="54" height="20" fill="#fbefff" stroke="#c297ff" rx="10"/>
+<text x="877.0" y="396" font-size="12" fill="#8250df" font-weight="500" text-anchor="middle">closed</text>
+<rect x="782" y="382" width="62" height="20" fill="#f6f8fa" stroke="#d1d9e0" rx="10"/>
+<text x="813.0" y="396" font-size="12" fill="#59636e" font-weight="500" text-anchor="middle">created</text>
+<circle cx="312" cy="432" r="6" fill="none" stroke="#d1d9e0" stroke-width="2"/>
+<path d="M312 426 A6 6 0 0 1 318 432" fill="none" stroke="#59636e" stroke-width="2"/>
+<text x="330" y="436" font-size="12" fill="#59636e" font-weight="400">Searching your issues on GitHub…</text>
+<rect x="281" y="454" width="638" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="304" y="476" font-size="12" fill="#59636e" font-weight="600">Matches in your work and recent items</text>
+<text x="304" y="517" font-size="14" fill="#59636e" font-weight="400">⇄</text>
+<text x="330" y="508" font-size="14" fill="#1f2328" font-weight="600">Cache cart totals during checkout</text>
+<text x="330" y="527" font-size="12" fill="#59636e" font-weight="400">acme-store/web #431 · Open · Review requested</text>
+<text x="820" y="512" font-size="12" fill="#59636e" font-weight="400">Pull request</text>
+<text x="304" y="569" font-size="14" fill="#59636e" font-weight="400">◎</text>
+<text x="330" y="560" font-size="14" fill="#1f2328" font-weight="600">Checkout rollout plan</text>
+<text x="330" y="579" font-size="12" fill="#59636e" font-weight="400">acme-store/web #360 · Visited 2 days ago</text>
+<text x="860" y="564" font-size="12" fill="#59636e" font-weight="400">Issue</text>
+<text x="304" y="618" font-size="14" fill="#59636e" font-weight="400">⌕</text>
+<text x="330" y="618" font-size="14" fill="#1f2328" font-weight="400">Search GitHub for “checkout” everywhere</text>
+<rect x="281" y="634" width="638" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<rect x="281" y="635" width="638" height="46" fill="#f6f8fa" stroke="none" rx="11"/>
+<text x="304" y="663" font-size="12" fill="#59636e" font-weight="400">↑↓ move · ↵ open · Esc close</text>
+<text x="640" y="663" font-size="12" fill="#59636e" font-weight="400">Shortcut  ⌃⇧K  ·</text>
+<text x="760" y="663" font-size="12" fill="#0969da" font-weight="600">Change</text>
+</svg>

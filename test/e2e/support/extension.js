@@ -111,11 +111,14 @@ export async function routeApi(context, handlers = []) {
       const matched =
         typeof h.match === "function" ? h.match(pathname, url) : h.match.test(pathname);
       if (!matched) continue;
+      if (h.wait) await h.wait(url, request); // a handler may hold its answer (a test releases it)
       const status = typeof h.status === "function" ? h.status(url) : h.status;
       const body = typeof h.json === "function" ? h.json(url, request) : h.json;
+      const headers = typeof h.headers === "function" ? h.headers(url, request) : h.headers;
       return route.fulfill({
         status: status || 200,
         contentType: "application/json",
+        ...(headers ? { headers } : {}),
         body: JSON.stringify(body ?? {}),
       });
     }

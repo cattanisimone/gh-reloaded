@@ -89,7 +89,7 @@ Each entry links to its own page with the details, settings and permissions.
 
 - [Split diff: one column](features/split-one-column): shows a Split-diff file whose changes are all on one side in one column, for that file only.
 - [Viewed per folder](features/viewed-folders) (experimental): a read-only indicator on each folder of a pull request's file tree, counting files marked Viewed.
-- [Quick jump](features/quick-jump) (experimental): one shortcut opens a personal jump view of your assigned issues, review requests and recent items; off by default.
+- [Quick jump](features/quick-jump) (experimental): one shortcut opens a jump view of your assigned and created issues, review requests and recent items; off by default.
 - [PR triage](features/pr-triage): a compact panel on the Pull requests page grouping open PRs into Needs my action and Waiting on others.
 - [Linked PR status](features/linked-pr-status): a band on Projects board cards with the review and checks status of the linked pull requests.
 - [Resolved conversations](features/resolved-conversations): one bar on a pull request's Conversation tab, and one Collapse all resolved / Expand all resolved button in the Files changed toolbar (needs GitHub's interface in English), to open or close all resolved conversations at once.
