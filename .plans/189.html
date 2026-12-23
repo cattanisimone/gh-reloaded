@@ -2,130 +2,151 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plan · #189 Dependencies card on open pull requests</title>
 <style>
-  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--amber:#fff8c5;--amberline:#d4a72c66;--warn:#9a6700;--done:#8250df;--neutral:#59636e}
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--amber:#fff8c5;--amberline:#d4a72c66;--warn:#9a6700;--done:#8250df}
   body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
   main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:15px;margin:16px 0 6px}
-  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-  th{background:var(--soft)} #visual-contract th{white-space:nowrap;overflow-wrap:normal;width:1%} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12.5px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} #visual-contract th{white-space:nowrap;overflow-wrap:normal;width:1%} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12.5px} .box{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--soft)}
   .new{outline:2px dashed var(--accent);outline-offset:3px} .scroll{overflow-x:auto} .small{font-size:13px;color:var(--muted)}
-  /* mockup */
-  .page{border:1px solid var(--line);border-radius:8px;padding:14px 14px 18px;background:#fff;font-size:14px;max-width:820px}
+  .wide td,.wide th{font-size:12.5px} .never{color:var(--bad)}
+  /* mockup: the same structure as the planned content.css (grid header, flex-wrap main group) */
+  .page{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fff;font-size:14px;line-height:20px;box-sizing:border-box;max-width:100%}
   .page.dark{background:#0d1117;color:#f0f6fc;border-color:#3d444d}
-  .tl{display:grid;grid-template-columns:40px 1fr;column-gap:16px}
-  .tlend{border-top:2px solid var(--line);margin:0 0 0 56px} .dark .tlend{border-color:#3d444d}
-  .gut{display:flex;justify-content:center;padding-top:16px}
-  .mi{width:40px;height:40px;border-radius:6px;background:#1f883d;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
-  .card{border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:16px;background:#fff}
+  .lbl{font:600 11px/1.4 -apple-system,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+  .card{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;box-sizing:border-box;max-width:100%}
   .dark .card{background:#0d1117;border-color:#3d444d}
-  .hd{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--amber);border-bottom:1px solid var(--amberline);flex-wrap:wrap}
+  .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:start;padding:8px 8px 8px 16px;background:var(--amber);border-bottom:1px solid var(--amberline)}
   .dark .hd{background:#bb800926;border-color:#bb800966}
   .hd.neutral{background:var(--soft);border-bottom:0} .dark .hd.neutral{background:#151b23}
-  .hd b{font-weight:600} .cnt{color:var(--muted);font-size:12px} .dark .cnt,.dark .src,.dark .note{color:#9198a1}
-  .note{margin-left:auto;color:var(--muted);font-size:12px} .chev{color:var(--muted);font-size:12px}
-  .row{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--line)} .dark .row{border-color:#3d444d}
-  .row:first-of-type{border-top:0}
-  .ic{width:16px;flex:none;text-align:center;font-weight:700;line-height:20px}
-  .t{font-weight:600} .num{color:var(--muted)} .src{color:var(--muted);font-size:12px}
-  .pill{display:inline-block;font-size:12px;font-weight:500;color:#fff;border-radius:2em;padding:0 7px;line-height:18px;margin-left:4px}
-  .p-open{background:#1f883d}.p-draft{background:#59636e}.p-closed{background:#cf222e}.p-merged{background:#8250df}.p-done{background:#8250df}.p-np{background:#59636e}
-  .warn{color:var(--warn);font-size:12px;margin-left:4px} .dark .warn{color:#d29922}
-  .dim{opacity:.62} .fold{padding:6px 16px;border-top:1px solid var(--line);color:var(--accent);font-size:12px}
-  .mb{border:1px solid #1f883d;border-radius:6px;margin-top:16px;overflow:hidden}
+  .hm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;min-width:0;padding:4px 0}
+  .ttl{display:inline-flex;gap:8px;align-items:center;font-weight:600;white-space:nowrap}
+  .cnt{font-size:12px;color:var(--muted);min-width:0} .cnt span{white-space:nowrap}
+  .note{font-size:12px;color:var(--muted);margin-inline-start:auto}
+  .dark .cnt,.dark .src,.dark .note{color:#9198a1}
+  .tg{box-sizing:border-box;width:28px;height:28px;border:1px solid transparent;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+  .tg.hover{background:rgba(208,215,222,.32)} .tg.press{background:rgba(208,215,222,.48)} .tg.focus,.fb.focus{outline:2px solid #0969da;outline-offset:-2px}
+  .row{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;padding:8px 16px;border-top:1px solid var(--line)} .dark .row{border-color:#3d444d}
+  .hd+.row{border-top:0}
+  .ic{font-weight:700;text-align:center}
+  .t{font-weight:600;overflow-wrap:anywhere} .num{color:var(--muted)} .src{display:block;color:var(--muted);font-size:12px}
+  .pill{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;font-size:12px;font-weight:500;color:#fff;border-radius:2em;padding:0 8px;line-height:18px;vertical-align:1px}
+  .p-open{background:#1f883d}.p-draft{background:#59636e}.p-closed{background:#cf222e}.p-merged{background:#8250df}.p-np{background:#59636e}
+  .warn{display:inline-block;max-width:100%;color:var(--warn);font-size:12px} .dark .warn{color:#d29922}
+  .dim{opacity:.62}
+  .fold{padding:4px 8px 4px 31px;border-top:1px solid var(--line)} .dark .fold{border-color:#3d444d}
+  .fb{box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:6px;color:var(--accent);font-size:12px;font-weight:500}
+  .fb.hover{background:rgba(208,215,222,.32)}
+  .mb{border:1px solid #1f883d;border-radius:6px;margin-top:16px;overflow:hidden;box-sizing:border-box;max-width:100%}
   .mb div{padding:10px 16px;border-top:1px solid var(--line)} .mb div:first-child{border-top:0} .dark .mb div{border-color:#3d444d}
   .btn{display:inline-block;background:#1f883d;color:#fff;border-radius:6px;padding:4px 12px;font-weight:500;font-size:13px}
-  .lbl{font:600 11px/1.4 -apple-system,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
-  .narrow{max-width:390px}
-  .narrow .note{display:none} .narrow .hd .cnt{flex-basis:100%;order:3}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media (max-width:760px){.grid2{grid-template-columns:1fr}}
+  .w816{width:816px}.w416{width:416px}.w358{width:358px}
+  .states{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:12px;color:var(--muted)} .states span.c{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
   ul.tight li{margin:2px 0}
 </style></head><body><main>
 
 <h1><a href="https://github.com/cattanisimone/gh-reloaded/issues/189">#189</a> · Dependencies card on open pull requests</h1>
 <p class="meta">Size: normal · Type: <code>feat</code> · Goal: on the Conversation tab of an open pull request, a read-only <b>Dependencies</b> card directly above GitHub's merge box lists the pull requests and issues it waits for, with their live state, and renders nothing when there are none.</p>
+<p class="box small"><b>Revision 2</b> (answers the plan review of <code>aad9648</code>): behaviour table by width and variant, measured, replaces the prose that claimed a one-line header at 800 px · interactive controls specified (size, states, ARIA, keyboard) · failure table, GraphQL failures included · request-limit cases for a hand-stacked pull request · test plan extended accordingly.</p>
 
 <h2>What changes for users</h2>
 <ul>
   <li>A new feature, <b>PR dependencies</b> (Settings → Features, switch on by default): on an open or draft pull request's Conversation tab, a card above the merge box lists dependencies found from three signals: <b>(a)</b> the base branch is the head branch of another open pull request (not on a native GitHub stack), <b>(b)</b> <code>Depends-On:</code> / <code>depends on</code> / <code>blocked by</code> references in the description, <b>(c)</b> the "blocked by" issues of the issues this pull request closes.</li>
-  <li>Each row: GitHub's state icon, title, <code>#N</code> link, state pill, source line; closed-without-merge, not planned, duplicate, unknown reason and not found get an amber warning (a warning, never a block). Header: counts, the note <i>GH Reloaded · shows, does not block the merge</i>, collapse control.</li>
-  <li>What could not be read is shown as <b>not checked</b> with the reason and the remedy (access, request limit, 10 s timeout, stack undetectable): never as "no dependency".</li>
+  <li>Each row: GitHub's state icon, title, <code>#N</code> link, state pill (icon + text), source line; closed without merge, not planned, duplicate, unknown reason and not found get the amber triangle and warning text (a warning, never a block). Header: counts, the note <i>GH Reloaded · shows, does not block the merge</i>, a collapse button.</li>
+  <li>What could not be read is shown as <b>not checked</b> with the reason of its cause and the remedy (access, request limit, 10 s timeout, GitHub error, stack undetectable): never as "no dependency".</li>
   <li>Nothing found → nothing rendered, page unchanged. Merged/closed pull requests, Commits, Checks and Files changed → nothing rendered and no request sent.</li>
   <li>Read-only: REST <code>GET</code> and, with a token, GraphQL queries only. The merge button and merge queue are never touched.</li>
 </ul>
 
 <h2>Mockup</h2>
-<p class="small">Static HTML/CSS following the issue's approved mockups (fictional data). The dashed outline marks what the extension adds; everything else is GitHub's own page.</p>
-<div class="grid2">
+<p class="small">Static HTML/CSS with the planned structure (fictional data), at the measured merge-box widths. The dashed outline marks what the extension adds; the rest is GitHub's page. Real rendering uses bundled octicons and Primer CSS variables.</p>
+
+<div class="lbl">Viewport 1500 · card 816 px · mixed states: header on one line</div>
+<div class="scroll"><div class="page" style="width:848px">
+  <div class="card new w816">
+    <div class="hd"><div class="hm"><span class="ttl">🔗 Dependencies</span><span class="cnt"><span>2 open</span> · <span>1 closed without merge</span> · <span>1 merged</span></span><span class="note">GH Reloaded · shows, does not block the merge</span></div><span class="tg">⌃</span></div>
+    <div class="row"><span class="ic" style="color:#1a7f37">⇅</span><div><span class="t">Payments: add the refund endpoint</span> <span class="num">#165</span> <span class="pill p-open">⇅ Open</span><span class="src">Depends-On line in the description</span></div></div>
+    <div class="row"><span class="ic" style="color:#59636e">⇅</span><div><span class="t">Payments: refund audit log</span> <span class="num">#166</span> <span class="pill p-draft">⇅ Draft</span><span class="src">Depends-On line in the description</span></div></div>
+    <div class="row"><span class="ic" style="color:#d1242f">⇅</span><div><span class="t">Payments: refund spike</span> <span class="num">#168</span> <span class="pill p-closed">⇅ Closed</span> <span class="warn">⚠ Closed without merging: check it is still needed</span><span class="src">Depends-On line in the description</span></div></div>
+    <div class="row dim"><span class="ic" style="color:#8250df">⑂</span><div><span class="t">Payments: currency rounding helper</span> <span class="num">#167</span> <span class="pill p-merged">⑂ Merged</span><span class="src">Depends-On line in the description</span></div></div>
+  </div>
+  <div class="mb w816"><div><b>All checks have passed</b></div><div><span class="btn">Merge pull request ▾</span></div></div>
+</div></div>
+
+<div class="scroll"><div style="display:flex;gap:16px;width:max-content">
 <div>
-  <div class="lbl">Light 1280 · mixed states (issue mockup 3)</div>
-  <div class="page">
-    <div class="tlend"></div>
-    <div class="tl">
-      <div></div>
-      <div class="card new">
-        <div class="hd"><span>🔗</span><b>Dependencies</b><span class="cnt">2 open · 1 closed without merge · 1 merged</span><span class="note">GH Reloaded · shows, does not block the merge</span><span class="chev">⌄</span></div>
-        <div class="row"><span class="ic" style="color:#1a7f37">⇅</span><div><span class="t">Payments: add the refund endpoint</span> <span class="num">#165</span><span class="pill p-open">Open</span><div class="src">Depends-On line in the description</div></div></div>
-        <div class="row"><span class="ic" style="color:#59636e">⇅</span><div><span class="t">Payments: refund audit log</span> <span class="num">#166</span><span class="pill p-draft">Draft</span><div class="src">Depends-On line in the description</div></div></div>
-        <div class="row"><span class="ic" style="color:#d1242f">⇅</span><div><span class="t">Payments: refund spike</span> <span class="num">#168</span><span class="pill p-closed">Closed</span><span class="warn">⚠ Closed without merging: check it is still needed</span><div class="src">Depends-On line in the description</div></div></div>
-        <div class="row dim"><span class="ic" style="color:#8250df">⑂</span><div><span class="t">Payments: currency rounding helper</span> <span class="num">#167</span><span class="pill p-merged">Merged</span><div class="src">Depends-On line in the description</div></div></div>
-      </div>
-      <div class="gut"><span class="mi">⑂</span></div>
-      <div class="mb"><div><b>All checks have passed</b></div><div><b>No conflicts with base branch</b></div><div><span class="btn">Merge pull request ▾</span></div></div>
+  <div class="lbl">Viewport 800 · card 416 px · header on three lines</div>
+  <div class="page" style="width:448px">
+    <div class="card new w416">
+      <div class="hd"><div class="hm"><span class="ttl">🔗 Dependencies</span><span class="cnt"><span>2 open</span> · <span>1 closed without merge</span> · <span>1 merged</span></span><span class="note">GH Reloaded · shows, does not block the merge</span></div><span class="tg">⌃</span></div>
+      <div class="row"><span class="ic" style="color:#1a7f37">⇅</span><div><span class="t">Ledger: rounding</span> <span class="num">acme-ledger-platform/<wbr>payments-core#12345</span> <span class="pill p-open">⇅ Open</span><span class="src">"blocked by" reference in the description</span></div></div>
+      <div class="row"><span class="ic" style="color:#d1242f">⇅</span><div><span class="t">Payments: refund spike</span> <span class="num">#168</span> <span class="pill p-closed">⇅ Closed</span> <span class="warn">⚠ Closed without merging: check it is still needed</span><span class="src">Depends-On line in the description</span></div></div>
+      <div class="fold"><span class="fb">2 resolved ⌄</span></div>
     </div>
+    <div class="mb w416"><div><span class="btn">Merge pull request ▾</span></div></div>
   </div>
 </div>
 <div>
-  <div class="lbl">Dark 1280 · not checked + via a closed issue</div>
-  <div class="page dark">
-    <div class="tlend"></div>
-    <div class="tl">
-      <div></div>
-      <div class="card new">
-        <div class="hd"><span>🔗</span><b>Dependencies</b><span class="cnt">1 open · 1 not checked</span><span class="note">GH Reloaded · shows, does not block the merge</span><span class="chev">⌄</span></div>
-        <div class="row"><span class="ic" style="color:#3fb950">◉</span><div><span class="t">Ledger export times out</span> <span class="num">#212</span><span class="pill p-open">Open</span><div class="src">Blocks #208 (Refund report), which this pull request closes</div></div></div>
-        <div class="row"><span class="ic" style="color:#d29922">ⓘ</span><div><span class="t">acme-ledger/core#42: not checked</span><div class="src">Named in the Depends-On line, but your access cannot read that repository, so its state is unknown. It is not shown as "no dependency".</div><div class="src" style="color:#4493f8">Add a GitHub token that can read acme-ledger in the extension settings, or open it on GitHub.</div></div></div>
-      </div>
-      <div class="gut"><span class="mi">⑂</span></div>
-      <div class="mb"><div><b>All checks have passed</b></div><div><span class="btn">Merge pull request ▾</span></div></div>
+  <div class="lbl">Viewport 390 · card 358 px · dark · note hidden</div>
+  <div class="page dark" style="width:390px">
+    <div class="card new w358">
+      <div class="hd"><div class="hm"><span class="ttl">🔗 Dependencies</span><span class="cnt"><span>1 open</span> · <span>1 not checked</span></span></div><span class="tg">⌃</span></div>
+      <div class="row"><span class="ic" style="color:#3fb950">◉</span><div><span class="t">Ledger export times out</span> <span class="num">#212</span> <span class="pill p-open">◉ Open</span><span class="src">Blocks #208 (Refund report), which this pull request closes</span></div></div>
+      <div class="row"><span class="ic" style="color:#d29922">ⓘ</span><div><span class="t">acme-ledger/<wbr>core#42: not checked</span><span class="src">Named in the Depends-On line, but your access cannot read that repository, so its state is unknown. It is not shown as "no dependency".</span><span class="src" style="color:#4493f8">Add a GitHub token that can read acme-ledger in the extension settings, or open it on GitHub.</span></div></div>
     </div>
   </div>
 </div>
-<div>
-  <div class="lbl">Light 390 · note hidden, counts wrap (issue mockup 3, narrow)</div>
-  <div class="page narrow">
-    <div class="card new" style="margin-top:0">
-      <div class="hd"><span>🔗</span><b>Dependencies</b><span class="chev" style="margin-left:auto">⌄</span><span class="cnt">2 open · 1 closed without merge · 1 merged</span></div>
-      <div class="row"><span class="ic" style="color:#1a7f37">⇅</span><div><span class="t">Payments: add the refund endpoint</span> <span class="num">#165</span><br><span class="pill p-open" style="margin:0">Open</span><div class="src">Depends-On line in the description</div></div></div>
-      <div class="row"><span class="ic" style="color:#d1242f">⇅</span><div><span class="t">Payments: refund spike</span> <span class="num">#168</span><br><span class="pill p-closed" style="margin:0">Closed</span><div class="warn" style="margin:0">⚠ Closed without merging: check it is still needed</div><div class="src">Depends-On line in the description</div></div></div>
-      <div class="fold">2 resolved ⌄</div>
-    </div>
-    <div class="mb"><div><b>All checks have passed</b></div></div>
-  </div>
-</div>
-<div>
-  <div class="lbl">All resolved: one collapsed neutral line</div>
-  <div class="page">
-    <div class="tl"><div></div>
-      <div class="card new"><div class="hd neutral"><span>🔗</span><b>Dependencies</b><span class="cnt">All 2 dependencies resolved</span><span class="note">GH Reloaded · shows, does not block the merge</span><span class="chev">›</span></div></div>
-      <div class="gut"><span class="mi">⑂</span></div>
-      <div class="mb"><div><span class="btn">Merge pull request ▾</span></div></div>
-    </div>
-  </div>
+</div></div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<div style="flex:1 1 420px">
+  <div class="lbl">All resolved: one collapsed neutral line (816 px)</div>
+  <div class="card new"><div class="hd neutral"><div class="hm"><span class="ttl">🔗 Dependencies</span><span class="cnt"><span>All 2 dependencies resolved</span></span><span class="note">GH Reloaded · shows, does not block the merge</span></div><span class="tg">⌄</span></div></div>
   <div class="lbl">Nothing found / merged / Files changed</div>
-  <div class="page"><div class="tl"><div></div><div class="small" style="padding-top:16px">No card, no placeholder, no space: the merge box stays where it was.</div><div class="gut"><span class="mi">⑂</span></div><div class="mb"><div><span class="btn">Merge pull request ▾</span></div></div></div></div>
+  <div class="small">No card, no placeholder, no space: the merge box stays where it was.</div>
+</div>
+<div style="flex:1 1 300px">
+  <div class="lbl">Control states</div>
+  <div class="states">
+    <span class="c"><span class="tg">⌃</span>rest</span><span class="c"><span class="tg hover">⌃</span>hover</span><span class="c"><span class="tg press">⌃</span>pressed</span><span class="c"><span class="tg focus">⌃</span>focus</span>
+    <span class="c"><span class="fb">2 resolved ⌄</span>rest</span><span class="c"><span class="fb hover">2 resolved ⌄</span>hover</span><span class="c"><span class="fb focus">Show 2 more ⌄</span>focus</span>
+  </div>
 </div>
 </div>
-<p class="small">The amber header means something is open, needs a check or was not checked; grey means everything found is resolved. Real rendering uses GitHub's octicons (bundled inline SVG) and Primer CSS variables, so light and dark follow GitHub's theme.</p>
 
 <h2>Visual contract</h2>
 <table id="visual-contract">
-  <tr><th>Reference</th><td>The issue's approved mockups 1, 3 and 6a (light, dark, 390 px): one card in the timeline column directly above GitHub's merge box, its left and right edges on the merge box's edges, 16 px above it. Native element copied for the frame: GitHub's merge box (1px <code>--borderColor-default</code> border, 6px radius).</td></tr>
-  <tr><th>Anchor</th><td>The border box of GitHub's merge box: the first bordered box (border-top ≥ 1px, width ≥ 50% of its parent) inside <code>.discussion-timeline-actions</code>, the classic container that holds the merge box. The card's left and right border edges sit on the merge box's left and right border edges, measured at run time, not the <code>.discussion-timeline-actions</code> box itself, which on signed-in pages also holds the merge icon gutter.</td></tr>
-  <tr><th>Width</th><td>Matches the merge box border box: widthShare 1.00 of the merge box width (live, signed-out, the box measures 816 px at 1500, 636 px at 1100, 416 px at 800 and 358 px at 390). No cap of our own.</td></tr>
-  <tr><th>Responsive</th><td>1500 / 1100 / 800: header on one line (icon, title, counts, note, chevron), counts wrap before the note when short of space; rows keep title, number and pill on one line and wrap long titles. Below 544 px (390): the note is hidden, counts wrap under the title, pill and warning wrap under the title as in the 390 mockups. Never horizontal scroll, never overlap.</td></tr>
-  <tr><th>Native controls</th><td>GitHub's merge box, merge button, merge queue, "Convert to draft" line and comment box keep their size and stay untouched (no style, attribute or listener of ours); they only move down by the card height plus 16 px. Nothing is added to the page header or the sidebar. Unacceptable: a narrowed, clipped, disabled or hidden merge box.</td></tr>
-  <tr><th>Evidence</th><td>Live anonymous probe of public pull requests (cli/cli) at 1500 / 1100 / 800 / 390: <code>.discussion-timeline-actions</code> found, 2px top border, first child 16px margin, first bordered box 18 px below its top with the widths above; the native stack badge and the Development field also observed live. Signed-in merge box: <b>Not verified on live github.com</b> (no signed-in session in the factory), the maintainer checks the card edges against the merge box there. Fixture tests separately: <code>pr-dependencies-layout.spec.js</code> on a fixture that mirrors the live geometry, with and without the signed-in icon gutter. Before and after are compared at the same state and the same viewport.</td></tr>
-  <tr><th>Expected</th><td>dxLeft = card.left − mergeBox.left = 0 ±1px and dxRight = card.right − mergeBox.right = 0 ±1px (widthShare 1.00 ±0.01) at every width; card top − container top = 18 ±1px (where the merge box was before); gap card bottom → merge box top = 16 ±1px; merge box width before = after ±1px; card radius 6px, border 1px; no horizontal overflow at 390 (scrollWidth = clientWidth); nothing found → merge box top before = after ±0px.</td></tr>
+  <tr><th>Reference</th><td>The issue's approved mockups 1, 3 and 6a (light, dark, 390 px): one card in the timeline column directly above GitHub's merge box, its left and right edges on the merge box's edges, 16 px above it. Native element copied for the frame: GitHub's merge box (1px <code>--borderColor-default</code> border, 6px radius). Native element copied for the controls: GitHub's small invisible button (icon-only for the collapse button, text for the fold buttons).</td></tr>
+  <tr><th>Anchor</th><td>The border box of GitHub's merge box: the first bordered box (border-top ≥ 1px, width ≥ 50% of its parent) inside <code>.discussion-timeline-actions</code>. The card's left and right border edges sit on the merge box's left and right border edges, measured at run time, not the <code>.discussion-timeline-actions</code> box, which on signed-in pages also holds the merge icon gutter. Inside the card, the fold buttons' label starts at the visible text start of the row titles (16 + 16 + 8 = 40 px from the card's inner left edge).</td></tr>
+  <tr><th>Width</th><td>Matches the merge box border box: widthShare 1.00 of the merge box width (live, signed-out: 816 px at 1500, 636 px at 1100, 416 px at 800, 358 px at 390; 513 / 511 px at 545 / 543 derived from the single-column layout, viewport − 32, to be confirmed live). No cap of our own.</td></tr>
+  <tr><th>Responsive</th><td>See the behaviour table below, measured on a prototype of the planned CSS at the merge-box widths. 1500: header on one line. 1100: the note wraps to line 2, right-aligned. 800 (card 416 px): three header lines, title / counts / note, because title + counts need about 394 px of the 346 px available. 545: note on line 2. 543 and 390: note hidden (viewport below 544 px); 390: counts on line 2. The collapse button stays on line 1 at the right edge at every width. Never horizontal scroll, never a clipped or split pill or number, never overlap.</td></tr>
+  <tr><th>Native controls</th><td>GitHub's merge box, merge button, merge queue, "Convert to draft" line and comment box keep their size and stay untouched (no style, attribute or listener of ours); they only move down by the card height plus 16 px. The collapse button copies GitHub's small invisible icon button (28 × 28, 6px radius, 1px transparent border, muted icon; the measurement already used for #156); the fold buttons copy the small invisible text button (28 px high, 0 8px padding, 12px / 500). Nothing is added to the page header or the sidebar. Unacceptable: a narrowed, clipped, disabled or hidden merge box; a collapse button squeezed below 28 × 28 or pushed to another line.</td></tr>
+  <tr><th>Evidence</th><td>Live anonymous probe of public cli/cli pull requests at 1500 / 1100 / 800 / 390 in revision 1 (container, merge-box widths, Development field, native stack badge). Header and row wrapping measured in revision 2 on a prototype of the planned CSS in Chrome with GitHub's font stack at those merge-box widths (the browser in this planning session could not reach github.com, so 545 / 543 and the native controls were not re-measured live: the Developer measures them with Probes 3 and 4 before and after). Signed-in merge box and Overview layout: <b>Not verified on live github.com</b> (no signed-in session in the factory). Fixture tests separately: <code>pr-dependencies-layout.spec.js</code> on a fixture that mirrors the live geometry, with and without the signed-in icon gutter, same state and viewport before and after.</td></tr>
+  <tr><th>Expected</th><td>dxLeft = card.left − mergeBox.left = 0 ±1px and dxRight = card.right − mergeBox.right = 0 ±1px (widthShare 1.00 ±0.01) at every width; gap card bottom → merge box top = 16 ±1px; merge box width before = after ±1px; card radius 6px, border 1px; card and every row scrollWidth = clientWidth, document scrollWidth unchanged; collapse button 28 × 28 ±0, right edge = card inner right − 8 ±1px, vertical centre = title centre ±2px; fold button 28 px high, label start = row title text start ±1px; every pill and <code>#N</code> fully inside its row (one line box each); nothing found → merge box top before = after ±0px.</td></tr>
 </table>
+
+<h3>Behaviour by width and variant</h3>
+<p class="small">Measured on the prototype (macOS system font of GitHub's stack; text widths: "Dependencies" + icon 116 px, <code>2 open · 1 closed without merge · 1 merged</code> 270 px, note 278 px, all at 12/14 px). Space for header items = card − 2 border − 24 padding − 28 button − 8 gap. CI fonts are wider, so tests assert the rules and the robust cases (marked ✓), not every line count.</p>
+<div class="scroll"><table class="wide">
+  <tr><th>Viewport (card)</th><th>Expanded card header (4 counts)</th><th>Collapsed card</th><th><code>All N dependencies resolved</code></th><th>Long title (79 chars)</th><th>Cross-repo <code>owner/repo#N</code></th><th>Row with warning</th><th>Not-checked row</th></tr>
+  <tr><td>1500 (816)</td><td>One line: icon, title, counts, note right-aligned, button ✓ (48 px). 8 counts: counts wrap to lines 2–3, note last.</td><td>The same header, button chevron down, no rows, no bottom border</td><td>One neutral line with note and button ✓</td><td>One line, <code>#N</code> and pill follow (58 px)</td><td>One line</td><td>Title, number, pill, warning on one line, source below (59 px)</td><td>Title 1 line, reason 2, remedy 1 (97 px)</td></tr>
+  <tr><td>1100 (636)</td><td>Line 1: title + counts; note line 2, right-aligned (68 px)</td><td>Same header</td><td>One line</td><td>Title wraps to 2 lines; <code>#N</code> + pill end line 2</td><td>One line</td><td>Warning moves whole to line 2 (79 px)</td><td>Reason 3 lines (117 px)</td></tr>
+  <tr><td>800 (416)</td><td>Three lines: title / counts / note ✓ (84 px). "1 open": title + counts / note</td><td>Same header</td><td>Line 1: title + text; note line 2</td><td>2 lines, pill on line 2</td><td>Pill moves to line 2 (78 px); <code>#12345</code> stays whole</td><td>Warning on its own line (99 px)</td><td>Reason 4 lines (157 px)</td></tr>
+  <tr><td>545 (513)</td><td>Line 1: title + counts; note line 2 (68 px)</td><td>Same header</td><td>Note line 2</td><td>2 lines</td><td>One line or pill on line 2</td><td>Warning own line</td><td>117 px</td></tr>
+  <tr><td>543 (511)</td><td>Note hidden ✓; one line (48 px)</td><td>Same header</td><td>One line, no note</td><td>2 lines</td><td>As 545</td><td>As 545</td><td>As 545</td></tr>
+  <tr><td>390 (358)</td><td>Note hidden ✓; title line 1, counts line 2 ✓ (64 px); 8 counts: 3 lines</td><td>Same header</td><td>One line, no note</td><td>3 lines, pill on line 3 (98 px)</td><td>Ref breaks only after <code>/</code>; pill line 2 ✓</td><td>Warning own line, wraps inside (119 px)</td><td>177 px, every text wraps</td></tr>
+  <tr><td class="never">Never, at any width</td><td colspan="7" class="never">Horizontal overflow of the card, a row or the page; a pill split, clipped or detached from its row; <code>#N</code> split (only the <code>owner/repo</code> part may break, after the <code>/</code>); a count segment split ("1 closed without merge" stays whole); header items overlapping each other or the button; the button leaving line 1 or shrinking; the title "Dependencies" wrapping.</td></tr>
+</table></div>
+<p class="small"><b>Wrap order in the header:</b> 1. the note drops to its own line (right-aligned); 2. the counts drop below the title; 3. the counts wrap between segments; 4. below 544 px of viewport the note is hidden. <b>In a row:</b> the title wraps between words (unbroken strings anywhere); <code>#N</code> stays whole after the title; the pill stays whole and moves to the next line; the warning moves to its own line whole and wraps inside only when wider than the line; source and not-checked texts wrap normally.</p>
+
+<h3>Interactive controls</h3>
+<table>
+  <tr><th>Control</th><th>Native reference and size</th><th>States</th><th>ARIA and keyboard</th></tr>
+  <tr><td>Collapse button (header, right)</td><td>Small invisible icon button: 28 × 28, 6px radius, 1px transparent border, 16px chevron octicon in <code>--fgColor-muted</code>; no margin (the header grid gap spaces it)</td><td>Hover <code>--control-transparent-bgColor-hover</code> (fallback <code>rgba(208,215,222,.32)</code>); pressed <code>--control-transparent-bgColor-active</code> (<code>.48</code>); keyboard focus 2px solid <code>--focus-outlineColor</code> (<code>#0969da</code>) offset −2px, on <code>:focus-visible</code> only; chevron up when expanded, down when collapsed</td><td><code>&lt;button type="button"&gt;</code>, <code>aria-expanded</code> true/false, <code>aria-controls</code> = id of the rows region, accessible name from <code>aria-labelledby</code> = title + counts ("Dependencies 2 open · …"). Enter and Space toggle (native button). Focus stays on the button.</td></tr>
+  <tr><td><code>N resolved</code></td><td>Small invisible text button: 28 px high, 0 8px padding, 6px radius, 1px transparent border, 12px / 500, <code>font-family: inherit</code>, <code>--fgColor-accent</code>, 16px chevron after a 4px gap; in a fold row whose left padding puts the label on the row-title text start</td><td>Same hover, pressed and focus as above (background, never underline or brightening)</td><td><code>aria-expanded</code>, <code>aria-controls</code> = id of the resolved group; name = its visible text. Enter and Space; label constant, chevron flips.</td></tr>
+  <tr><td><code>Show N more</code></td><td>Same as <code>N resolved</code></td><td>Same</td><td><code>aria-expanded</code>, <code>aria-controls</code> = id of the folded unresolved/check-needed group; same keyboard</td></tr>
+  <tr><td>Row links (title, <code>#N</code>), remedy link</td><td>GitHub links (<code>--fgColor-default</code> title, <code>--fgColor-muted</code> number, <code>--fgColor-accent</code> remedy)</td><td>Underline on hover; focus ring as above, offset 1px</td><td>Native <code>&lt;a&gt;</code>, reachable by Tab in reading order</td></tr>
+</table>
+<p class="small"><b>Colour is never the only signal:</b> every state pill is an octicon + text (Open, Draft, Closed, Merged), every warning is the triangle + text, every not-checked row is the info icon + text, and the amber header always carries counts in words naming what is open, needs a check or was not checked (a neutral header names only merged / completed or "All N dependencies resolved").</p>
 
 <h2>Route matrix</h2>
 <table>
@@ -135,7 +156,7 @@
   <tr><td>Merged or closed pull request (header state label <i>Merged</i>/<i>Closed</i>)</td><td>None</td><td>None (state read from the page before any request)</td></tr>
   <tr><td>Merged or closed while the page is open</td><td>Removed with the merge box (state label change or merge box gone)</td><td>None more</td></tr>
   <tr><td>Overview layout (no <code>.discussion-timeline-actions</code>)</td><td>None, page untouched (issue design note 6 degraded result)</td><td>None</td></tr>
-  <tr><td>A → B → A, browser back/forward, reload</td><td>At most one card, always for the pull request in the address bar</td><td>Reused for 5 min per tab and pull request</td></tr>
+  <tr><td>A → B → A, browser back/forward, reload</td><td>At most one card, always for the pull request in the address bar; collapse state not kept</td><td>Reused for 5 min per tab and pull request</td></tr>
 </table>
 
 <h2>How it works</h2>
@@ -144,11 +165,12 @@
   <rect x="8" y="10" width="270" height="160" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
   <text x="20" y="30" font-weight="600" font-size="12">Page (content script)</text>
   <text x="20" y="50">page.js reads, with 0 requests:</text>
-  <text x="28" y="70">• route: Conversation of /o/r/pull/N</text>
-  <text x="28" y="90">• header state label: Open / Draft</text>
-  <text x="28" y="110">• native stack badge: yes / no / unknown</text>
-  <text x="28" y="130">• Development: closing issues, titles</text>
-  <text x="28" y="150">• mount: .discussion-timeline-actions</text>
+  <text x="28" y="68">• route: Conversation of /o/r/pull/N</text>
+  <text x="28" y="86">• header state label: Open / Draft</text>
+  <text x="28" y="104">• base branch (header), stack badge</text>
+  <text x="28" y="122">• Development: closing issues, titles</text>
+  <text x="28" y="140">• description phrases (rendered text)</text>
+  <text x="28" y="158">• mount: .discussion-timeline-actions</text>
   <rect x="338" y="10" width="320" height="160" rx="6" fill="#fff" stroke="#0969da"/>
   <text x="350" y="30" font-weight="600" font-size="12">background/pr-dependencies.js</text>
   <text x="350" y="50">1. GET pulls/N → body, base, default branch</text>
@@ -173,7 +195,7 @@
   <text x="20" y="216" font-weight="600" font-size="12">model.js (pure)</text>
   <text x="130" y="216">dedupe owner/repo#N · group: unresolved → check needed → not checked → resolved · counts text</text>
   <text x="130" y="234">fold: 5 rows, "N resolved", "Show N more" · tone amber / grey · "All N dependencies resolved" line</text>
-  <text x="130" y="252">→ content.js renders once, after every signal has ended</text>
+  <text x="130" y="252">→ content.js renders once, after every signal has ended (each ends as rows, nothing, or a not-checked row)</text>
   <path d="M140 170V193" stroke="#59636e" marker-end="url(#a)"/>
 </svg></div>
 
@@ -183,9 +205,34 @@
   <tr><td>Mount point</td><td><code>.discussion-timeline-actions</code>; card inserted as its first child, before an element marked <code>[data-ghr-merge-blockers]</code> if the other panel exists</td><td>Classic Rails class, not a CSS module; present signed-in and signed-out. Missing → nothing, retry next scan (no fallback container).</td></tr>
   <tr><td>Merge box edges</td><td>First bordered box (border-top ≥ 1px, width ≥ 50%) in that container</td><td>Measured, not a class: works with and without the icon gutter. Re-measured on resize.</td></tr>
   <tr><td>Open / draft</td><td>Visible text of the header state label (<code>[class*="StateLabel"]</code>): Open, Draft, Merged, Closed</td><td>Live: <code>prc-StateLabel-StateLabel-…</code>. Unknown text → wait, never request.</td></tr>
+  <tr><td>Base branch (page)</td><td>In the header sentence "… into <i>base</i> from <i>head</i>", the first link whose <code>href</code> is <code>/&lt;o&gt;/&lt;r&gt;/tree/…</code></td><td>Used only when the first REST read fails (request limit, timeout, access) to decide whether a base-branch candidate can be ruled out; the REST value wins otherwise.</td></tr>
   <tr><td>Native stack</td><td><code>button[aria-label^="Navigate pull request stack"]</code>, then <code>[class*="stackBadge"]</code></td><td>Live on a public native stack: <code>stackBadge__&lt;hash&gt;</code>, aria-label "Navigate pull request stack, position 3 of 8". Header present without badge = no stack. Tested on both namings (<code>stackBadge__x</code>, <code>StackBadge-module__stackBadge--x</code>).</td></tr>
   <tr><td>Closing issues</td><td>Sidebar item whose heading text is <i>Development</i>; its <code>a[data-hovercard-type="issue"]</code> links (href → owner/repo#M, text → title)</td><td>Live: present signed-out; heading with no issue link = checked, none (issue design note 3).</td></tr>
   <tr><td>Description change</td><td>Text signature of the first <code>.js-comment-body</code> in the opening comment</td><td>Changed in place → cached result dropped, evaluated again.</td></tr>
+</table>
+
+<h3>Failure table: every read ends as data or as a not-checked row</h3>
+<p class="small">No read failure ever becomes "no dependency", "no stack" or "no closing issue". The shared <code>safeDeps</code> helper (which turns a failure into "no data") is not used here. Causes are classified from the response: request limit = 403/429 with <code>x-ratelimit-remaining: 0</code> or a GraphQL <code>RATE_LIMITED</code> error; access = 401, 403, 404 on another repository's <code>GET repos</code>, an SSO header, or a GraphQL <code>FORBIDDEN</code> / <code>NOT_FOUND</code> error; error = 5xx, unreadable JSON, any other GraphQL error (e.g. an undefined field), or a field missing from the answer; timeout = no answer in 10 s.</p>
+<table>
+  <tr><th>Read</th><th>Failure</th><th>What the card shows</th></tr>
+  <tr><td>(b) <code>GET issues/N</code> of a reference</td><td>404/410 in a readable repository · other repository unreadable · limit · timeout · error</td><td><code>&lt;ref&gt;: not found</code> (check needed) · access row (<code>&lt;ref&gt;: not checked</code>, token remedy) · request-limit row · <code>&lt;ref&gt;: not checked</code> / "GitHub did not answer in time." · <code>&lt;ref&gt;: not checked</code> / "GitHub could not be read." / "Reload the page to check again."</td></tr>
+  <tr><td>(a) <code>GET pulls?head=…</code></td><td>limit · timeout · error</td><td>request-limit row · <code>Base branch &lt;branch&gt;: not checked</code> / timeout text · same title / "GitHub could not be read." / reload remedy. Never "no base-branch dependency".</td></tr>
+  <tr><td>(a) GraphQL <code>stack</code> (token, badge unknown, candidate #N)</td><td>HTTP error, <code>errors[]</code> (undefined field, <code>FORBIDDEN</code>, <code>NOT_FOUND</code>), <code>pullRequest</code> null, field <code>stack</code> missing · limit · timeout</td><td>The stack row: <code>#N: not checked</code> / "This pull request is based on its branch, &lt;branch&gt;, and it could not be checked whether it is a GitHub stack." / remedy by cause: access → "Check that your GitHub token can read &lt;owner&gt; in the extension settings."; error → "Reload the page to check again."; limit → reason "The request limit was reached before it could be checked whether it is a GitHub stack." with the limit remedy; timeout → "GitHub did not answer in time." Only <code>stack: null</code> without errors means "not a stack".</td></tr>
+  <tr><td>(c) GraphQL <code>closingIssuesReferences</code> (token, sidebar unreadable)</td><td>HTTP error, <code>errors[]</code>, <code>pullRequest</code> null, field missing · access · limit · timeout</td><td><code>Issues closed by this pull request: not checked</code> with the reason of the cause: error → "GitHub could not be read." / "Reload the page to check again."; access → "Their blockers could not be read with the current access."; limit → "The request limit was reached before their blockers could be read."; timeout → "GitHub did not answer in time." Only <code>nodes: []</code> without errors means "none" (pages of 50 read until <code>hasNextPage</code> is false). Shown only on a card that renders for another row (issue rule).</td></tr>
+  <tr><td>(c) <code>GET issues/M/dependencies/blocked_by</code></td><td>403/404/410 · limit · timeout · error</td><td>The same closed-issues row, reason of the cause (access / limit / timeout / error), same visibility rule</td></tr>
+  <tr><td>Signed-out, badge unknown, candidate #N</td><td>No GraphQL without a token</td><td>The stack row with the issue's token remedy "Add a GitHub token in the extension settings to check it."</td></tr>
+  <tr><td>First read <code>GET pulls/N</code></td><td>limit · timeout · access</td><td>See the request-limit table: one <code>Dependencies not checked</code> row with the reason of the cause, when a candidate cannot be ruled out</td></tr>
+</table>
+
+<h3>Request limit for a hand-stacked pull request</h3>
+<p class="small">The issue shows the limit row "only when a candidate is known (a reference in the description, or a base branch other than the repository's default branch)". The base branch is read from the page; the default branch is known without a request when the page exposes it, or from an earlier read of the same repository in this tab (5 min). A candidate is ruled out only when both are known and equal and the rendered description has no phrase.</p>
+<table>
+  <tr><th>Where the limit (or the 10 s timeout) hits</th><th>Hand-stacked pull request, no reference</th><th>Shown</th></tr>
+  <tr><td>Read 1, <code>GET pulls/N</code></td><td>Base (page) ≠ default (known) → candidate; default unknown → cannot be ruled out</td><td><code>Dependencies not checked: GitHub request limit reached</code> with reset time and remedy (timeout: <code>Dependencies not checked</code> / "GitHub did not answer in time." / reload). Base = default known and no phrase → nothing.</td></tr>
+  <tr><td>Read 2, <code>GET pulls?head=o:base</code></td><td>Base ≠ default known from read 1</td><td>Request-limit row (timeout: <code>Base branch &lt;branch&gt;: not checked</code>)</td></tr>
+  <tr><td>GraphQL <code>stack</code> (token)</td><td>Candidate #N known</td><td>Stack row with the limit reason (failure table)</td></tr>
+  <tr><td>Later reads (references, closing issues)</td><td>Rows already found are kept</td><td>Found rows + the matching not-checked row; the header counts it</td></tr>
+  <tr><td>Access failure on read 1 (repository unreadable through the API)</td><td>Candidate only when a phrase is present or base ≠ default is known</td><td><code>Dependencies not checked</code> / access reason / token remedy; default unknown and no phrase → nothing (a lasting condition: it would label every pull request of that repository)</td></tr>
 </table>
 
 <h3>Request budget (signed-out, one pull request page load)</h3>
@@ -201,34 +248,37 @@
 <h2>Changes by file</h2>
 <table>
   <tr><th>File</th><th>Change</th><th>Why</th></tr>
-  <tr><td><code>background/pr-dependencies.js</code> (new)</td><td><code>MESSAGE_TYPE = "PR_DEPENDENCIES_FETCH"</code>; reads the three signals; exported pure helpers <code>parseReferences(body, owner, repo)</code> (ignores fenced and inline code, self references), <code>classifyTarget(json)</code> (state table of the issue), <code>notCheckedRow(cause)</code></td><td>Server side of the feature</td></tr>
+  <tr><td><code>background/pr-dependencies.js</code> (new)</td><td><code>MESSAGE_TYPE = "PR_DEPENDENCIES_FETCH"</code>; reads the three signals; exported pure helpers <code>parseReferences(body, owner, repo)</code> (ignores fenced and inline code, self references), <code>classifyTarget(json)</code> (state table of the issue), <code>classifyFailure(err)</code> (limit / access / error / timeout, REST and GraphQL), <code>notCheckedRow(kind, cause, ctx)</code></td><td>Server side; failures are data, never "none"</td></tr>
   <tr><td><code>background.js</code> ⚑ shared</td><td>Import and add to <code>FEATURES</code></td><td>Router</td></tr>
   <tr><td><code>lib/github-api.js</code> ⚑ shared</td><td><code>rateInfo</code> also returns <code>limit</code> (<code>x-ratelimit-limit</code>), carried on errors</td><td>The limit row names 60 signed-out or the token's limit</td></tr>
-  <tr><td><code>features/pr-dependencies/page.js</code> (new)</td><td>Page reading of the anchors table, <code>globalThis.GHPD_PAGE</code></td><td>Kept apart so tests cover each anchor</td></tr>
-  <tr><td><code>features/pr-dependencies/model.js</code> (new)</td><td>Pure: copy, grouping, order, counts, fold, tone; <code>globalThis.GHPD_MODEL</code></td><td>Unit-testable rules</td></tr>
-  <tr><td><code>features/pr-dependencies/content.js</code>, <code>content.css</code>, <code>README.md</code> (new)</td><td>Scan on Turbo events and a path poll; one card keyed by <code>o/r#N</code>; stale answers dropped; 5-min per-tab cache; bundled octicons; Primer variables; note hidden below 544 px</td><td>Rendering and navigation</td></tr>
+  <tr><td><code>features/pr-dependencies/page.js</code> (new)</td><td>Page reading of the anchors table (base branch and default branch from the page included), <code>globalThis.GHPD_PAGE</code></td><td>Kept apart so tests cover each anchor</td></tr>
+  <tr><td><code>features/pr-dependencies/model.js</code> (new)</td><td>Pure: copy, grouping, order, counts, fold, tone, candidate rule of the request-limit table; <code>globalThis.GHPD_MODEL</code></td><td>Unit-testable rules</td></tr>
+  <tr><td><code>features/pr-dependencies/content.js</code>, <code>content.css</code>, <code>README.md</code> (new)</td><td>Scan on Turbo events and a path poll; one card keyed by <code>o/r#N</code>; stale answers dropped; 5-min per-tab cache; bundled octicons; Primer variables; grid header and wrap rules of the behaviour table; controls of the controls table; note hidden below 544 px</td><td>Rendering and navigation</td></tr>
   <tr><td><code>manifest.json</code> ⚑ shared</td><td>Add the three scripts and the CSS to the existing <code>https://github.com/*</code> entry (Turbo reaches pull requests from any page)</td><td>No new permission or host</td></tr>
   <tr><td><code>options/options.html</code>, <code>options.js</code>, <code>token-requirements.js</code> ⚑ shared</td><td>Switch <code>ghpdEnabled</code> (default on), no Configure link; requirement entry types <code>pulls</code>, <code>issues</code> (optional token, existing types)</td><td>Settings conventions</td></tr>
   <tr><td><code>README.md</code>, <code>PRIVACY.md</code>, <code>screenshots/pr-dependencies.svg</code></td><td>Feature entry (signals, read-only, budget, optional token); reads listed in PRIVACY (no new storage); mockup SVG</td><td>Docs in sync</td></tr>
-  <tr><td>Tests</td><td>See the test plan; fixtures <code>pr-conversation-open.html</code> (from the live markup, header + timeline end + merge box with icon gutter + Development) with transforms for draft, merged, closed, stack badge, signed-out box, Overview (no container)</td><td>Acceptance criteria</td></tr>
+  <tr><td>Tests</td><td>See the test plan; fixtures <code>pr-conversation-open.html</code> (from the live markup, header + timeline end + merge box with icon gutter + Development) with transforms for draft, merged, closed, stack badge, signed-out box, Overview (no container); fixture width per viewport mirrors the measured merge-box widths</td><td>Acceptance criteria</td></tr>
 </table>
 
 <h2>Data, permissions, privacy</h2>
-<p>No new permission, host, scope or token type. Reads only, through the existing client and the optional saved token: the pull request, open pull requests filtered by head, each referenced target, <code>blocked_by</code> of each closing issue, and with a token GraphQL queries (<code>closingIssuesReferences</code>, <code>stack</code>). Nothing stored: the 5-minute reuse lives in the tab's memory. One new storage key, the switch <code>ghpdEnabled</code>. <code>PRIVACY.md</code> lists the reads. Token permissions: none.</p>
+<p>No new permission, host, scope or token type. Reads only, through the existing client and the optional saved token: the pull request, open pull requests filtered by head, each referenced target, <code>blocked_by</code> of each closing issue, and with a token GraphQL queries (<code>closingIssuesReferences</code>, <code>stack</code>). Nothing stored: the 5-minute reuse (and the remembered default branch) lives in the tab's memory. One new storage key, the switch <code>ghpdEnabled</code>. <code>PRIVACY.md</code> lists the reads. Token permissions: none.</p>
 
 <h2>Test plan</h2>
 <table>
   <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
-  <tr><td>Explicit reference, open</td><td>e2e fixture</td><td><code>pr-dependencies.spec.js</code> › Depends-On #N open: one row, link, Open pill, source, amber header "1 open"</td></tr>
+  <tr><td>Explicit reference, open</td><td>e2e fixture</td><td><code>pr-dependencies.spec.js</code> › Depends-On #N open: one row, link, Open pill (icon + text), source, amber header "1 open"</td></tr>
   <tr><td>Phrases and forms</td><td>unit + e2e</td><td><code>pr-dependencies-background.test.js</code> › parseReferences (each form, phrase without ref, duplicates, code spans, self); e2e three forms → three rows</td></tr>
   <tr><td>Via a closed issue</td><td>e2e</td><td><code>pr-dependencies.spec.js</code> › Development #M blocked by open #K → "Blocks #M (title), which this pull request closes"</td></tr>
   <tr><td>Mixed states</td><td>unit + e2e</td><td><code>pr-dependencies-model.test.js</code> › order and counts; e2e four refs → order and header text</td></tr>
   <tr><td>Many dependencies</td><td>unit + e2e</td><td>model › fold "N resolved", "Show 2 more" with 7 open, not-checked rows visible, "All N dependencies resolved"</td></tr>
   <tr><td>Manual stack / Native stack</td><td>e2e</td><td><code>pr-dependencies.spec.js</code> › base = head of open #N without badge → base-branch row; with badge (both namings) → no row and no list request; explicit ref still listed</td></tr>
   <tr><td>Not verifiable (access, limit, 10 s)</td><td>e2e + unit</td><td><code>pr-dependencies-states.spec.js</code> › 404 repo → access row; 403 rate limit → limit row with reset time and 60 / token limit; hanging read → "GitHub did not answer in time." (one real 10 s test; unit with a short injected timeout); closed-issues row only with another row</td></tr>
+  <tr><td>GraphQL failures (review finding)</td><td>unit + e2e</td><td>unit › <code>classifyFailure</code> for HTTP 502, <code>errors[]</code> undefined field, <code>FORBIDDEN</code>, <code>NOT_FOUND</code>, <code>RATE_LIMITED</code>, <code>pullRequest</code> null, missing field. <code>pr-dependencies-states.spec.js</code> › with a token: <code>stack</code> query answers an undefined-field error / <code>FORBIDDEN</code> / no <code>stack</code> key → the stack row, never the base-branch row hidden and never "no stack"; <code>closingIssuesReferences</code> answers an error / <code>FORBIDDEN</code> / no key, with a reference present → the closed-issues row with the matching reason, never "no closing issue"; <code>stack: null</code> and <code>nodes: []</code> → no row</td></tr>
+  <tr><td>Request limit, hand-stacked (review finding)</td><td>unit + e2e</td><td>model › candidate rule (base ≠ default, default unknown, base = default, phrase). <code>pr-dependencies-states.spec.js</code> › signed-out, base ≠ default, no reference: limit on read 1 → limit row; default unknown → limit row; base = default and no phrase → nothing; limit on read 2 → limit row; timeout on read 1 → "GitHub did not answer in time."</td></tr>
   <tr><td>Nothing found</td><td>e2e</td><td><code>pr-dependencies-layout.spec.js</code> › no card, merge box top unchanged; signed-out, no candidate, unreadable Development → nothing</td></tr>
   <tr><td>Never blocks, never writes</td><td>e2e</td><td>all specs assert every API request is GET (or a GraphQL body without <code>mutation</code>); merge box markup and listeners unchanged</td></tr>
-  <tr><td>Themes and widths</td><td>e2e</td><td><code>pr-dependencies-layout.spec.js</code> › light/dark colours from Primer variables; 1500/1100/800/390 edges, widthShare, gaps, note hidden below 544 px, no overflow</td></tr>
+  <tr><td>Themes and widths (behaviour table)</td><td>e2e</td><td><code>pr-dependencies-layout.spec.js</code> › at 1500 / 1100 / 800 / 545 / 543 / 390, light and dark, with the expanded 4-count card, the collapsed card, the "All N resolved" line, a 79-char title, <code>acme-ledger-platform/payments-core#12345</code>, a warning row and a not-checked row: card and rows <code>scrollWidth</code> = <code>clientWidth</code>, document scrollWidth unchanged; each pill and <code>#N</code> one line box inside its row; no rect overlap among header items and the button; button 28 × 28 on line 1 at the right; note visible ≥ 545, hidden ≤ 543; robust cases ✓ asserted exactly (1500 "1 open" one line; 800 counts below title and note below counts; 390 counts below title); edges, widthShare, 16 px gap; colours from Primer variables</td></tr>
+  <tr><td>Controls (review finding)</td><td>e2e</td><td><code>pr-dependencies-controls.spec.js</code> › size, radius, border, padding, font of the collapse and fold buttons against the controls table; hover and pressed backgrounds; focus reached by pressing <code>Tab</code> from the preceding element (never <code>element.focus()</code> alone) → <code>outline</code> 2px solid rgb(9,105,218), offset −2px; Enter and Space toggle <code>aria-expanded</code> and the <code>hidden</code> state of the region named by <code>aria-controls</code>; focus stays on the button; accessible name via <code>getByRole('button', { name: /^Dependencies/ })</code>; fold label start = row title start ±1px</td></tr>
   <tr><td>Coexistence</td><td>e2e</td><td><code>pr-dependencies-layout.spec.js</code> › a <code>[data-ghr-merge-blockers]</code> stub → order card, panel, merge box</td></tr>
   <tr><td>Overview layout</td><td>e2e</td><td>fixture without the container → no card, no error</td></tr>
   <tr><td>Request budget</td><td>e2e</td><td><code>pr-dependencies-states.spec.js</code> › one reference, no closing issue, signed-out → ≤ 4 requests counted</td></tr>
@@ -237,18 +287,20 @@
   <tr><td>Loading</td><td>e2e</td><td>delayed API: no card and merge box top unchanged while in flight</td></tr>
   <tr><td>Merged or closed</td><td>e2e</td><td>merged and closed fixtures → no card, 0 requests; state label switched to Merged → card removed</td></tr>
   <tr><td>Target not found</td><td>e2e</td><td>404 in own repo → "#N: not found" row, no remedy, "1 not found"; other repo 404 + repo 404 → access row</td></tr>
-  <tr><td>Anchors, old and new naming</td><td>e2e</td><td>primary container asserted; stack badge on both namings; card not inserted elsewhere when the container is missing</td></tr>
+  <tr><td>Anchors, old and new naming</td><td>e2e</td><td>primary container asserted; stack badge on both namings; base-branch link of the header; card not inserted elsewhere when the container is missing</td></tr>
   <tr><td>Feature switch</td><td>e2e</td><td><code>pr-dependencies.spec.js</code> › switch off → no card, no request; <code>options-layout.spec.js</code> switch count</td></tr>
 </table>
-<p class="small"><b>Live check (planning):</b> anonymous probes of public cli/cli pull requests: <code>.discussion-timeline-actions</code> geometry at four widths, the Development field with one closing issue and with none, and the native stack badge on a pull request in an 8-entry stack. The signed-in merge box and the Overview layout cannot be opened anonymously: Not verified on live github.com, listed for the maintainer in the pull request.</p>
+<p class="small"><b>Live check (planning):</b> revision 1 probed public cli/cli pull requests anonymously: <code>.discussion-timeline-actions</code> geometry at four widths, the Development field with one closing issue and with none, the native stack badge in an 8-entry stack. Revision 2 could not reach github.com from the planning browser; its wrapping numbers come from a prototype at those widths. Still to measure live by the Developer: merge-box width at 545 / 543, the small invisible buttons (Probe 3), whether the page exposes the default branch, and the card against the merge box after the change (Probe 4). Signed-in merge box and Overview layout: Not verified on live github.com, listed for the maintainer in the pull request.</p>
 
 <h2>Assumptions (product details the issue leaves open)</h2>
 <ul class="tight">
   <li>Mount inside <code>.discussion-timeline-actions</code>, aligned to the measured merge box - rejected: anchoring on the "Merge pull request" button text, because reviewers without merge rights see no such button.</li>
   <li>Native stack = GitHub's header stack badge (seen live), confirmed by GraphQL <code>stack</code> with a token only when a base-branch candidate exists and the badge state is unknown - rejected: a stack map above the merge box, because the live page has none (the mockup's placeholder).</li>
   <li>One REST read of the pull request per open pull request load (raw description, base, default branch) - rejected: parsing the rendered description, because a missing <code>#N</code> is not linked there and the raw line is lost.</li>
-  <li>When that first read hits the request limit, the limit row shows only if the rendered description contains one of the phrases - rejected: guessing the default branch by name.</li>
-  <li>A private repository unreadable without a token, with a phrase in the description: one row <code>Dependencies not checked</code> / access reason / token remedy - rejected: nothing, because the issue forbids hiding an unread dependency.</li>
+  <li><b>Changed in revision 2:</b> when the first read hits the request limit or times out, the <code>Dependencies not checked</code> row shows when the rendered description has a phrase, or the base branch on the page differs from the default branch, or the default branch is not known without a request - rejected: phrases only, because a hand-stacked pull request with no reference would then render nothing while its dependency was never checked; and guessing the default branch by name.</li>
+  <li>A repository unreadable through the API on the first read: the access row shows when a phrase is present or base ≠ default is known - rejected: also when the default branch is unknown, because that lasting condition would label every pull request of the repository.</li>
+  <li><b>New in revision 2:</b> a GitHub error that is neither access, limit nor timeout (5xx, GraphQL error, field missing) gives the reason "GitHub could not be read." with "Reload the page to check again." - rejected: reusing the access text, because the issue wants the reason to match the cause.</li>
+  <li><b>New in revision 2:</b> the collapse button's accessible name is the title plus the counts, and the fold buttons keep a constant label with <code>aria-expanded</code> - rejected: labels that change with the state ("Hide…"), because a disclosure's name should not change.</li>
   <li>An unknown future <code>state_reason</code> → "Closed: check it is still needed", counted as reason unknown - rejected: resolved, because the issue never resolves without proof.</li>
   <li>Switch on by default - rejected: off, because the card is read-only and renders nothing when nothing is found.</li>
   <li>Design note 2 (phrase false positives) is checked during implementation on a sample of public pull requests; above 10% the issue's degraded rule applies and the pull request says so.</li>
@@ -258,10 +310,11 @@
 <ul>
   <li>Signed-in merge box markup unverified (default: measure the first bordered box, test with and without the icon gutter; maintainer checks live).</li>
   <li>The Development partial loads lazily (default: wait up to the 10 s read limit, then token GraphQL or the closed-issues not-checked row).</li>
-  <li>Signed-out budget is shared with other features (default: 1 request per open pull request, 5-min reuse, explicit limit row).</li>
-  <li>Stack badge wording may change (default: aria-label then class middle; with a token GraphQL decides).</li>
+  <li>The page may not expose the default branch (default: tab memory of an earlier read, else "cannot be ruled out" → the limit row while the limit lasts).</li>
+  <li>CI fonts wrap earlier than the prototype (default: tests assert the wrap rules and the robust cases, not every line count).</li>
+  <li>Stack badge wording may change (default: aria-label then class middle; with a token GraphQL decides, failures end as the stack row).</li>
 </ul>
 
 <h2>Out of scope</h2>
-<ul><li>Any write, any native relation, blocking or delaying the merge.</li><li>Stack-tool markers, comments, review comments.</li><li>Issue pages, lists, the merge-blockers panel itself.</li><li>A setting to tune the card (no Advanced group).</li></ul>
+<ul><li>Any write, any native relation, blocking or delaying the merge.</li><li>Stack-tool markers, comments, review comments.</li><li>Issue pages, lists, the merge-blockers panel itself.</li><li>A setting to tune the card (no Advanced group); persisting the collapse state.</li></ul>
 </main></body></html>
