@@ -235,12 +235,21 @@ function withTimeout(promise, ms) {
 function makeReader(ctx) {
   return async function read(path, owner) {
     if (ctx.limited) throw Object.assign(new Error("request limit"), ctx.limited);
+    // An AbortController with an ordinary timer, not AbortSignal.timeout: that timer is unref'd, so a runtime with
+    // nothing else pending (the unit tests) could end before it fires.
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(Object.assign(new Error("timeout"), { name: "TimeoutError" })),
+      ctx.timeoutMs,
+    );
     try {
-      return await ghFetchRaw(path, { owner, signal: AbortSignal.timeout(ctx.timeoutMs) });
+      return await ghFetchRaw(path, { owner, signal: controller.signal });
     } catch (e) {
       const f = classifyFailure(e);
       if (f.cause === "limit") ctx.limited = { rateLimited: true, retryAt: f.retryAt, limit: f.limit, status: f.status };
       throw e;
+    } finally {
+      clearTimeout(timer);
     }
   };
 }
