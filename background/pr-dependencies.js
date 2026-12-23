@@ -413,7 +413,7 @@ async function readReference(ctx, read, ref, hasToken) {
     return { row: buildRow(data, ctx, { type: ref.source }) };
   } catch (e) {
     const f = classifyFailure(e);
-    if (f.cause !== "missing") return { check: notChecked("ref", f, { ref: refLabel(ref, ctx), typed, hasToken }) };
+    if (f.cause !== "missing") return { check: notChecked("ref", f, { ref: refLabel(ref, ctx), typed, hasToken, owner: ref.owner, source: ref.source }) };
     // 404 / 410: not found in a readable repository, or a repository the access cannot read?
     const sameRepo = `${ref.owner}/${ref.repo}`.toLowerCase() === `${ctx.owner}/${ctx.repo}`.toLowerCase();
     if (sameRepo) return { row: notFoundRow(ref, ctx) };
@@ -422,7 +422,7 @@ async function readReference(ctx, read, ref, hasToken) {
       return { row: notFoundRow(ref, ctx) };
     } catch (e2) {
       const f2 = classifyFailure(e2);
-      return { check: notChecked("ref", f2.cause === "missing" ? "access" : f2, { ref: refLabel(ref, ctx), typed, hasToken, owner: ref.owner }) };
+      return { check: notChecked("ref", f2.cause === "missing" ? "access" : f2, { ref: refLabel(ref, ctx), typed, hasToken, owner: ref.owner, source: ref.source }) };
     }
   }
 }

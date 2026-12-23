@@ -18,8 +18,8 @@ Go to [github.com/settings/personal-access-tokens/new](https://github.com/settin
 
 | Scope | Permission | Used for |
 | --- | --- | --- |
-| Repository | **Issues** | sub-issues, dependencies, org-level custom fields (Team / Business Value / Effort), My Issues, confirming a Quick assignment (read-only), Notification reason tags (mentions), Quick jump (lists the issues assigned to you) |
-| Repository | **Pull requests** (and **Commit statuses** or **Checks** for the checks rollup) | PR triage, Linked PR status, Notification reason tags (review requests and mentions), Quick jump (lists the pull requests that ask for your review) |
+| Repository | **Issues** | sub-issues, dependencies, org-level custom fields (Team / Business Value / Effort), My Issues, confirming a Quick assignment (read-only), Notification reason tags (mentions), Quick jump (lists the issues assigned to you), PR dependencies (optional: private targets and the issues a pull request closes) |
+| Repository | **Pull requests** (and **Commit statuses** or **Checks** for the checks rollup) | PR triage, Linked PR status, Notification reason tags (review requests and mentions), Quick jump (lists the pull requests that ask for your review), PR dependencies (optional: private pull requests) |
 | Repository | **Contents** | **HTML preview** and **Image gallery** of files in private repos (public repos work without a token) |
 | Repository | **Actions** (optional) | **Open raw log** of the Actions log shortcuts; without it that button stays hidden and everything else works |
 | Repository | **Metadata** | added by GitHub automatically; Quick jump (lists your most recently active repositories) |

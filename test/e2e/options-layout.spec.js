@@ -2,7 +2,7 @@
 import { test, expect } from "./support/extension.js";
 import { openOptions } from "./support/options.js";
 
-const SWITCHES = ["ghdg", "quick-create", "ghbd", "ghfw", "ghce", "ghsm", "ghhp", "ghmi", "ghprt", "ghqa", "ghlps", "ghgs", "ghnt-reason-tags", "ghig", "ghals", "ghrc", "ghqj", "ghsoc", "ghvf", "ghso", "ghst"];
+const SWITCHES = ["ghdg", "quick-create", "ghbd", "ghfw", "ghce", "ghsm", "ghhp", "ghmi", "ghprt", "ghqa", "ghlps", "ghgs", "ghnt-reason-tags", "ghig", "ghals", "ghrc", "ghqj", "ghsoc", "ghvf", "ghpd", "ghso", "ghst"];
 
 test("Features lists 21 switches and Configure only for Dependency graph, Quick-create, Standup, My Issues, GitHub Status, Image gallery", async ({ context, page }) => {
   await openOptions(context, page);

@@ -22,8 +22,9 @@ import * as imageGallery from "./background/image-gallery.js";
 import * as actionsLogShortcuts from "./background/actions-log-shortcuts.js";
 import * as quickJump from "./background/quick-jump.js";
 import * as viewedFolders from "./background/viewed-folders.js";
+import * as prDependencies from "./background/pr-dependencies.js";
 
-const FEATURES = [dependencyGraph, boardDependencies, standupMode, htmlPreview, myIssues, prTriage, githubStatus, githubStatus.recentIncidents, notifications, notifications.settings, notifications.fillPage, linkedPrStatus, linkedPrStatus.detail, linkedPrStatus.settings, quickAssign, imageGallery, imageGallery.probeFile, imageGallery.suppression, imageGallery.consumption, actionsLogShortcuts, actionsLogShortcuts.open, quickJump, quickJump.state, quickJump.search, quickJump.visit, quickJump.openSettings, viewedFolders];
+const FEATURES = [dependencyGraph, boardDependencies, standupMode, htmlPreview, myIssues, prTriage, githubStatus, githubStatus.recentIncidents, notifications, notifications.settings, notifications.fillPage, linkedPrStatus, linkedPrStatus.detail, linkedPrStatus.settings, quickAssign, imageGallery, imageGallery.probeFile, imageGallery.suppression, imageGallery.consumption, actionsLogShortcuts, actionsLogShortcuts.open, quickJump, quickJump.state, quickJump.search, quickJump.visit, quickJump.openSettings, viewedFolders, prDependencies];
 
 chrome.action.onClicked.addListener(() => {
   chrome.runtime.openOptionsPage();

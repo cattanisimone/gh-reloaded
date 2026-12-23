@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="DejaVu Sans, sans-serif">
+<rect x="0" y="0" width="1200" height="640" fill="#fff" stroke="none" rx="0"/>
+<rect x="0" y="0" width="1200" height="58" fill="#f6f8fa" stroke="#d1d9e0" rx="0"/>
+<text x="28" y="35" font-size="19" fill="#1f2328" font-weight="600">◉  acme-store / web</text>
+<text x="30" y="94" font-size="14" fill="#1f2328" font-weight="400">Code       Issues       Pull requests       Actions       Projects</text>
+<rect x="190" y="110" width="110" height="3" fill="#fd8c73" stroke="none" rx="0"/>
+<text x="36" y="140" font-size="22" fill="#1f2328" font-weight="600">Add refund endpoint to payments</text>
+<text x="36" y="160" font-size="22" fill="#59636e" font-weight="300">#170</text>
+<rect x="36" y="176" width="74" height="26" fill="#1a7f37" stroke="none" rx="13"/>
+<text x="73" y="194" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">Open</text>
+<text x="124" y="194" font-size="13" fill="#59636e" font-weight="400">mira wants to merge 3 commits into feat/payments-core from feat/refund-endpoint</text>
+<rect x="36" y="214" width="1128" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="36" y="246" font-size="14" fill="#1f2328" font-weight="400">Conversation 4     Commits 3     Checks 5     Files changed 9</text>
+<rect x="36" y="254" width="126" height="3" fill="#fd8c73" stroke="none" rx="0"/>
+<rect x="36" y="274" width="1128" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<rect x="36" y="292" width="816" height="238" fill="#fff" stroke="#d1d9e0" rx="6"/>
+<rect x="37" y="293" width="814" height="47" fill="#fff8c5" stroke="none" rx="5"/>
+<text x="52" y="322" font-size="15" fill="#9a6700" font-weight="400">⛓</text>
+<text x="76" y="322" font-size="14" fill="#1f2328" font-weight="600">Dependencies</text>
+<text x="186" y="322" font-size="12" fill="#9a6700" font-weight="600">2 open · 1 closed without merge · 1 merged</text>
+<text x="800" y="322" font-size="12" fill="#59636e" font-weight="400" text-anchor="end">GH Reloaded · shows, does not block the merge</text>
+<rect x="816" y="297" width="28" height="38" fill="none" stroke="none" rx="6"/>
+<text x="830" y="322" font-size="16" fill="#59636e" font-weight="400" text-anchor="middle">⌃</text>
+<rect x="37" y="340" width="814" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="52" y="364" font-size="15" fill="#1a7f37" font-weight="400">⑂</text>
+<text x="76" y="364" font-size="14" fill="#1f2328" font-weight="600">Payments: add the refund endpoint</text>
+<text x="334" y="364" font-size="14" fill="#59636e" font-weight="400">#165</text>
+<rect x="372" y="349" width="56" height="20" fill="#dafbe1" stroke="#4ac26b" rx="10"/>
+<text x="400.0" y="363" font-size="12" fill="#1a7f37" font-weight="500" text-anchor="middle">Open</text>
+<text x="76" y="384" font-size="12" fill="#59636e" font-weight="400">Depends-On line in the description</text>
+<rect x="37" y="387" width="814" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="52" y="411" font-size="15" fill="#59636e" font-weight="400">⑂</text>
+<text x="76" y="411" font-size="14" fill="#1f2328" font-weight="600">Payments: refund audit log</text>
+<text x="281" y="411" font-size="14" fill="#59636e" font-weight="400">#166</text>
+<rect x="319" y="396" width="60" height="20" fill="#f6f8fa" stroke="#d1d9e0" rx="10"/>
+<text x="349.0" y="410" font-size="12" fill="#59636e" font-weight="500" text-anchor="middle">Draft</text>
+<text x="76" y="431" font-size="12" fill="#59636e" font-weight="400">Depends-On line in the description</text>
+<rect x="37" y="434" width="814" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="52" y="458" font-size="15" fill="#cf222e" font-weight="400">⑂</text>
+<text x="76" y="458" font-size="14" fill="#1f2328" font-weight="600">Payments: refund spike</text>
+<text x="251" y="458" font-size="14" fill="#59636e" font-weight="400">#168</text>
+<rect x="289" y="443" width="66" height="20" fill="#ffebe9" stroke="#ff8182" rx="10"/>
+<text x="322.0" y="457" font-size="12" fill="#d1242f" font-weight="500" text-anchor="middle">Closed</text>
+<text x="367" y="458" font-size="12" fill="#9a6700" font-weight="400">⚠ Closed without merging: check it is still needed</text>
+<text x="76" y="478" font-size="12" fill="#59636e" font-weight="400">Depends-On line in the description</text>
+<rect x="37" y="481" width="814" height="1" fill="#d1d9e0" stroke="none" rx="0"/>
+<text x="52" y="505" font-size="15" fill="#8250df" font-weight="400">⑂</text>
+<text x="76" y="505" font-size="14" fill="#59636e" font-weight="600">Payments: currency rounding helper</text>
+<text x="342" y="505" font-size="14" fill="#59636e" font-weight="400">#167</text>
+<rect x="380" y="490" width="70" height="20" fill="#fbefff" stroke="#c297ff" rx="10"/>
+<text x="415.0" y="504" font-size="12" fill="#8250df" font-weight="500" text-anchor="middle">Merged</text>
+<text x="76" y="525" font-size="12" fill="#59636e" font-weight="400">Depends-On line in the description</text>
+<rect x="36" y="556" width="816" height="62" fill="#fff" stroke="#d1d9e0" rx="6"/>
+<text x="56" y="583" font-size="14" fill="#1a7f37" font-weight="600">✓  All checks have passed</text>
+<rect x="52" y="592" width="170" height="0" fill="none" stroke="none" rx="0"/>
+<rect x="56" y="590" width="150" height="20" fill="#1a7f37" stroke="none" rx="6"/>
+<text x="131" y="604" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">Merge pull request ▾</text>
+<rect x="30" y="286" width="828" height="250" fill="none" stroke="#bf8700" stroke-width="2" stroke-dasharray="6 4" rx="8"/>
+<text x="876" y="306" font-size="12" fill="#9a6700" font-weight="600">Added by GH Reloaded</text>
+<text x="876" y="324" font-size="12" fill="#59636e" font-weight="400">read-only: it never blocks the merge</text>
+<text x="900" y="430" font-size="12" fill="#59636e" font-weight="600">Reviewers</text>
+<text x="900" y="452" font-size="12" fill="#59636e" font-weight="600">Assignees</text>
+<text x="900" y="474" font-size="12" fill="#59636e" font-weight="600">Development</text>
+<text x="900" y="492" font-size="12" fill="#0969da" font-weight="400">Closes #212 Ledger export times out</text>
+<text x="36" y="634" font-size="11" fill="#59636e" font-weight="400">Mockup with fictional data, not a capture of github.com: the card is drawn at the measured width of GitHub&#x27;s merge box.</text>
+</svg>

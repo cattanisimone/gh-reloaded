@@ -19,13 +19,13 @@ A Chrome extension that injects small, focused UI enhancements into github.com, 
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
 
-It's a collection of independent features, not a single-purpose tool: each one lives in its own folder under `features/`.
+A collection of independent features: each one lives in its own folder under `features/`.
 
 ## Install
 
 Install **GH Reloaded** from the [Chrome Web Store](https://chromewebstore.google.com/detail/gh-reloaded/nflpdflhgpnhlahgajbgbpbblniggpba), then open **Settings**: click the extension's toolbar icon.
 
-Most features work on public repositories without a token. A token adds private repositories, Projects v2 data and higher rate limits: see the [token and setup guide](docs/setup.md), which also covers installing from source.
+Most features work on public repositories without a token. A token adds private repositories, Projects v2 data and higher rate limits: see the [token and setup guide](docs/setup.md), also for installing from source.
 
 ## Highlights
 
@@ -76,23 +76,24 @@ Each entry links to its own page with the details, settings and permissions.
 
 ### Projects
 
-- [Dependency graph](features/dependency-graph): a left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, an optional Milestone boxes view that groups the cards by milestone, plus a Graph | Gantt switch for a timeline of their Effort.
-- [Standup mode](features/standup-mode): a compact board presentation that points at stale reviews, orphan blocks, critical path at risk and bottlenecks.
-- [My Issues by project](features/my-issues): adds a List | Group by project switch to the My Issues dashboard, with one tile per Project.
+- [Dependency graph](features/dependency-graph): a left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, an optional Milestone boxes view, and a Graph | Gantt switch for a timeline of their Effort.
+- [Standup mode](features/standup-mode): a compact board presentation pointing at stale reviews, orphan blocks, critical path at risk and bottlenecks.
+- [My Issues by project](features/my-issues): adds a List | Group by project switch to the My Issues dashboard, one tile per Project.
 - [Board dependency arrows](features/board-dependencies) (experimental): draws an arrow between visible board cards where one blocks the other; off by default.
 - [Collapse empty board columns](features/collapse-empty-columns): shrinks columns with no items to narrow strips that open on click; off by default.
-- [Full-width board](features/full-width-board): uses the full window width and makes every column flexible, so more of the board stays visible.
-- [Quick-create button](features/quick-create): floating buttons on a Projects board linking straight to "new issue" for repositories you configure.
+- [Full-width board](features/full-width-board): uses the full window width with flexible columns, so more of the board stays visible.
+- [Quick-create button](features/quick-create): floating buttons on a Projects board linking to "new issue" for repositories you configure.
 - [Quick assignment](features/quick-assign) (experimental): Assign me / Unassign me under the Assignees list, plus a ✕ per assignee; off by default.
 
 ### Pull requests and inbox
 
 - [Split diff: one column](features/split-one-column): shows a Split-diff file whose changes are all on one side in one column, for that file only.
-- [Viewed per folder](features/viewed-folders) (experimental): a read-only indicator on each folder of a pull request's file tree, counting files marked Viewed.
+- [Viewed per folder](features/viewed-folders) (experimental): a read-only indicator on each folder of a pull request's file tree, counting Viewed files.
 - [Quick jump](features/quick-jump) (experimental): one shortcut opens a jump view of your assigned and created issues, review requests and recent items; off by default.
-- [PR triage](features/pr-triage): a compact panel on the Pull requests page grouping open PRs into Needs my action and Waiting on others.
+- [PR dependencies](features/pr-dependencies): a read-only card above the merge box listing the pull requests and issues an open pull request waits for.
+- [PR triage](features/pr-triage): a panel on the Pull requests page grouping open PRs into Needs my action and Waiting on others.
 - [Linked PR status](features/linked-pr-status): a band on Projects board cards with the review and checks status of the linked pull requests.
-- [Resolved conversations](features/resolved-conversations): one bar on a pull request's Conversation tab, and one Collapse all resolved / Expand all resolved button in the Files changed toolbar (needs GitHub's interface in English), to open or close all resolved conversations at once.
+- [Resolved conversations](features/resolved-conversations): a bar on a pull request's Conversation tab and a Collapse all resolved / Expand all resolved button in the Files changed toolbar (needs GitHub in English) to open or close all resolved conversations.
 - [Notifications triage view](features/notifications): sorts the inbox into Needs attention, Waiting, Informational and Unverifiable, in three layouts.
 - [Notification reason tags](features/notifications): a tag under each inbox row saying why it is there, with a "Why is this here?" panel.
 - [Notifications settings panel](features/notifications): a Triage ▾ button on the inbox opens switches, layouts and a coverage and permissions check.
