@@ -51,7 +51,7 @@ for (const [width, boxW] of VIEWPORTS) {
     // before: the same page with the feature switched off
     await openPr(context, page, { body: "", storage: { ghpdEnabled: false } });
     await page.waitForTimeout(300);
-    const before = await page.evaluate(() => ({ top: document.querySelector(".branch-action").getBoundingClientRect().top, w: document.querySelector(".branch-action").getBoundingClientRect().width, doc: document.documentElement.scrollWidth }));
+    const before = await page.evaluate(() => ({ top: document.querySelector(".branch-action").getBoundingClientRect().top, w: document.querySelector(".branch-action").getBoundingClientRect().width, doc: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
     await openPr(context, page, { body: FOUR, storage: { ghpdEnabled: true } });
     await expect(page.locator(CARD)).toHaveCount(1);
     await expect(page.locator(`${CARD} .ghpd-row`)).toHaveCount(4);
@@ -60,7 +60,11 @@ for (const [width, boxW] of VIEWPORTS) {
     // test browser's classic scrollbar takes 15px of the viewport, so measure that width instead of assuming it
     const expectedW = width < 700 ? (await page.evaluate(() => document.documentElement.clientWidth)) - 32 : boxW;
     expect(Math.abs(m.boxW - expectedW)).toBeLessThanOrEqual(1);
-    expect(Math.abs(m.boxW - before.w)).toBeLessThanOrEqual(1); // the merge box did not change width
+    // the merge box did not change width; the card makes the page taller, which can add the classic scrollbar and
+    // narrow the column below 700px, so allow exactly the change of the viewport's client width and nothing more
+    const afterClient = await page.evaluate(() => document.documentElement.clientWidth);
+    const scrollbarDelta = width < 700 ? afterClient - before.client : 0;
+    expect(Math.abs(m.boxW - (before.w + scrollbarDelta)), `box width ${m.boxW} after, ${before.w} before, client width ${afterClient} after, ${before.client} before`).toBeLessThanOrEqual(1);
     expect(Math.abs(m.cardL - m.boxL)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.cardR - m.boxR)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.gap - 16)).toBeLessThanOrEqual(1);
