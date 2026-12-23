@@ -4,11 +4,22 @@
 import { test, expect } from "./support/extension.js";
 import { CARD, openPr, routeDeps, table, pr, pull, requests } from "./support/pr-deps.js";
 
-// What Turbo does after a visit: the address and the page title change, then turbo:load.
+// What Turbo does after a visit: the address and the page title change, then turbo:load. On back and forward Turbo
+// restores the page it had for that address, title included, and renders it: the same title swap runs on popstate.
 const goTo = (page, path) => page.evaluate((p) => {
+  const showTitle = () => {
+    const m = /\/pull\/(\d+)/.exec(location.pathname);
+    if (m) document.title = document.title.replace(/Pull Request #\d+/, `Pull Request #${m[1]}`);
+  };
+  if (!window.__ghprdPop) {
+    window.__ghprdPop = true;
+    window.addEventListener("popstate", () => {
+      showTitle();
+      document.dispatchEvent(new Event("turbo:render"));
+    });
+  }
   history.pushState({}, "", p);
-  const m = /\/pull\/(\d+)/.exec(p);
-  if (m) document.title = document.title.replace(/Pull Request #\d+/, `Pull Request #${m[1]}`);
+  showTitle();
   document.dispatchEvent(new Event("turbo:load"));
 }, path);
 
