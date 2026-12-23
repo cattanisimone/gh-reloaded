@@ -232,6 +232,9 @@ test("a failed first read: a card only when a candidate exists, with the shared 
   assert.equal(first("access", { phrase: true }).notChecked[0].reason, "Your access cannot read this repository through the API, so its dependencies could not be checked.");
   assert.equal(first("access", { knownDefault: null }), null, "a lasting condition of the repository is not labelled on every pull request");
   assert.equal(first("missing", { phrase: true }).notChecked[0].remedy.action, "settings");
+  // a 404 on a private repository's pull request (the background says "missing") is access: no card on every pull request of it
+  assert.equal(first("missing", { knownDefault: null }), null);
+  assert.equal(first("missing", { pageBase: "feat-a" }).notChecked[0].reason, "Your access cannot read this repository through the API, so its dependencies could not be checked.");
 });
 
 test("accessible name: title and counts, or the summary of an all-resolved card", () => {

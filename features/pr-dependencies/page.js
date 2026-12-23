@@ -65,15 +65,18 @@
   }
 
   // The Development field of the sidebar: { found, issues: [{ owner, repo, number, title }] }. `found` is false while
-  // the heading is not on the page (the sidebar loads lazily); a heading with no issue link is "checked, none".
+  // the heading is not on the page (the sidebar loads lazily); a heading with no issue link is "checked, none". Only
+  // a heading inside the sidebar counts, never one in the description or a comment (a "## Development" section).
+  const SIDEBAR = "#partial-discussion-sidebar, .discussion-sidebar-item, .Layout-sidebar, aside, [class*='sidebar' i]";
   function development() {
-    const headings = document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading'], summary, button, span, div");
+    const candidates = document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading'], summary, button, span, div");
     let heading = null;
-    for (const h of headings) {
-      if ((h.textContent || "").trim() === "Development" && h.children.length <= 1 && !h.querySelector("h1, h2, h3, h4, h5, h6, [role='heading']")) {
-        heading = h;
-        break;
-      }
+    for (const h of candidates) {
+      if ((h.textContent || "").trim() !== "Development" || h.children.length > 1) continue;
+      if (h.querySelector("h1, h2, h3, h4, h5, h6, [role='heading']")) continue;
+      if (h.closest(".markdown-body, .js-comment-body, .comment-body") || !h.closest(SIDEBAR)) continue;
+      heading = h;
+      break;
     }
     if (!heading) return { found: false, issues: [] };
     const item = heading.closest(".discussion-sidebar-item") || heading.parentElement?.parentElement || heading.parentElement || heading;
@@ -88,6 +91,13 @@
       issues.push({ owner: m[1], repo: m[2], number: Number(m[3]), title: (a.textContent || "").replace(/\s+/g, " ").trim() });
     }
     return { found: true, issues };
+  }
+
+  // The pull request number the page shows, from its title ("… · Pull Request #7 · acme/web"), or null when the title
+  // does not say. Turbo changes the address before the new page renders: the number tells which page is on screen.
+  function number() {
+    const m = /pull request\s+#(\d+)/i.exec(document.title || "");
+    return m ? Number(m[1]) : null;
   }
 
   // The description of the opening comment: its text (for the phrase test) and a signature that changes when it is
@@ -115,5 +125,5 @@
     return null;
   }
 
-  globalThis.GHPD_PAGE = { MOUNT, mount, state, stack, base, development, description, mergeBox };
+  globalThis.GHPD_PAGE = { MOUNT, mount, state, stack, base, development, description, number, mergeBox };
 })();

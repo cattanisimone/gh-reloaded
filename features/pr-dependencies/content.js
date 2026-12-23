@@ -359,14 +359,16 @@
     card.hidden = false;
     card.style.setProperty("--ghpd-ml", "0px");
     card.style.setProperty("--ghpd-mr", "0px");
-    card.style.setProperty("--ghpd-mb", "0px");
     const b = box.getBoundingClientRect();
     const c = card.getBoundingClientRect();
     card.style.setProperty("--ghpd-ml", `${Math.max(0, b.left - c.left)}px`);
     card.style.setProperty("--ghpd-mr", `${Math.max(0, c.right - b.right)}px`);
-    const c2 = card.getBoundingClientRect();
-    const gap0 = box.getBoundingClientRect().top - c2.bottom;
-    card.style.setProperty("--ghpd-mb", `${Math.max(0, GAP_PX - gap0)}px`);
+    // The gap is to whatever follows the card (the merge-blockers panel when it is there, else the merge box's
+    // wrapper): start from 16px and correct by what is measured, so collapsed and added margins both land on 16.
+    const next = card.nextElementSibling || box;
+    card.style.setProperty("--ghpd-mb", `${GAP_PX}px`);
+    const gap = next.getBoundingClientRect().top - card.getBoundingClientRect().bottom;
+    if (Math.abs(gap - GAP_PX) > 0.5) card.style.setProperty("--ghpd-mb", `${Math.max(0, GAP_PX + (GAP_PX - gap))}px`);
   }
 
   function scheduleAlign() {
@@ -457,6 +459,13 @@
     if (st.key !== key) {
       teardown();
       st = fresh(key, route);
+    }
+
+    // Turbo changes the address before the new page renders: while the page on screen is another pull request's, wait.
+    const shown = P.number();
+    if (shown !== null && shown !== route.number) {
+      removeCard();
+      return;
     }
 
     // Merged or closed (also while the page is open): no card, no request.

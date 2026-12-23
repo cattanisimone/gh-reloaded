@@ -63,6 +63,15 @@ test("a blocker of an issue this pull request closes: the row names the closing 
   expect(requests(log).map((r) => r.pathname)).toEqual(["/repos/acme/web/pulls/7", "/repos/acme/web/issues/12/dependencies/blocked_by"]);
 });
 
+test("a '## Development' section in the description is not the Development field of the sidebar", async ({ context, page }) => {
+  const log = await routeDeps(context, standard({}));
+  await openPr(context, page, { body: '<h2>Development</h2><a data-hovercard-type="issue" href="/acme/web/issues/99">Not a closing issue</a>' });
+  await expect.poll(() => requests(log).length).toBe(1);
+  await page.waitForTimeout(500);
+  await expect(page.locator(CARD)).toHaveCount(0);
+  expect(requests(log).some((r) => r.pathname.includes("/issues/99"))).toBe(false);
+});
+
 test("mixed states: open, draft, closed without merge (amber warning), merged (dimmed); header '2 open · 1 closed without merge · 1 merged'", async ({ context, page }) => {
   const body = "Depends-On: #1\nDepends-On: #2\nDepends-On: #3\nDepends-On: #4";
   await routeDeps(context, standard({ body, targets: {

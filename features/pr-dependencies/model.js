@@ -201,8 +201,10 @@
     let rows = [];
     let checks = [];
     if (resp.first) {
-      if (!candidate({ cause: resp.first.cause, phrase: ctx.phrase, pageBase: ctx.pageBase, knownDefault: ctx.knownDefault })) return null;
-      checks = [{ kind: "all", cause: resp.first.cause === "missing" ? "access" : resp.first.cause, retryAt: resp.first.retryAt, limit: resp.first.limit }];
+      // A 404/410 on the pull request itself is the repository being unreadable through the API: an access failure.
+      const cause = resp.first.cause === "missing" ? "access" : resp.first.cause;
+      if (!candidate({ cause, phrase: ctx.phrase, pageBase: ctx.pageBase, knownDefault: ctx.knownDefault })) return null;
+      checks = [{ kind: "all", cause, retryAt: resp.first.retryAt, limit: resp.first.limit }];
     } else {
       rows = (resp.rows || []).map(rowView);
       checks = resp.notChecked || [];

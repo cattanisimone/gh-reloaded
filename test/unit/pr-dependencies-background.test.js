@@ -257,7 +257,7 @@ test("handleMessage: nothing found is one request (the pull request) and no rows
 
 test("handleMessage: a merged or closed pull request answers closed after the one read", async () => {
   api([["/repos/acme/web/pulls/7", { json: PR({ state: "closed" }) }]]);
-  assert.deepEqual(await handleMessage(msg()), { closed: true });
+  assert.deepEqual(await handleMessage(msg()), { closed: true, hasToken: false });
 });
 
 test("handleMessage: one explicit reference, no closing issue, signed out: at most 4 requests, all GET", async () => {
@@ -503,4 +503,18 @@ test("handleMessage: refuses a malformed payload without a request", async () =>
   assert.equal((await handleMessage({ owner: "a", repo: "x", number: 0 })).first.cause, "error");
   assert.equal((await handleMessage(undefined)).first.cause, "error");
   assert.equal(calls.length, 0);
+});
+
+test("handleMessage answers hasToken for THIS owner: a token mapped to another owner does not count", async () => {
+  const routes = [["/repos/acme/web/pulls/7", { json: PR() }]];
+  api(routes);
+  assert.equal((await handleMessage(msg())).hasToken, false);
+  resetStorage({ githubTokens: [{ id: "w", name: "Work", token: "s", owner: "work-org" }], defaultTokenId: null });
+  api(routes);
+  assert.equal((await handleMessage(msg())).hasToken, false, "only another owner's token is saved");
+  withToken();
+  api(routes);
+  assert.equal((await handleMessage(msg())).hasToken, true);
+  api([["/repos/acme/web/pulls/7", { status: 404 }]]);
+  assert.equal((await handleMessage(msg())).hasToken, true, "also on a failed first read");
 });

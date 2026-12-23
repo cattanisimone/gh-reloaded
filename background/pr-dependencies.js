@@ -334,9 +334,9 @@ export async function handleMessage(payload, _sender, { timeoutMs = TIMEOUT_MS }
   try {
     pr = (await read(`/repos/${owner}/${repo}/pulls/${number}`, owner)).data;
   } catch (e) {
-    return { first: classifyFailure(e) };
+    return { first: classifyFailure(e), hasToken };
   }
-  if (pr?.state && pr.state !== "open") return { closed: true };
+  if (pr?.state && pr.state !== "open") return { closed: true, hasToken };
   const base = pr?.base?.ref || null;
   const defaultBranch = pr?.base?.repo?.default_branch || null;
 
@@ -401,7 +401,8 @@ export async function handleMessage(payload, _sender, { timeoutMs = TIMEOUT_MS }
   }
 
   const rows = mergeByKey([...refRows, ...baseRows, ...closingRows]).filter((r) => r.key !== self);
-  return { pr: { base, defaultBranch }, rows, notChecked: checks };
+  // hasToken: whether a saved token applies to THIS owner (the router's own flag says only that some token exists).
+  return { pr: { base, defaultBranch }, rows, notChecked: checks, hasToken };
 }
 
 // One typed reference -> { row } | { check }. Not found needs a 404/410 on the typed address in a repository the

@@ -4,8 +4,11 @@
 import { test, expect } from "./support/extension.js";
 import { CARD, openPr, routeDeps, table, pr, pull, requests } from "./support/pr-deps.js";
 
+// What Turbo does after a visit: the address and the page title change, then turbo:load.
 const goTo = (page, path) => page.evaluate((p) => {
   history.pushState({}, "", p);
+  const m = /\/pull\/(\d+)/.exec(p);
+  if (m) document.title = document.title.replace(/Pull Request #\d+/, `Pull Request #${m[1]}`);
   document.dispatchEvent(new Event("turbo:load"));
 }, path);
 
@@ -110,4 +113,18 @@ test("GitHub re-rendering the container removes the card; the next scan puts it 
   });
   await expect(page.locator(CARD)).toHaveCount(1);
   expect(count(log, "/repos/acme/web/pulls/7")).toBe(1);
+});
+
+test("the address changes before the new page renders: nothing is read for B from A's page", async ({ context, page }) => {
+  const log = await routeDeps(context, answers());
+  await openPr(context, page, { body: "Depends-On: #5" });
+  await expect(page.locator(CARD)).toHaveCount(1);
+  // the address says B, the page on screen (header, sidebar, merge box) is still A's
+  await page.evaluate(() => history.pushState({}, "", "/acme/web/pull/8"));
+  await page.waitForTimeout(800);
+  await expect(page.locator(CARD)).toHaveCount(0);
+  expect(count(log, "/repos/acme/web/pulls/8")).toBe(0);
+  // B renders: its title names it, and now it is read
+  await page.evaluate(() => { document.title = document.title.replace(/Pull Request #\d+/, "Pull Request #8"); document.dispatchEvent(new Event("turbo:load")); });
+  await expect.poll(() => count(log, "/repos/acme/web/pulls/8")).toBe(1);
 });
