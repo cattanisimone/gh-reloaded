@@ -1,0 +1,108 @@
+<!doctype html>
+<!--
+  Fixture: the Conversation tab of an OPEN pull request (fictional acme/web#7), for "PR dependencies".
+  The structure follows the anchors the plan took from a live anonymous probe of public cli/cli pull requests
+  (2026-12): the header state label with a prc-StateLabel-StateLabel-<hash> class, the "wants to merge … into base
+  from head" sentence with /tree/ links, the native stack badge (a button whose aria-label starts "Navigate pull
+  request stack", class stackBadge__<hash>), the opening comment in .js-comment-body, the Development item of the
+  sidebar with a[data-hovercard-type="issue"] links, and the merge box inside .discussion-timeline-actions (a classic
+  Rails class). Not captured live (the factory has no signed-in session): the signed-in merge box with its icon
+  gutter, and the new Overview layout; both are modelled here and listed as "Not verified on live github.com".
+
+  Slots filled by test/e2e/support/pr-deps.js (HTML comments, so the raw file is still a page):
+    <!--{{STATE}}-->      Open | Draft | Merged | Closed          <!--{{STATE_CLASS}}-->   class of the label
+    <!--{{BASE}}-->       base branch                              <!--{{HEAD}}-->          head branch
+    <!--{{BADGE}}-->      the stack badge, or nothing              <!--{{BODY}}-->          the description (HTML)
+    <!--{{DEV}}-->        the Development links, or "None yet"      <!--{{MOUNT}}-->         class of the merge-box container
+    <!--{{GUTTER}}-->     the signed-in icon gutter, or nothing    <!--{{MERGE_CLASS}}--> " signed-in" or nothing    <!--{{NUMBER}}-->        the pull request number
+    <!--{{COLOR}}-->      light | dark
+
+  The merge box width mirrors the live ones: 816px at a 1500px viewport, 636 at 1100, 416 at 800, viewport - 32 below
+  700 (358 at 390, 513 at 545, 511 at 543). Signed in, the merge box wrapper has a 56px icon gutter on its left (the icon is absolutely positioned), so the
+  container is wider than the box. The container is a plain block, as on github.com.
+-->
+<html lang="en" data-color-mode="<!--{{COLOR}}-->" data-light-theme="light" data-dark-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add the refund endpoint by mira-dev · Pull Request #<!--{{NUMBER}}--> · acme/web</title>
+<style>
+  :root { color-scheme: light; --bgColor-default:#fff; --bgColor-muted:#f6f8fa; --borderColor-default:#d1d9e0; --borderColor-muted:#d1d9e0b3; --fgColor-default:#1f2328; --fgColor-muted:#59636e; --fgColor-accent:#0969da; --focus-outlineColor:#0969da; }
+  [data-color-mode="dark"] { color-scheme: dark; --bgColor-default:#0d1117; --bgColor-muted:#151b23; --borderColor-default:#3d444d; --borderColor-muted:#3d444db3; --fgColor-default:#f0f6fc; --fgColor-muted:#9198a1; --fgColor-accent:#4493f8; --bgColor-attention-muted:#bb800926; --fgColor-attention:#d29922; --fgColor-open:#3fb950; --fgColor-done:#ab7df8; --fgColor-closed:#f85149; --fgColor-danger:#f85149; --fgColor-success:#3fb950; --bgColor-success-muted:#2ea04326; --bgColor-done-muted:#a371f726; --bgColor-danger-muted:#f8514926; --bgColor-neutral-muted:#656c7633; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bgColor-default); color: var(--fgColor-default); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  header.gh { height: 64px; border-bottom: 1px solid var(--borderColor-default); padding: 0 16px; display: flex; align-items: center; background: var(--bgColor-muted); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 16px; border-bottom: 1px solid var(--borderColor-default); }
+  .tabs a.selected { font-weight: 600; }
+  .page { display: flex; gap: 24px; align-items: flex-start; padding: 24px 16px; max-width: 1400px; margin: 0 auto; }
+  .col { width: 816px; min-width: 0; }
+  .sidebar { width: 256px; flex: 0 0 256px; }
+  @media (max-width: 1399px) { .col { width: 636px; } }
+  @media (max-width: 999px) { .col { width: 416px; } }
+  @media (max-width: 699px) { .page { display: block; padding: 24px 16px; } .col { width: auto; } .sidebar { width: auto; margin-top: 24px; } }
+  .gh-header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .gh-header-meta h1 { width: 100%; margin: 0 0 8px; font-size: 24px; font-weight: 400; }
+  [class*="StateLabel"] { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 2em; background: #1f883d; color: #fff; font-size: 14px; font-weight: 500; }
+  [class*="StateLabel"][data-status="draft"] { background: #59636e; } [class*="StateLabel"][data-status="merged"] { background: #8250df; } [class*="StateLabel"][data-status="closed"] { background: #cf222e; }
+  .commit-ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #ddf4ff; border-radius: 6px; padding: 0 4px; }
+  [class*="stackBadge"] { font: inherit; font-size: 12px; height: 24px; padding: 0 8px; border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); color: var(--fgColor-default); }
+  .timeline-comment { border: 1px solid var(--borderColor-default); border-radius: 6px; margin-bottom: 16px; }
+  .timeline-comment .head { padding: 8px 16px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); border-radius: 5px 5px 0 0; color: var(--fgColor-muted); }
+  .comment-body { padding: 16px; }
+  .TimelineItem { padding: 8px 0 8px 16px; color: var(--fgColor-muted); }
+  .discussion-timeline-actions { margin-top: 16px; }
+  .merge-pr { position: relative; min-width: 0; }
+  .merge-pr.signed-in { padding-left: 56px; }
+  .merge-pr .gutter { position: absolute; left: 0; top: 0; width: 40px; height: 40px; }
+  .merge-pr .gutter span { display: block; width: 40px; height: 40px; border-radius: 50%; background: #1f883d; }
+  .branch-action { border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); }
+  .branch-action .section { padding: 16px; border-bottom: 1px solid var(--borderColor-default); }
+  .branch-action .section:last-child { border-bottom: 0; }
+  .Button { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 500; border: 1px solid rgba(31,35,40,.15); border-radius: 6px; background: #1f883d; color: #fff; }
+  .Label-sidebar { font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
+  .discussion-sidebar-item { padding: 16px 0; border-bottom: 1px solid var(--borderColor-muted); }
+  .discussion-sidebar-item a { color: var(--fgColor-accent); display: block; }
+</style>
+</head>
+<body>
+<header class="gh"><strong>acme/web</strong></header>
+<nav class="tabs" aria-label="Pull request navigation">
+  <a href="/acme/web/pull/<!--{{NUMBER}}-->" class="selected">Conversation</a>
+  <a href="/acme/web/pull/<!--{{NUMBER}}-->/commits">Commits</a>
+  <a href="/acme/web/pull/<!--{{NUMBER}}-->/checks">Checks</a>
+  <a href="/acme/web/pull/<!--{{NUMBER}}-->/files">Files changed</a>
+</nav>
+<main class="page">
+  <div class="col">
+    <div id="partial-discussion-header" class="gh-header-meta">
+      <h1><bdi class="js-issue-title">Add the refund endpoint</bdi> <span style="color:var(--fgColor-muted)">#<!--{{NUMBER}}--></span></h1>
+      <span class="<!--{{STATE_CLASS}}-->" data-status="<!--{{STATE_LOWER}}-->"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Z"/></svg><!--{{STATE}}--></span>
+      <span class="flex-auto"><a class="author" href="/mira-dev">mira-dev</a> wants to merge 3 commits into <a class="commit-ref" href="/acme/web/tree/<!--{{BASE}}-->"><span class="css-truncate-target"><!--{{BASE}}--></span></a> from <a class="commit-ref" href="/acme/web/tree/<!--{{HEAD}}-->"><span class="css-truncate-target"><!--{{HEAD}}--></span></a></span>
+      <!--{{BADGE}}-->
+    </div>
+    <div class="js-discussion" id="discussion_bucket">
+      <div class="timeline-comment">
+        <div class="head"><strong>mira-dev</strong> commented</div>
+        <div class="comment-body markdown-body js-comment-body"><!--{{BODY}}--></div>
+      </div>
+      <div class="TimelineItem">mira-dev pushed 3 commits</div>
+      <div class="<!--{{MOUNT}}-->" id="merge-area">
+        <div class="merge-pr<!--{{MERGE_CLASS}}-->">
+          <!--{{GUTTER}}-->
+          <section class="branch-action" aria-label="Merge status">
+            <div class="section"><strong>All checks have passed</strong><br><span style="color:var(--fgColor-muted)">3 successful checks</span></div>
+            <div class="section"><span class="Button">Merge pull request</span></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="sidebar" aria-label="Pull request sidebar">
+    <div class="discussion-sidebar-item"><span class="Label-sidebar">Reviewers</span><div>No reviews</div></div>
+    <div class="discussion-sidebar-item"><span class="Label-sidebar">Assignees</span><div>No one</div></div>
+    <div class="discussion-sidebar-item"><form class="js-issue-sidebar-form"><summary class="Label-sidebar"><span>Development</span></summary></form><!--{{DEV}}--></div>
+  </aside>
+</main>
+</body>
+</html>

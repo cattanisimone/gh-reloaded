@@ -59,7 +59,7 @@
   const defaults = new Map(); // owner/repo (lower case) -> branch
 
   function fresh(key, route) {
-    return { key, route, req: 0, requested: false, pending: false, sig: null, resp: null, phrase: false, pageBase: null, waitSince: 0, view: null, viewJson: "", card: null, open: null, moreOpen: false, resolvedOpen: false };
+    return { key, route, uid: 0, req: 0, requested: false, pending: false, sig: null, resp: null, phrase: false, pageBase: null, waitSince: 0, view: null, viewJson: "", card: null, open: null, moreOpen: false, resolvedOpen: false };
   }
   let st = fresh(null, null);
 
@@ -214,7 +214,14 @@
     return li;
   }
 
-  function foldNode(label, region, open, onToggle) {
+  // The chevron of a disclosure button follows its state; the button itself is never rebuilt, so focus stays.
+  function setChevron(button, open) {
+    const path = button.querySelector("svg path");
+    if (path) path.setAttribute("d", PATHS[open ? "chevron-up" : "chevron-down"]);
+  }
+
+  // A fold: a small invisible text button that shows or hides `region`. The label is constant, aria-expanded says the state.
+  function foldNode(label, region, open, remember) {
     const wrap = el("div", "ghpd-fold-row");
     const b = el("button", "ghpd-fold");
     b.type = "button";
@@ -222,7 +229,13 @@
     b.setAttribute("aria-controls", region.id);
     b.appendChild(el("span", "ghpd-fold-label", label));
     b.appendChild(icon(open ? "chevron-up" : "chevron-down", "ghpd-fold-chevron"));
-    b.addEventListener("click", onToggle);
+    b.addEventListener("click", () => {
+      const next = region.hidden;
+      region.hidden = !next;
+      b.setAttribute("aria-expanded", String(next));
+      setChevron(b, next);
+      remember(next);
+    });
     wrap.appendChild(b);
     return wrap;
   }
@@ -235,7 +248,7 @@
   }
 
   function buildCard(view) {
-    const uid = ++nextId;
+    const uid = st.uid || (st.uid = ++nextId);
     const titleId = `ghpd-title-${uid}`;
     const countsId = `ghpd-counts-${uid}`;
     const bodyId = `ghpd-body-${uid}`;
@@ -278,10 +291,13 @@
     toggle.setAttribute("aria-labelledby", `${titleId} ${countsId}`);
     toggle.appendChild(icon(open ? "chevron-up" : "chevron-down", "ghpd-toggle-icon"));
     toggle.addEventListener("click", () => {
-      st.open = !(st.open === null ? view.expanded : st.open);
-      refreshCard();
-      const again = st.card && st.card.querySelector(".ghpd-toggle");
-      if (again) again.focus({ preventScroll: true });
+      const next = body.hidden;
+      st.open = next;
+      body.hidden = !next;
+      card.dataset.open = String(next);
+      toggle.setAttribute("aria-expanded", String(next));
+      setChevron(toggle, next);
+      scheduleAlign();
     });
     head.appendChild(toggle);
     card.appendChild(head);
@@ -297,10 +313,7 @@
       const region = list(view.more, moreId);
       region.hidden = !st.moreOpen;
       body.appendChild(region);
-      body.appendChild(foldNode(`Show ${view.more.length} more`, region, st.moreOpen, () => {
-        st.moreOpen = !st.moreOpen;
-        refreshCard(true);
-      }));
+      body.appendChild(foldNode(`Show ${view.more.length} more`, region, st.moreOpen, (v) => { st.moreOpen = v; }));
     }
     if (view.notChecked.length) {
       const ul = el("ul", "ghpd-rows");
@@ -312,10 +325,7 @@
       const region = list(view.foldedResolved, resolvedId);
       region.hidden = !st.resolvedOpen;
       body.appendChild(region);
-      body.appendChild(foldNode(`${view.foldedResolved.length} resolved`, region, st.resolvedOpen, () => {
-        st.resolvedOpen = !st.resolvedOpen;
-        refreshCard(true);
-      }));
+      body.appendChild(foldNode(`${view.foldedResolved.length} resolved`, region, st.resolvedOpen, (v) => { st.resolvedOpen = v; }));
     }
     card.appendChild(body);
     return card;
@@ -387,21 +397,6 @@
     st.card = null;
     st.view = null;
     st.viewJson = "";
-  }
-
-  // Rebuilds the card from the current view (a toggle was pressed, or the answer changed).
-  function refreshCard(keepFocus) {
-    const container = P.mount();
-    if (!container || !st.view) return;
-    const active = keepFocus && document.activeElement && st.card && st.card.contains(document.activeElement) ? document.activeElement : null;
-    const label = active && active.classList.contains("ghpd-fold") ? active.querySelector(".ghpd-fold-label").textContent : null;
-    if (st.card) st.card.remove();
-    st.card = buildCard(st.view);
-    place(container, st.card);
-    align();
-    if (label) {
-      for (const b of st.card.querySelectorAll(".ghpd-fold")) if (b.querySelector(".ghpd-fold-label").textContent === label) b.focus({ preventScroll: true });
-    }
   }
 
   function render(container) {
@@ -519,7 +514,7 @@
           if (!raw) return; // the extension went away: render nothing
           st.resp = resp;
           remember(resp);
-          if (!resp.first || resp.first.cause !== "error") cache.set(key, { at: Date.now(), sig: st.sig, resp, phrase: st.phrase, pageBase: st.pageBase });
+          if (!resp.first) cache.set(key, { at: Date.now(), sig: st.sig, resp, phrase: st.phrase, pageBase: st.pageBase });
           scheduleScan(0);
         });
       }
@@ -545,7 +540,7 @@
       if (!enabled) teardown();
       scheduleScan(0);
     });
-    new MutationObserver(() => scheduleScan()).observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver(() => scheduleScan()).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     for (const ev of ["turbo:load", "turbo:render", "pjax:end", "popstate"]) document.addEventListener(ev, () => scheduleScan(0));
     window.addEventListener("popstate", () => scheduleScan(0));
     window.addEventListener("resize", scheduleAlign);

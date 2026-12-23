@@ -356,6 +356,6 @@
 /* --- folds -------------------------------------------------------------------------------------------------- */
 
 .ghpd-fold-row {
-  padding: 4px 16px 4px 32px;
+  padding: 4px 16px 4px 31px; /* 1px button border + 8px button padding: the label starts at the row titles' text */
   border-top: 1px solid var(--borderColor-muted, rgba(208, 215, 222, 0.7));
 }

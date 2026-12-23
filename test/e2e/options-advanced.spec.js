@@ -163,6 +163,23 @@ test("Viewed per folder switch is experimental, defaults on, has no Configure li
   await expect(sw).toHaveAttribute("aria-checked", "true");
 });
 
+test("PR dependencies switch is not experimental, defaults on, has no Configure link, and persists", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#features");
+  const sw = page.locator("#feature-ghpd");
+  const row = page.locator(".row", { has: sw });
+  await expect(row.locator(".row-title")).toHaveText("PR dependencies");
+  await expect(row.locator(".badge")).toHaveCount(0);
+  await expect(sw).toHaveAttribute("aria-label", "PR dependencies");
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghpdEnabled"))).toEqual({});
+  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  expect(await worker.evaluate(() => chrome.storage.local.get("ghpdEnabled"))).toEqual({ ghpdEnabled: false });
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+});
+
 test("Linked PR status switch defaults on, has no Configure link, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghlps");
