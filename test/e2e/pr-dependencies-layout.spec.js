@@ -56,7 +56,10 @@ for (const [width, boxW] of VIEWPORTS) {
     await expect(page.locator(CARD)).toHaveCount(1);
     await expect(page.locator(`${CARD} .ghpd-row`)).toHaveCount(4);
     const m = await measure(page);
-    expect(Math.abs(m.boxW - boxW)).toBeLessThanOrEqual(1); // the fixture mirrors the live width
+    // the fixture mirrors the live width; below 700px the column is the viewport minus the page padding, and the
+    // test browser's classic scrollbar takes 15px of the viewport, so measure that width instead of assuming it
+    const expectedW = width < 700 ? (await page.evaluate(() => document.documentElement.clientWidth)) - 32 : boxW;
+    expect(Math.abs(m.boxW - expectedW)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.boxW - before.w)).toBeLessThanOrEqual(1); // the merge box did not change width
     expect(Math.abs(m.cardL - m.boxL)).toBeLessThanOrEqual(1);
     expect(Math.abs(m.cardR - m.boxR)).toBeLessThanOrEqual(1);
