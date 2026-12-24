@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #190 Resolve all on Files changed</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--warn:#9a6700;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:15px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px;word-break:break-word} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto} .muted{color:var(--muted)} .small{font-size:13px}
+  /* mockup */
+  .st{margin:10px 0 18px} .st p{margin:0 0 4px;font-size:13px;font-weight:600}
+  .tb{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:8px 12px;min-width:640px;font-size:12px}
+  .tb .ttl{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .b{box-sizing:border-box;height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;border:1px solid #d1d9e0;border-radius:6px;background:#f6f8fa;color:#1f2328;font:500 12px/20px inherit;white-space:nowrap}
+  .b.ic{width:28px;padding:0;justify-content:center} .b.dis{color:#818b98;background:#eff2f5;border-color:#d1d9e0}
+  .b.pri{background:#1f883d;color:#fff;border-color:rgba(31,35,40,.15)} .cnt{color:var(--muted);white-space:nowrap}
+  .b svg{width:16px;height:16px;fill:currentColor;flex:none}
+  .anchor{position:relative;display:inline-flex}
+  .tip{position:absolute;top:calc(100% + 6px);left:0;background:#25292e;color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;line-height:18px;white-space:nowrap;font-weight:400;z-index:2}
+  .pnl{position:absolute;top:calc(100% + 4px);left:0;z-index:2;box-sizing:border-box;min-width:320px;background:#fff;border:1px solid #d1d9e0;border-radius:12px;box-shadow:0 1px 3px rgba(31,35,40,.12),0 8px 24px rgba(66,74,83,.12);padding:16px;font-size:12px;line-height:18px;font-weight:400;white-space:normal;color:#1f2328}
+  .pnl h4{margin:0 0 6px;font-size:14px;line-height:20px} .pnl .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .pnl .w{color:var(--warn)} .pnl .bad{color:var(--bad)} .pnl ul{margin:2px 0 0;padding-left:16px}
+  .spacer{height:150px} .spacer.s2{height:190px} .spacer.s3{height:40px}
+  .dark .tb{background:#0d1117;border-color:#3d444d;color:#f0f6fc} .dark .b{background:#212830;border-color:#3d444d;color:#f0f6fc} .dark .b.dis{color:#656c76;background:#262c36}
+  .dark .b.pri{background:#238636;border-color:rgba(240,246,252,.1)} .dark .cnt,.dark .ttl{color:#9198a1}
+  .dark .pnl{background:#151b23;border-color:#3d444d;color:#f0f6fc} .dark .pnl .w{color:#d29922}
+  .narrow .tb{min-width:0;width:358px}
+</style></head><body><main>
+<h1>#190 · Resolve all (N) in the Files changed toolbar</h1>
+<p class="meta">Issue: <a href="https://github.com/cattanisimone/gh-reloaded/issues/190">cattanisimone/gh-reloaded#190</a> · Size: normal · Type: <code>feat</code> · Goal: one confirmed action that resolves the loaded open review threads the reader may resolve, by pressing GitHub's own "Resolve conversation" buttons, and reports exactly what it did.</p>
+
+<h2>What changes for users</h2>
+<ul>
+<li>A new small button <b>Resolve all (N)</b> with a check icon sits immediately to the right of <b>Collapse all resolved</b> in the Files changed toolbar (just before the "N / M viewed" counter). N counts the loaded open threads that show you a native "Resolve conversation" button, and follows Load diff, resolves and reopens live.</li>
+<li>It never acts without a confirmation panel anchored under it; then it resolves one thread at a time ("Resolving k of N…"), and leaves a result panel ("R resolved, F failed, E excluded") until you press Close.</li>
+<li>Disabled, never hidden, when nothing can be resolved: "No open conversations are loaded." or "You can't resolve conversations on this pull request.".</li>
+<li>No token, no API call, no new permission, nothing stored. It shares the existing <b>Resolved conversations</b> switch in Settings → Features.</li>
+</ul>
+
+<h2>Mockup</h2>
+<p class="small muted">Static mockup with fictional data (acme/web). Dashed outline = new. The toolbar row is drawn from the extension's fixture of the live toolbar (8px gap, 28px buttons); the real page wins where they differ.</p>
+<div class="scroll">
+<div class="st"><p>1 · No open thread loaded: disabled, reason on hover and keyboard focus</p>
+<div class="tb"><span class="ttl">Show file tree · All commits · Fix invoice rounding #7</span><span class="b">Collapse all resolved</span><span class="anchor"><span class="b dis new" aria-disabled="true"><svg viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Resolve all (0)</span><span class="tip">No open conversations are loaded.</span></span><span class="cnt">0 / 8 viewed</span><span class="b pri">Submit review</span></div><div class="spacer s3"></div></div>
+
+<div class="st"><p>2 · Confirmation anchored under the button (not modal)</p>
+<div class="tb"><span class="ttl">Fix invoice rounding #7</span><span class="b">Collapse all resolved</span><span class="anchor"><span class="b new" style="outline-color:#0969da"><svg viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Resolve all (7)</span>
+<span class="pnl new" style="width:430px" role="dialog" aria-label="Resolve 7 conversations?"><h4>Resolve 7 conversations?</h4>7 loaded threads will be marked resolved for everyone on this pull request. Each one can be reopened.<div class="w" style="margin-top:6px">1 thread is excluded and will stay open:<ul><li>1 because you can't resolve it</li></ul></div><div class="muted" style="margin-top:6px">Conversations in files that are not loaded are not included and will stay open.</div><div class="row"><span class="b">Cancel</span><span class="b pri">Resolve 7 conversations</span></div></span></span><span class="cnt">0 / 8 viewed</span><span class="b pri">Submit review</span></div><div class="spacer"></div></div>
+
+<div class="st"><p>3 · Running: disabled, label and polite live region "Resolving 3 of 7 conversations…"</p>
+<div class="tb"><span class="ttl">Fix invoice rounding #7</span><span class="b">Collapse all resolved</span><span class="b dis new"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="20 18"/></svg>Resolving 3 of 7…</span><span class="cnt">0 / 8 viewed</span><span class="b pri">Submit review</span></div></div>
+
+<div class="st"><p>4 · Result: stays until Close (or Escape with focus inside); button recounted</p>
+<div class="tb"><span class="ttl">Fix invoice rounding #7</span><span class="b">Collapse all resolved</span><span class="anchor"><span class="b new"><svg viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Resolve all (2)</span>
+<span class="pnl new" style="width:560px" role="region" aria-label="Resolve all result"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h4>4 resolved, 2 failed, 1 excluded, 1 not attempted</h4><span class="b">Close</span></div><div class="muted">Conversations in files that are not loaded are not included and will stay open.</div><ul style="list-style:none;padding:0;margin-top:6px"><li class="bad">src/utils/format.js:3 — failed: still open after the click</li><li class="bad">src/invoices/tax.js:5 — failed: native button not found</li><li class="w">docs/refund-policy.md:5 — excluded, you can't resolve it</li><li class="muted">src/invoices/total.js:40 — not attempted, stopped after repeated failures</li></ul></span></span><span class="cnt">0 / 8 viewed</span><span class="b pri">Submit review</span></div><div class="spacer s2"></div></div>
+
+<div class="st dark"><p style="color:inherit">5 · Dark theme, reader without the native button: disabled with the second reason</p>
+<div class="tb"><span class="ttl">Fix invoice rounding #7</span><span class="b">Collapse all resolved</span><span class="anchor"><span class="b dis new"><svg viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>Resolve all (0)</span><span class="tip" style="background:#3d444d">You can't resolve conversations on this pull request.</span></span><span class="cnt">0 / 8 viewed</span><span class="b pri">Submit review</span></div><div class="spacer s3"></div></div>
+
+<div class="st narrow"><p>6 · Toolbar under 900px (here 390px viewport): icon only, name and tooltip "Resolve all (7)"</p>
+<div class="tb"><span class="b ic">☰</span><span class="ttl">#7</span><span class="b ic">⇕</span><span class="anchor"><span class="b ic new"><svg viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg></span><span class="tip" style="left:auto;right:0">Resolve all (7)</span></span><span class="b pri">Review</span><span class="b ic">⚙</span></div><div class="spacer s3"></div></div>
+</div>
+
+<h2>Visual contract</h2>
+<table id="visual-contract">
+<tr><th>Reference</th><td>The issue's mockup boards (light and dark, states 1–6) and the precise native neighbour: the extension's "Collapse all resolved" button (<code>button[data-ghrcf="btn"]</code>), whose small default look is GitHub's own toolbar button (the gear, "Diff settings"). The issue text wins over any mockup detail.</td></tr>
+<tr><th>Anchor</th><td>Border box of the native-looking sibling: the new button's left border edge = Collapse's right border edge + the toolbar's 8px gap, and its right border edge + 8px = the left border edge of the counter box ("N / M viewed", the box Collapse is anchored on today). Without Collapse (no resolved thread loaded), the same rule against the counter box alone; without a counter, the same against "Submit review" / "Review". Panels: their left border edge = the button's left border edge and their top border edge = the button's bottom border edge + 4px; not the toolbar section, not a wrapper box.</td></tr>
+<tr><th>Width</th><td>The button hugs its content like the sibling: 16px icon + 4px gap + label + 12px padding each side + 1px border, about 130px for "Resolve all (7)"; icon-only form is a 28 × 28 square matching the compact sibling. Confirmation panel hugs its content between 320px and 480px (mockup state 2, about 440px); result panel between 320px and 640px (mockup state 4); both never wider than viewport − 16px.</td></tr>
+<tr><th>Responsive</th><td>1500 / 1280 / 1100: icon + label. 1280 with the Comments panel open, 800, 768: the toolbar is under 900px, so icon only next to the icon-only Collapse. 390 and 320: icon only, still between Collapse and the (hidden below 400px) counter box, before "Review". At every width a panel that would cross the viewport's right edge shifts left to end 8px inside it and its text wraps; no overlap, no horizontal scroll of the toolbar or the document.</td></tr>
+<tr><th>Native controls</th><td>File tree toggle, "All commits", the counter, "Submit review" / "Review", gear, info and Comments keep their x and width (±1px) against the page with the switch off at the same state; only the title shrinks. Collapse keeps its size, look and behaviour and moves left by the new button's width + 8px. Toolbar height unchanged. Never acceptable: a clipped, crushed, wrapped or hidden native control, or a panel clipped by the sticky toolbar.</td></tr>
+<tr><th>Evidence</th><td>Not verified on live github.com at planning time: the new Files changed page with resolvable threads needs a signed-in session, which the factory's anonymous probe cannot open (anonymous readers get the classic page). The Reviewer's signed-in live check, or the maintainer, runs the trial (below) and compares the toolbar before and after at the same state (same test pull request, same threads, same theme) and the same viewport (1280 and 390). Fixture tests on <code>pr-files-resolved.html</code> are separate and named in the test plan.</td></tr>
+<tr><th>Expected</th><td>Button height 28 ±0.5px and equal to the gear's; radius 6px; border 1px; margin 0px; gap to Collapse 8 ±1px and to the counter box 8 ±1px; toolbar height Δ 0px; toolbar and document overflow 0px; native controls Δx and Δwidth 0 ±1px; icon-only |width − height| ≤ 0.5px; panel left − button left 0 ±1px (or panel right = viewport − 8 ±1px when shifted); panel top − button bottom 4 ±1px.</td></tr>
+</table>
+
+<h3>Behaviour by width and page variant</h3>
+<div class="scroll"><table class="small">
+<tr><th>Toolbar / page</th><th>Collapse shown (resolved thread loaded)</th><th>Collapse absent (no resolved thread)</th><th>No counter (anchor = Submit review)</th><th>Classic page, non-English UI, no toolbar</th></tr>
+<tr><td>≥ 900px toolbar (1500, 1280, 1100)</td><td>[Collapse] [✓ Resolve all (N)] [counter]</td><td>[✓ Resolve all (N)] [counter]</td><td>[Collapse] [✓ Resolve all (N)] [Submit review]</td><td>No control, no error (same as Collapse)</td></tr>
+<tr><td>&lt; 900px toolbar (Comments panel, 800, 768)</td><td>[⇕] [✓] icon only, tooltip = label</td><td>[✓] icon only</td><td>[⇕] [✓] [Review]</td><td>No control</td></tr>
+<tr><td>390 / 320 viewport</td><td>[⇕] [✓] before "Review"; panels shift inside the viewport</td><td>[✓]</td><td>[⇕] [✓] [Review]</td><td>No control</td></tr>
+</table></div>
+
+<h3>Route matrix</h3>
+<table class="small">
+<tr><th>Route / view</th><th>Resolve all</th><th>Getting back</th></tr>
+<tr><td>Files changed <code>/pull/N/files</code>, <code>/pull/N/changes</code>, a commit range after it</td><td>Shown (enabled or disabled with its reason)</td><td>—</td></tr>
+<tr><td>Conversation, Commits, Checks tabs</td><td>None (Conversation keeps only the #136 bar)</td><td>Files changed tab: control re-created once, N recomputed</td></tr>
+<tr><td>Another pull request, back / forward, Turbo restore, soft reload</td><td>Re-created once; any panel closed; a running run stops at the current thread, never resumed</td><td>Browser back/forward; tested A → B → A</td></tr>
+<tr><td>Switch "Resolved conversations" off</td><td>Removed with Collapse; a run stops</td><td>Switch on: both return</td></tr>
+</table>
+
+<h2>How it works</h2>
+<div class="scroll"><svg viewBox="0 0 860 210" width="100%" role="img" aria-label="Data flow: the content script reads threads from the page, the reader confirms, the script presses GitHub's native buttons one at a time and waits for each thread to show as resolved">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<g font-size="12" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" fill="#1f2328">
+<rect x="10" y="20" width="190" height="80" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="42" font-weight="600">Files changed page</text><text x="22" y="60">threads [data-marker-id]</text><text x="22" y="76">"Resolve conversation" btn</text><text x="22" y="92">toolbar counter box</text>
+<rect x="250" y="20" width="200" height="80" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="262" y="42" font-weight="600">resolve-all.js (new)</text><text x="262" y="60">scan → describe threads</text><text x="262" y="76">render button / panels</text><text x="262" y="92">run loop, abort on nav</text>
+<rect x="500" y="20" width="160" height="80" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="512" y="42" font-weight="600">resolve-model.js</text><text x="512" y="60">count, reasons, copy</text><text x="512" y="76">tally R / F / E / A</text><text x="512" y="92">(pure, unit-tested)</text>
+<rect x="700" y="20" width="150" height="80" rx="6" fill="#fff8c5" stroke="#9a6700"/><text x="712" y="42" font-weight="600">GitHub (its own JS)</text><text x="712" y="60">native click → its</text><text x="712" y="76">request, reader session</text><text x="712" y="92">re-renders the thread</text>
+<line x1="200" y1="45" x2="248" y2="45" stroke="#59636e" marker-end="url(#a)"/><line x1="450" y1="60" x2="498" y2="60" stroke="#59636e" marker-end="url(#a)"/>
+<path d="M350 100 V150 H775 V102" fill="none" stroke="#59636e" marker-end="url(#a)"/><text x="420" y="145">btn.click() — one thread at a time, after the confirmation</text>
+<path d="M775 100 V185 H105 V102" fill="none" stroke="#59636e" stroke-dasharray="4 3" marker-end="url(#a)"/><text x="300" y="200">MutationObserver: "Resolved" label / "Unresolve conversation" appears → next thread</text>
+<rect x="10" y="118" width="190" height="26" rx="4" fill="#fff" stroke="#d1d9e0"/><text x="20" y="135">files.js: GHRCF_DOM helpers</text>
+</g></svg></div>
+
+<h3>Reading the page (no class names)</h3>
+<ul class="small">
+<li><b>Threads</b>: reuse <code>files.js</code>'s reader (exposed as <code>globalThis.GHRCF_DOM</code>): <code>[data-marker-id]</code> with GitHub's <code>button[data-is-first-collapse-button]</code>, inside a diff region; resolved = a header leaf "Resolved" (signed-in observation of 2026-12-11 recorded in #174).</li>
+<li><b>Native action</b>: a <code>button</code> of that thread (its closest <code>[data-marker-id]</code> is the thread) whose accessible name or visible text is exactly "Resolve conversation" (or "Unresolve conversation" once resolved). English visible text, like the rest of the feature; no class, no <code>data-testid</code>.</li>
+<li><b>Open</b> = not resolved. <b>Resolvable</b> = open and has the native Resolve button (present in the DOM). N = resolvable count; E = open but no native button ("because you can't resolve it").</li>
+<li><b>Location</b> "path:line": path from the thread's <code>table[aria-label^="Diff for"]</code> (else the region's heading text), line from the nearest preceding diff row's last <code>[data-line-number]</code>; path alone when no line is found, never guessed.</li>
+<li><b>Toolbar</b>: <code>files.js</code>'s existing <code>anchors()</code> (counter box, else "Submit review" / "Review"). The new wrapper is inserted directly before that anchor; <code>anchors()</code> learns to return the wrapper as Collapse's <code>before</code> when it sits there, so the order is always [Collapse][Resolve all][counter].</li>
+</ul>
+
+<h3>Run (sequence)</h3>
+<div class="scroll"><svg viewBox="0 0 860 150" width="100%" role="img" aria-label="State diagram: idle, confirm, running, result">
+<g font-size="12" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" fill="#1f2328">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<rect x="10" y="40" width="150" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="30" y="63" font-weight="600">Idle</text><text x="30" y="80">enabled N&gt;0 / disabled</text>
+<rect x="230" y="40" width="150" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="250" y="63" font-weight="600">Confirm</text><text x="250" y="80">N recomputed, snapshot</text>
+<rect x="450" y="40" width="170" height="54" rx="27" fill="#ddf4ff" stroke="#0969da"/><text x="465" y="63" font-weight="600">Running k of N</text><text x="465" y="80">skip / click / wait ≤10 s</text>
+<rect x="690" y="40" width="160" height="54" rx="27" fill="#f6f8fa" stroke="#d1d9e0"/><text x="710" y="63" font-weight="600">Result</text><text x="710" y="80">until Close / Escape</text>
+<line x1="160" y1="60" x2="228" y2="60" stroke="#59636e" marker-end="url(#b)"/><text x="170" y="52">activate</text>
+<line x1="228" y1="80" x2="162" y2="80" stroke="#59636e" marker-end="url(#b)"/><text x="160" y="110">Cancel / Esc / outside</text>
+<line x1="380" y1="67" x2="448" y2="67" stroke="#59636e" marker-end="url(#b)"/><text x="384" y="58">confirm</text>
+<line x1="620" y1="67" x2="688" y2="67" stroke="#59636e" marker-end="url(#b)"/><text x="622" y="58">done / 3 fails</text>
+<path d="M770 94 V130 H85 V96" fill="none" stroke="#59636e" marker-end="url(#b)"/><text x="330" y="125">Close → Idle (N recounted) · navigation from any state → Idle, run stopped</text>
+</g></svg></div>
+<p class="small">Per target, in page order: re-find the thread (element, else by <code>data-marker-id</code>); already resolved → <b>skipped</b> (no count, not listed); no native button → <b>failed</b> "native button not found"; else <code>click()</code> and poll every 100 ms until it reads resolved (success), a new <code>[role="alert"]</code> that is not ours appears (thread first, then page) → <b>failed</b> with GitHub's text (trimmed to 140 chars), or 10 s pass → <b>failed</b> "still open after the click". Three failures in a row stop the run; the rest are <b>not attempted</b>. Success resets the streak. R + F + A = confirmed N − skipped (unit-tested). The run state is module-wide, so a second run cannot start and Collapse keeps its own busy flag.</p>
+
+<h2>Changes by file</h2>
+<table>
+<tr><th>File</th><th>Change</th><th>Why</th></tr>
+<tr><td><code>features/resolved-conversations/resolve-model.js</code> (new)</td><td>Pure rules on <code>globalThis.GHRRA_MODEL</code>: native names, <code>classify</code>, <code>summarize</code> (N, open, E, disabled reason), every user text (label, reasons, confirm title/body for 1 and N, excluded lines, fixed not-loaded line, progress, summary with ", A not attempted" only when A &gt; 0, outcome lines), <code>tally</code>, <code>TIMEOUT_MS = 10000</code>, <code>MAX_FAILS = 3</code>.</td><td>Testable without a DOM, like <code>files-model.js</code>.</td></tr>
+<tr><td><code>features/resolved-conversations/resolve-all.js</code> (new)</td><td>Content script: scan, the wrapper (<code>data-ghrra</code>: wrap, btn, status, desc, panel), disabled state with <code>aria-disabled</code> + <code>aria-describedby</code>, compact form via <code>GHRCF_MODEL.compact</code>, confirmation and result as <code>popover="manual"</code> panels positioned from the button rect (re-positioned on scroll and resize), focus handling, the run loop, abort on route change / switch off / Turbo restore, MutationObserver + path poll as in <code>files.js</code>.</td><td>The feature. No <code>fetch</code>, no message to the worker, no storage write.</td></tr>
+<tr><td><code>features/resolved-conversations/resolve-all.css</code> (new)</td><td>Same small default button as <code>.ghrcf-btn</code> (28px, 6px radius, Primer <code>--button-default-*</code> variables), visible icon in both forms, disabled colours (<code>--button-default-*-disabled</code> / <code>--fgColor-disabled</code>), tooltip identical to the sibling's, panel (<code>--overlay-bgColor</code>, <code>--borderColor-default</code>, 12px radius, <code>--shadow-floating-small</code>), primary button (<code>--button-primary-*</code>), spinner with <code>prefers-reduced-motion</code> stop.</td><td>Native look in light and dark.</td></tr>
+<tr><td><code>features/resolved-conversations/files.js</code> (shared)</td><td>Expose <code>anchors</code>, <code>toolbarOf</code>, <code>threads</code>, <code>fresh</code>, <code>DIFF_REGION</code> as <code>globalThis.GHRCF_DOM</code>; <code>anchors()</code> returns the Resolve all wrapper as <code>before</code> when it directly precedes the anchor. No change to Collapse's behaviour.</td><td>One toolbar and thread reader; stable order of the two controls.</td></tr>
+<tr><td><code>manifest.json</code> (shared)</td><td>Add <code>resolve-model.js</code>, <code>resolve-all.js</code> after <code>files.js</code> and <code>resolve-all.css</code> after <code>files.css</code> in the existing <code>https://github.com/*</code> entry. Permissions untouched; version untouched.</td><td>Same matches as the sibling.</td></tr>
+<tr><td><code>test/e2e/fixtures/pr-files-resolved.html</code> + fixtures <code>README.md</code></td><td>Native "Resolve conversation" button on open threads and "Unresolve conversation" on resolved ones (not a live capture; follows GitHub's visible text), stub that resolves after <code>?rdelay=</code> ms and counts <code>window.__resolveClicks</code>; options <code>?cantresolve</code> (all or a list), <code>?rfail=</code> (never resolves), <code>?rerror=</code> (adds a <code>role="alert"</code> message), <code>?rgone=</code> (button vanishes), <code>?open=N</code>, <code>?lazyopen</code> (open thread behind Load diff), reopen via the Unresolve button.</td><td>Deterministic coverage of every state.</td></tr>
+<tr><td><code>test/e2e/support/resolved-files.js</code></td><td>Locators for the new control and panels.</td><td>Shared by the specs.</td></tr>
+<tr><td>Existing <code>resolved-conversations-files*.spec.js</code></td><td>Update only what the new neighbour changes: Collapse's right neighbour is now Resolve all (gap 8px), and "toolbar untouched" checks of pages with open threads now expect Resolve all too. No assertion weakened.</td><td>New truth of the row.</td></tr>
+<tr><td><code>options/options.html</code></td><td>"Resolved conversations" row description mentions Resolve all.</td><td>The switch covers it.</td></tr>
+<tr><td><code>README.md</code>, <code>features/resolved-conversations/README.md</code>, <code>screenshots/resolved-conversations.svg</code>, <code>PRIVACY.md</code> (Materials)</td><td>Features line and section; mockup with the new button and panels; the <code>ghrcEnabled</code> clause says Resolve all makes no request of its own and only presses GitHub's buttons, whose writes GitHub sends with your session.</td><td>Docs in the same pass; first feature that changes state on GitHub.</td></tr>
+</table>
+
+<h2>Data, permissions, privacy</h2>
+<p>No token read, no API call, no message to the background, no new storage key, no new permission or host permission (already pinned by <code>test/unit/manifest.test.js</code>). The only writes are those GitHub's own "Resolve conversation" buttons send with the reader's signed-in session; they are visible to every participant and reversible per thread. Token permissions: none.</p>
+
+<h2>Test plan</h2>
+<p class="small">Unit: <code>test/unit/resolve-all-model.test.js</code>. E2E (new, feature area <code>resolved-conversations-*</code>): <code>resolved-conversations-resolve-all.spec.js</code> (count, confirm, run, result, failures, network), <code>resolved-conversations-resolve-all-layout.spec.js</code> (geometry, themes, states, panels), <code>resolved-conversations-resolve-all-nav.spec.js</code> (routes, back/forward, abort, switch). Each new spec 3× (<code>--repeat-each=3</code>), plus the existing <code>resolved-conversations-files*.spec.js</code>.</p>
+<table class="small">
+<tr><th>Criterion</th><th>Test</th><th>Name / how</th></tr>
+<tr><td>R1 trial (checks 1–4)</td><td>Manual, signed in</td><td>Live check: test pull request (fictional data), ≥5 open threads on different files, one behind Load diff. 1) native button present and <code>click()</code> resolves it; 2) after reload, resolved by that account; 3) a failure is reported; 4) whether not-loaded threads can be counted (decides if a follow-up adds the count). Stop rule: if 1 or 2 fails, the PR is not merged and the evidence goes on the issue.</td></tr>
+<tr><td>R2 count and confirmation</td><td>Unit + e2e</td><td><code>summarize counts only open threads with the native button</code>; e2e <code>7 resolvable + 1 behind Load diff: "Resolve all (7)", "Resolve 7 conversations?", fixed not-loaded line</code>; singular "Resolve 1 conversation?" / "1 thread is excluded…"</td></tr>
+<tr><td>R3 progress and result</td><td>Unit + e2e</td><td><code>progress reads "Resolving k of 7…" and the live region announces it</code>; <code>result "7 resolved, 0 failed, 0 excluded" + fixed line, stays until Close</code>; <code>tally R+F+A = N − skipped</code></td></tr>
+<tr><td>R4 Load diff</td><td>E2E</td><td><code>after Load diff on ?lazyopen N becomes 1 and a second run resolves it</code></td></tr>
+<tr><td>R5 reopen</td><td>E2E</td><td><code>Unresolve on a resolved thread counts it again</code></td></tr>
+<tr><td>R6 narrow</td><td>E2E layout</td><td><code>under 900px toolbar: icon only, name "Resolve all (N)", tooltip on hover and focus</code> at 1280+panel, 800, 768, 390, 320; panels shift inside the viewport</td></tr>
+<tr><td>R7 keyboard and screen readers</td><td>E2E</td><td><code>Tab, Enter/Space opens, focus in panel, Escape returns focus</code>; <code>Close reachable by Tab, returns focus</code>; <code>disabled reason is the description</code>; live region texts</td></tr>
+<tr><td>R8 themes</td><td>E2E layout</td><td><code>light/dark: rest, hover, pressed equal the gear's; focus ring 2px at -2px</code>; panel uses overlay colours in <code>?dark</code></td></tr>
+<tr><td>R9 no open thread</td><td>E2E</td><td><code>?none: disabled, "No open conversations are loaded.", click does nothing</code></td></tr>
+<tr><td>R10 cannot resolve</td><td>E2E</td><td><code>?cantresolve: disabled with the second reason, 0 clicks</code>; <code>?cantresolve=t3: excluded "because you can't resolve it"</code></td></tr>
+<tr><td>R11 cancel</td><td>E2E</td><td><code>Cancel, Escape, outside click: 0 native clicks</code></td></tr>
+<tr><td>R12 no requests</td><td>E2E + unit</td><td>Route log empty and no worker message during a run; unit scan of <code>resolve-all.js</code> source for <code>fetch</code>, <code>XMLHttpRequest</code>, <code>sendMessage</code>, token keys</td></tr>
+<tr><td>R13 manifest</td><td>Unit</td><td>Existing pinned-permissions test + <code>Resolve all: files in the existing github.com entry</code></td></tr>
+<tr><td>R14 failures</td><td>E2E + unit</td><td><code>?rfail: "still open after the click" after 10 s</code>; <code>?rerror: GitHub's message</code>; <code>?rgone: "native button not found"</code>; <code>3 errors in a row stop, rest "not attempted"</code>; already resolved at its turn is skipped</td></tr>
+<tr><td>Anchors</td><td>E2E</td><td>Primary anchor (counter box) asserted on the current naming and on <code>?naming=legacy</code>; <code>?nocounter</code> before Submit review; <code>?noanchor</code> → no control; order [Collapse][Resolve all][counter] with and without Collapse; <code>?lang=fr</code> → no control</td></tr>
+<tr><td>Navigation</td><td>E2E nav</td><td>A → B → A, back/forward: one control, N recomputed, panels closed; navigation mid-run stops it (no further clicks); switch off mid-run removes it</td></tr>
+</table>
+<p class="small"><b>Live check</b>: the anonymous probe could not run in this session (no browser in the sandbox), and anonymous readers get the classic Files changed page without resolve buttons anyway; the signed-in toolbar and the native button are <b>Not verified on live github.com</b>. What to look at: the trial R1, the accessible name of the native button, the success signal after the click, the toolbar geometry at 1280 and 390, and the panels not clipped by the sticky toolbar.</p>
+
+<h2>Assumptions</h2>
+<ul class="small">
+<li>Shown whenever the toolbar anchor is found on Files changed with the switch on, also when Collapse is absent (no resolved thread) - rejected: hiding it with Collapse, because the main case (every thread open) would never show it; "where and when" is read as same route, anchor, switch and degradation.</li>
+<li>Not-loaded threads: the issue's fixed-line variant - rejected: counting them from the Comments panel or file headers, because the recorded observation says threads behind Load diff are absent from the DOM and no captured markup proves another source; the trial's check 4 can justify a follow-up.</li>
+<li>The trial runs at the signed-in live check before merge, not before coding - rejected: blocking until someone signs in, because factory sessions have no signed-in session; the stop rule is kept (no merge, evidence on the issue).</li>
+<li>Check icon also next to the label - rejected: label only like the sibling, because the issue asks for a check icon.</li>
+<li>Disabled reason and compact label use the sibling's dark tooltip, plus <code>aria-describedby</code> - rejected: the mockup's light box, because GitHub's and the sibling's tooltips are dark.</li>
+<li>Panels in the top layer, left-aligned to the button - rejected: absolute inside the toolbar, because a sticky toolbar can clip them.</li>
+<li>After the run focus stays on the button; the summary is announced in the same polite region and the result is next in Tab order - rejected: moving focus, because the reader may be working elsewhere meanwhile.</li>
+<li>No result panel after a navigation stops a run - rejected: carrying it to the new page, because the issue closes panels on navigation.</li>
+</ul>
+
+<h2>Risks and open questions</h2>
+<ul class="small">
+<li>The native button's name and DOM were never captured signed in (default: exact accessible name "Resolve conversation" in the model; a mismatch found at the trial is a one-constant fix).</li>
+<li>The success signal after the click (default: "Resolved" header label or "Unresolve conversation"; never counted resolved otherwise).</li>
+<li>A collapsed open thread may unmount its native button (default: counted only if the button is in the DOM, else excluded "because you can't resolve it"; checked at the trial).</li>
+<li>An unrelated page <code>role="alert"</code> during a wait marks a thread failed (default: accept; conservative, N is recounted afterwards).</li>
+<li>GitHub rate limits on many threads (default: strictly sequential, stop after 3 consecutive failures).</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul class="small"><li>Any token or API path, any permission; threads in files not loaded; bulk unresolve; filters; the Conversation tab; changes to Collapse's behaviour or GitHub's thread UI; the classic Files changed page.</li></ul>
+</main></body></html>
