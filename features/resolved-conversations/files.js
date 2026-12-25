@@ -88,17 +88,28 @@
     };
   }
 
-  // The review threads of the diffs of the page: [data-marker-id] elements with GitHub's own
-  // first-collapse button, inside a diff region (the Comments panel's cards are outside any).
-  function threads() {
+  // The outermost review threads of the diffs of the page: [data-marker-id] elements inside a diff
+  // region (the Comments panel's cards are outside any), with GitHub's own first-collapse button
+  // when they have one. Collapse all resolved needs the button (it presses it); Resolve all
+  // (resolve-all.js) does not, so it reads them through here.
+  function threadNodes() {
     const out = [];
     const seen = new Set();
     for (const thread of document.querySelectorAll("[data-marker-id]")) {
       const outer = thread.parentElement && thread.parentElement.closest("[data-marker-id]");
       if (outer && seen.has(outer)) continue;
-      const toggle = thread.querySelector("button[data-is-first-collapse-button]");
-      if (!toggle || !thread.closest(DIFF_REGION)) continue;
+      if (!thread.closest(DIFF_REGION)) continue;
       seen.add(thread);
+      out.push({ thread, toggle: thread.querySelector("button[data-is-first-collapse-button]") });
+    }
+    return out;
+  }
+
+  // The threads Collapse all resolved acts on: those with a toggle.
+  function threads() {
+    const out = [];
+    for (const { thread, toggle } of threadNodes()) {
+      if (!toggle) continue;
       const descriptor = describe(thread, toggle);
       out.push({ thread, toggle, descriptor, cls: M.classify(descriptor) });
     }
@@ -141,8 +152,8 @@
 
   const outsideToolbar = (el) => !!el.closest(`${DIFF_REGION}, [data-marker-id]`);
 
-  // Where a control goes: { before, parent }. The counter box first; else the review button.
-  function anchors() {
+  // Where the controls go, as the page has them: { before, parent }. The counter box first; else the review button.
+  function anchorBoxes() {
     const out = [];
     for (const span of document.querySelectorAll('.sr-only, [class*="sr-only"]')) {
       if (span.textContent.length > 60 || !M.isCounterText(span.textContent) || outsideToolbar(span)) continue;
@@ -156,6 +167,15 @@
       break;
     }
     return out;
+  }
+
+  // Where Collapse goes: the anchor, or the Resolve all wrapper (resolve-all.js) when it sits right before it,
+  // so the order is always [Collapse][Resolve all][counter].
+  function anchors() {
+    return anchorBoxes().map((a) => {
+      const prev = a.before.previousElementSibling;
+      return prev && prev.getAttribute("data-ghrra") === "wrap" ? { before: prev, parent: a.parent } : a;
+    });
   }
 
   // Width of the toolbar itself (never the window): decides label or icon only.
@@ -411,6 +431,9 @@
       }
     }, POLL_PATH_MS);
   }
+
+  // What the Resolve all control (resolve-all.js) shares: one toolbar reader, one thread reader.
+  globalThis.GHRCF_DOM = { anchors: anchorBoxes, toolbarOf, describe, threadNodes, DIFF_REGION, OVERLAY };
 
   start();
 })();
