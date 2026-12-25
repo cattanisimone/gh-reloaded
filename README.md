@@ -93,7 +93,7 @@ Each entry links to its own page with the details, settings and permissions.
 - [PR dependencies](features/pr-dependencies): a read-only card above the merge box listing the pull requests and issues an open pull request waits for.
 - [PR triage](features/pr-triage): a panel on the Pull requests page grouping open PRs into Needs my action and Waiting on others.
 - [Linked PR status](features/linked-pr-status): a band on Projects board cards with the review and checks status of the linked pull requests.
-- [Resolved conversations](features/resolved-conversations): a bar on a pull request's Conversation tab and a Collapse all resolved / Expand all resolved button in the Files changed toolbar (needs GitHub in English) to open or close all resolved conversations.
+- [Resolved conversations](features/resolved-conversations): one bar on a pull request's Conversation tab, and one Collapse all resolved / Expand all resolved button and one Resolve all (N) button in the Files changed toolbar (needs GitHub's interface in English), to open or close all resolved conversations at once, or to resolve every loaded open conversation you are allowed to resolve after one confirmation. Needs no token.
 - [Notifications triage view](features/notifications): sorts the inbox into Needs attention, Waiting, Informational and Unverifiable, in three layouts.
 - [Notification reason tags](features/notifications): a tag under each inbox row saying why it is there, with a "Why is this here?" panel.
 - [Notifications settings panel](features/notifications): a Triage ▾ button on the inbox opens switches, layouts and a coverage and permissions check.
