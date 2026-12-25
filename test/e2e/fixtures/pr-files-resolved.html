@@ -42,8 +42,10 @@
     outdated       one resolved + outdated thread and one unresolved + outdated thread, both open
     lang=fr        headers and buttons in French
     lines=N        lines per file (default 60)
-  Resolve all (#190). NOT a live capture (reading them needs a signed-in session): GitHub's own "Resolve conversation"
-  button is drawn in the footer of every open thread's body ("Unresolve conversation" once resolved), as visible text;
+  Resolve all (#190). NOT a live capture (reading them needs a signed-in session): GitHub's own "Resolve comment"
+  button (observed signed in as the author: a <button> with a per-comment aria-label "Resolve <author>'s comment, <time>"
+  and the visible text "Resolve comment") is drawn in the footer of every open thread's body; the resolved state was
+  NOT observed, so "Unresolve conversation" is an assumption;
   the real name and the signal after the click are what the issue's trial records. A press resolves the thread after
   ?rdelay= ms (the "Resolved" label appears and the button becomes "Unresolve conversation"); window.__resolveClicks[id]
   counts every press of a native button.
@@ -184,7 +186,7 @@
   const remembered = (id) => { try { return localStorage.getItem(key(id)); } catch { return null; } };
 
   const TEXT = {
-    en: { resolved: "Resolved", outdated: "Outdated", collapse: "Collapse comment", expand: "Expand comment", onLine: "Comment on line", all: "All commits", review: "Submit review", reviewShort: "Review", tree: "Show file tree", settings: "Diff settings", info: "Keyboard shortcuts", comments: "Comments", viewed: "viewed", sr: (n, m) => n + " of " + m + " files viewed", load: "Load diff", loaded: "Load diff", resolve: "Resolve conversation", unresolve: "Unresolve conversation", alert: "Something went wrong. Could not resolve the conversation.", line: "line" },
+    en: { resolved: "Resolved", outdated: "Outdated", collapse: "Collapse comment", expand: "Expand comment", onLine: "Comment on line", all: "All commits", review: "Submit review", reviewShort: "Review", tree: "Show file tree", settings: "Diff settings", info: "Keyboard shortcuts", comments: "Comments", viewed: "viewed", sr: (n, m) => n + " of " + m + " files viewed", load: "Load diff", loaded: "Load diff", resolve: "Resolve comment", unresolve: "Unresolve conversation", alert: "Something went wrong. Could not resolve the conversation.", line: "line" },
     fr: { resolved: "Résolu", outdated: "Obsolète", collapse: "Réduire le commentaire", expand: "Développer le commentaire", onLine: "Commentaire sur la ligne", all: "Tous les commits", review: "Envoyer la revue", reviewShort: "Revue", tree: "Afficher l'arborescence", settings: "Paramètres du diff", info: "Raccourcis clavier", comments: "Commentaires", viewed: "consultés", sr: (n, m) => n + " sur " + m + " fichiers consultés", load: "Charger le diff", loaded: "Charger le diff", resolve: "Résoudre la conversation", unresolve: "Rouvrir la conversation", alert: "Une erreur est survenue.", line: "ligne" },
   };
 
@@ -223,7 +225,7 @@
 
   function nativeHtml(t, T) {
     if (inList("cantresolve", t.id)) return "";
-    return '<div class="thread-footer"><button type="button" class="native-btn" data-native="' + (t.resolved ? "unresolve" : "resolve") + '">' + (t.resolved ? T.unresolve : T.resolve) + "</button></div>";
+    return '<div class="thread-footer"><button type="button" class="native-btn" aria-label="' + (t.resolved ? "Unresolve" : "Resolve") + " Ana Rossi's comment, 6:49 PM on December 21" + '" data-native="' + (t.resolved ? "unresolve" : "resolve") + '">' + (t.resolved ? T.unresolve : T.resolve) + "</button></div>";
   }
 
   function threadHtml(t, o) {
@@ -348,6 +350,7 @@
     if (nat) {
       nat.dataset.native = resolved ? "unresolve" : "resolve";
       nat.textContent = resolved ? T.unresolve : T.resolve;
+      nat.setAttribute("aria-label", (resolved ? "Unresolve" : "Resolve") + " Ana Rossi's comment, 6:49 PM on December 21");
     }
   }
   window.__resolveElsewhere = (ids) => {

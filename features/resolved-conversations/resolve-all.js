@@ -3,7 +3,7 @@
 // viewed" counter), that resolves the open review threads loaded in the page, after a
 // confirmation, and reports exactly what it did.
 //
-// The only mechanism: it activates, one thread at a time, the "Resolve conversation" button
+// The only mechanism: it activates, one thread at a time, the native "Resolve comment" button
 // GitHub itself renders in that thread for the signed-in reader, the way a reader would. GitHub's
 // own permissions decide who can resolve (a thread without that button is never resolved), the
 // writes are the ones that button sends with the reader's session, and the extension itself
@@ -58,18 +58,14 @@
 
   // --- reading the page ----------------------------------------------------
 
-  // The thread's own native buttons that matter ("Resolve conversation" / "Unresolve conversation"),
-  // by accessible name or visible text: not the buttons of a thread nested inside it.
+  // The thread's own native buttons that matter (Resolve / Unresolve), by visible text (the aria-label of
+  // GitHub's button names the comment and its time): not the buttons of a thread nested inside it.
   function nativeButtons(thread) {
     const out = [];
     for (const b of thread.querySelectorAll("button")) {
       if (b.closest("[data-marker-id]") !== thread) continue;
-      for (const name of [squash(b.getAttribute("aria-label")), squash(b.textContent)]) {
-        if (name === M.NATIVE_RESOLVE || name === M.NATIVE_UNRESOLVE) {
-          out.push({ name, el: b });
-          break;
-        }
-      }
+      const name = M.nativeKind(b.textContent);
+      if (name) out.push({ name, el: b });
     }
     return out;
   }

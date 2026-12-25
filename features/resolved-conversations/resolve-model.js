@@ -6,11 +6,11 @@
 //
 // A thread descriptor is the plain object resolve-all.js builds from one loaded thread:
 //   { headerLabels: string[],   trimmed visible text of each leaf of the thread's header
-//     buttons: string[],        accessible names of the thread's own native buttons that matter:
-//                               "Resolve conversation" / "Unresolve conversation"
+//     buttons: string[],        kinds of the thread's own native buttons that matter, from
+//                               nativeKind(): "resolve" / "unresolve"
 //     path: string | null, line: string | null }   where the thread sits, for the result
 // Resolved-ness is read from GitHub's own signals only (the "Resolved" label of the header, the
-// "Unresolve conversation" button), never from a comment's text, and the collapse toggle never
+// native Unresolve button), never from a comment's text, and the collapse toggle never
 // matters: a thread is classified by its native buttons. Matched as English visible text, so a
 // non-English interface recognises nothing (degrade, never guess).
 //
@@ -20,8 +20,20 @@
 // says which of the two the content script uses: "fixed" until the trial's check 4 passes.
 
 (function () {
-  const NATIVE_RESOLVE = "Resolve conversation";
-  const NATIVE_UNRESOLVE = "Unresolve conversation";
+  const NATIVE_RESOLVE = "resolve";
+  const NATIVE_UNRESOLVE = "unresolve";
+
+  // What a native button of a thread is, from its VISIBLE text (its aria-label names the comment and its
+  // time, so it varies): on Files changed GitHub's button reads "Resolve comment" (observed signed in as the
+  // author, 8 of 8 open threads; the Conversation tab's reads "Resolve conversation"). No resolved thread
+  // could be observed, so an unresolve button is anything whose text starts with "Unresolve".
+  // Returns "resolve", "unresolve" or null.
+  function nativeKind(text) {
+    const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    if (t === "Resolve comment" || t === "Resolve conversation") return NATIVE_RESOLVE;
+    if (/^Unresolve\b/.test(t)) return NATIVE_UNRESOLVE;
+    return null;
+  }
 
   // How long one thread is given to show as resolved after its native button was pressed, and
   // how many threads in a row may fail before the run stops.
@@ -148,6 +160,7 @@
   globalThis.GHRRA_MODEL = {
     NATIVE_RESOLVE,
     NATIVE_UNRESOLVE,
+    nativeKind,
     TIMEOUT_MS,
     MAX_FAILS,
     POLL_MS,

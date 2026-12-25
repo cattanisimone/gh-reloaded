@@ -99,7 +99,7 @@
 <text x="733" y="692" font-size="11" fill="#59636e">Conversations in files that are not loaded are not included</text>
 <text x="733" y="706" font-size="11" fill="#59636e">and will stay open.</text>
 <rect x="0" y="770" width="1200" height="160" fill="#0d1117"/>
-<text x="32" y="796" font-size="12" fill="#9198a1">5 · Dark theme, a reader without a native Resolve conversation button: disabled with the second reason</text>
+<text x="32" y="796" font-size="12" fill="#9198a1">5 · Dark theme, a reader without a native Resolve comment button: disabled with the second reason</text>
 <rect x="32" y="806" width="1136" height="44" fill="#0d1117" stroke="#3d444d" rx="6"/>
 <rect x="44" y="814" width="28" height="28" fill="#212830" stroke="#3d444d" rx="6"/>
 <text x="58" y="833" font-size="13" fill="#9198a1" text-anchor="middle">▯</text>

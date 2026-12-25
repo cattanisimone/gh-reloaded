@@ -1,6 +1,7 @@
 // E2E: Resolve all (N) on Files changed, behaviour. The fixture is the new Files changed page of a
-// fictional pull request (fixtures/pr-files-resolved.html): its "Resolve conversation" buttons are
-// drawn from the issue's description, not captured from a signed-in page, and the stub resolves a
+// fictional pull request (fixtures/pr-files-resolved.html): its "Resolve comment" buttons carry the real
+// markup observed signed in (visible text "Resolve comment", a per-comment aria-label); the Unresolve
+// state and the Comments panel are drawn from the issue's description, not captured, and the stub resolves a
 // thread after ?rdelay= ms. Both variants of "files that are not loaded" run whatever value ships:
 // the content script reads GHRRA_MODEL.NOT_LOADED_VARIANT at every scan, and the tests set it in the
 // content-script world (support/resolved-files.js setModel), so no test-only file ships.
