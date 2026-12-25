@@ -6,15 +6,17 @@
 // rules for what to show (groups, order, counts, folding, copy) are in model.js, the page anchors in page.js.
 //
 // Rules this file keeps:
-//  - The anchor is GitHub's `.discussion-timeline-actions` and the merge box measured inside it. A missing anchor
-//    means no card and no error: there is no fallback container, the next scan retries.
+//  - The anchor is GitHub's merge box, found by its visible name "Merge info" (not by `.discussion-timeline-actions`,
+//    which does not contain it). A missing anchor means no card and no error: there is no fallback container, the
+//    next scan retries.
 //  - Nothing is rendered while the reads are in flight, and nothing when every signal was checked and found nothing.
 //  - A merged or closed pull request, and every tab but Conversation, get no card and no request.
 //  - One card at most, always for the pull request in the address bar; a late answer for another pull request is
 //    dropped. Results are reused for the same pull request in this tab for 5 minutes.
 //  - Contract with the merge-blockers panel of another GH Reloaded feature (written in README.md): that panel marks
-//    its root `data-ghr-merge-blockers`; the card sits immediately before it, or is the container's first child, and
-//    moves back above the panel on the next scan if the panel took the top.
+//    its root `data-ghr-merge-blockers` as a sibling right before the merge box; the card sits immediately before it,
+//    or immediately before the merge box's wrapper, and moves back above the panel on the next scan if the panel took
+//    the top.
 
 (function () {
   const M = globalThis.GHPD_MODEL;
@@ -334,15 +336,10 @@
 
   // --- placement and alignment --------------------------------------------------------------------------------
 
-  // The card goes immediately before the merge-blockers panel when it is there, else it is the container's first
-  // child; it moves back above the panel if the panel took the top. Nothing moves when the order is right.
-  function place(container, card) {
-    const panel = [...container.children].find((c) => c.matches && c.matches("[data-ghr-merge-blockers]"));
-    if (panel) {
-      if (card.parentElement !== container || card.nextElementSibling !== panel) container.insertBefore(card, panel);
-    } else if (card.parentElement !== container || container.firstElementChild !== card) {
-      container.insertBefore(card, container.firstChild);
-    }
+  // The card goes immediately before `ref` (the merge box's wrapper, or the merge-blockers panel in front of it: see
+  // page.js `target`). Nothing moves when the order is right.
+  function place(ref, card) {
+    if (card.nextElementSibling !== ref || card.parentElement !== ref.parentElement) ref.parentElement.insertBefore(card, ref);
   }
 
   // The card's left and right border edges sit on the merge box's, and the gap above the merge box is 16px. Measured
@@ -350,9 +347,9 @@
   function align() {
     alignFrame = null;
     const card = st.card;
-    const container = P.mount();
-    if (!card || !container || !card.isConnected) return;
-    const box = P.mergeBox(container, card);
+    if (!card || !card.isConnected) return;
+    const t = P.target();
+    const box = t && t.box;
     if (!box) {
       card.hidden = true; // the anchor is missing: no card until the next scan finds it
       return;
@@ -366,7 +363,8 @@
     card.style.setProperty("--ghpd-mr", `${Math.max(0, c.right - b.right)}px`);
     // The gap is to whatever follows the card (the merge-blockers panel when it is there, else the merge box's
     // wrapper): start from 16px and correct by what is measured, so collapsed and added margins both land on 16.
-    const next = card.nextElementSibling || box;
+    const sibling = card.nextElementSibling;
+    const next = !sibling || sibling.contains(box) ? box : sibling;
     card.style.setProperty("--ghpd-mb", `${GAP_PX}px`);
     const gap = next.getBoundingClientRect().top - card.getBoundingClientRect().bottom;
     if (Math.abs(gap - GAP_PX) > 0.5) card.style.setProperty("--ghpd-mb", `${Math.max(0, GAP_PX + (GAP_PX - gap))}px`);
@@ -378,7 +376,7 @@
   }
 
   function observe(container) {
-    if (observedContainer === container) return;
+    if (observedContainer === container || !container) return;
     if (resizeObserver) resizeObserver.disconnect();
     observedContainer = container;
     if (typeof ResizeObserver === "function") {
@@ -402,7 +400,7 @@
     st.viewJson = "";
   }
 
-  function render(container) {
+  function render(where) {
     const view = viewFor();
     if (!view) {
       removeCard();
@@ -415,8 +413,8 @@
       if (st.card) st.card.remove();
       st.card = buildCard(view);
     }
-    place(container, st.card);
-    observe(container);
+    place(where.ref, st.card);
+    observe(where.ref.parentElement);
     align();
   }
 
@@ -477,9 +475,9 @@
     }
     if (state !== "open" && state !== "draft") return; // the header is not there yet: wait
 
-    const container = P.mount();
-    if (!container) {
-      removeCard(); // Overview layout or not rendered yet: nothing, retry on the next scan
+    const where = P.target();
+    if (!where) {
+      removeCard(); // the merge box is not on the page (Overview layout, not rendered yet): nothing, retry on the next scan
       return;
     }
 
@@ -529,7 +527,7 @@
         });
       }
     }
-    if (st.resp) render(container);
+    if (st.resp) render(where);
   }
 
   function scheduleScan(ms = SCAN_MS) {

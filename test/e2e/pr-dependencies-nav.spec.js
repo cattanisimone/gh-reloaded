@@ -117,7 +117,7 @@ test("GitHub re-rendering the container removes the card; the next scan puts it 
   await openPr(context, page, { body: "Depends-On: #5" });
   await expect(page.locator(CARD)).toHaveCount(1);
   await page.evaluate(() => {
-    const c = document.querySelector(".discussion-timeline-actions");
+    const c = document.querySelector("#discussion_bucket"); // the timeline that holds the merge box and, before it, the card
     const copy = c.cloneNode(true);
     copy.querySelector("[data-ghr-pr-dependencies]")?.remove();
     c.replaceWith(copy);

@@ -3,8 +3,13 @@
 // the page.
 //
 // Anchors, from the plan's table (live probe of public pull requests):
-//  - mount point: .discussion-timeline-actions (a classic Rails class, not a CSS module);
-//  - merge box: the first bordered box in it, measured, not named;
+//  - merge box: found by its visible name "Merge info" (the label of its section: an aria-label, or a heading, also a
+//    visually hidden one), then the closest bordered ancestor of that name, measured, not by a class. The merge box is
+//    NOT inside `.discussion-timeline-actions` (live, signed in: that container holds only the deployments box and the
+//    merge box is a later sibling outside it), so that class is not an anchor;
+//  - insertion point: the merge box, or the closest ancestor of it that has something in the flow before it and is
+//    not a row (a flex row or a grid would squeeze the card): the card goes right before that element, so the
+//    signed-in icon gutter stays next to the merge box;
 //  - state: the visible text of the header's state label ([class*="StateLabel"]);
 //  - base branch: the first /tree/ link of the header sentence "… into <base> from <head>";
 //  - native stack: GitHub's header stack badge (aria-label "Navigate pull request stack…", or a class that contains
@@ -14,9 +19,7 @@
 // A missing anchor answers null / "unknown": the caller does nothing and tries again on the next scan.
 
 (function () {
-  const MOUNT = ".discussion-timeline-actions";
-
-  const mount = () => document.querySelector(MOUNT);
+  const MERGE_NAME = "Merge info";
 
   // The header state label: Open, Draft, Merged or Closed (lower-cased), or null when the page does not show one yet.
   // The first label in document order is the header's: the timeline comes after it.
@@ -108,22 +111,76 @@
     return { text, signature: `${text.length}:${text.slice(0, 200)}:${text.slice(-200)}` };
   }
 
-  // The merge box: the first bordered box (border-top >= 1px, width >= half of its parent) in the mount point,
-  // skipping the card and anything another feature marked as its own panel. Measured, so it works with and without
-  // the signed-in icon gutter. Returns the element or null.
-  function mergeBox(container, own) {
-    const cw = container.getBoundingClientRect().width;
-    for (const el of container.querySelectorAll("*")) {
-      if (own && (own === el || own.contains(el))) continue;
-      if (el.closest("[data-ghr-merge-blockers], [data-ghr-pr-dependencies]")) continue;
-      const cs = getComputedStyle(el);
-      if (parseFloat(cs.borderTopWidth) < 1 || cs.borderTopStyle === "none") continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 0.5 * cw || r.height < 8) continue;
+  const isPanel = (el) => !!(el.matches && el.matches("[data-ghr-merge-blockers], [data-ghr-pr-dependencies]"));
+  const ownNode = (el) => !!el.closest("[data-ghr-merge-blockers], [data-ghr-pr-dependencies]");
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+
+  // The element that names the merge box: aria-label="Merge info", or an element whose whole text is "Merge info"
+  // (a heading, visually hidden or not). Never one inside a comment, the description or our own panels.
+  function mergeName() {
+    for (const el of document.querySelectorAll("[aria-label]")) {
+      if ((el.getAttribute("aria-label") || "").trim() === MERGE_NAME && !ownNode(el)) return el;
+    }
+    for (const el of document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading'], span, div, legend, summary")) {
+      if (el.children.length > 0 || (el.textContent || "").trim() !== MERGE_NAME) continue;
+      if (el.closest(".markdown-body, .js-comment-body, .comment-body") || ownNode(el)) continue;
       return el;
     }
     return null;
   }
 
-  globalThis.GHPD_PAGE = { MOUNT, mount, state, stack, base, development, description, number, mergeBox };
+  // The merge box: the closest ancestor-or-self of its name that has a border (border-top >= 1px) and a width (a
+  // visually hidden heading is 1px wide: it is walked past). Measured, not named by a class. Returns the element or null.
+  function mergeBox() {
+    const name = mergeName();
+    if (!name) return null;
+    for (let el = name; el && el !== document.body; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (parseFloat(cs.borderTopWidth) < 1 || cs.borderTopStyle === "none") continue;
+      if (el.getBoundingClientRect().width < 100) continue;
+      return el;
+    }
+    return null;
+  }
+
+  // Where the card goes: { box, ref } with `ref` the element the card is inserted before (`ref.parentElement` is its
+  // parent), or null when the merge box is not on the page. From the merge box it climbs while the parent would put
+  // the card in a row (flex row, grid, inline) or has nothing in the flow before the child (a gutter wrapper around
+  // the merge box): the icon gutter of a signed-in page stays beside the merge box, not beside the card. It stops at
+  // the discussion container, at <main> and below <body>. Our own card and another feature's panel are not "before".
+  function target() {
+    const box = mergeBox();
+    if (!box) return null;
+    let ref = box;
+    for (;;) {
+      const parent = ref.parentElement;
+      if (!parent || parent === document.body || parent.matches("main, [role='main'], .js-discussion, #discussion_bucket")) break;
+      const ps = getComputedStyle(parent);
+      const row = ps.display.includes("grid") || ps.display.includes("inline") || (ps.display.includes("flex") && !ps.flexDirection.startsWith("column"));
+      let before = false;
+      for (const sib of parent.children) {
+        if (sib === ref) break;
+        if (isPanel(sib)) continue;
+        const pos = getComputedStyle(sib).position;
+        if (pos === "absolute" || pos === "fixed" || !visible(sib)) continue;
+        before = true;
+        break;
+      }
+      if (!row && before) break;
+      ref = parent;
+    }
+    // A merge-blockers panel that is a sibling right before the merge box (the contract of README.md) keeps the top
+    // of the merge area: the card goes before the panel.
+    // (Our own card may sit between: it is walked past, so a panel that rendered later takes the card's place below it.)
+    let first = ref;
+    for (let p = ref.previousElementSibling; p && isPanel(p); p = p.previousElementSibling) {
+      if (p.matches("[data-ghr-merge-blockers]")) first = p;
+    }
+    return { box, ref: first };
+  }
+
+  globalThis.GHPD_PAGE = { state, stack, base, development, description, number, mergeBox, target };
 })();

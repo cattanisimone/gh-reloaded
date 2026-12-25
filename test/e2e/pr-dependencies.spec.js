@@ -25,13 +25,12 @@ test("Depends-On #N open: one row above the merge box with link, Open pill (icon
   await expect(card.locator(".ghpd-counts")).toHaveText("1 open");
   await expect(card).toHaveAttribute("data-tone", "amber");
   await expect(card).toHaveAttribute("data-open", "true");
-  // the card is the first child of GitHub's container, directly above the merge box
+  // the card is directly above the merge box's wrapper, a sibling of it (the merge box is not in .discussion-timeline-actions)
   const where = await page.evaluate((sel) => {
-    const container = document.querySelector(".discussion-timeline-actions");
     const c = document.querySelector(sel);
-    return { first: container.firstElementChild === c, above: c.getBoundingClientRect().bottom <= document.querySelector(".branch-action").getBoundingClientRect().top };
+    return { before: c.nextElementSibling === document.querySelector(".merge-pr"), above: c.getBoundingClientRect().bottom <= document.querySelector(".branch-action").getBoundingClientRect().top, notInActions: !c.closest(".discussion-timeline-actions") };
   }, CARD);
-  expect(where).toEqual({ first: true, above: true });
+  expect(where).toEqual({ before: true, above: true, notInActions: true });
 });
 
 test("phrases and forms: each form gives a row, a phrase with no reference gives none, the same target twice is one row", async ({ context, page }) => {
@@ -185,7 +184,7 @@ test("nothing found: no card, no placeholder, the merge box stays where it was; 
   await expect.poll(() => requests(log).length).toBe(1);
   await page.waitForTimeout(500);
   await expect(page.locator(CARD)).toHaveCount(0);
-  expect(await page.locator(".discussion-timeline-actions").evaluate((c) => c.firstElementChild.className)).toContain("merge-pr");
+  expect(await page.locator(".merge-pr").evaluate((e) => e.previousElementSibling.className)).toContain("discussion-timeline-actions");
 });
 
 test("a draft pull request gets the card; a merged or closed one gets nothing and sends no request, also with a Depends-On line", async ({ context, page }) => {

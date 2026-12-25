@@ -136,7 +136,7 @@ test("nothing found: no card and the merge box top is the same before and after"
   await page.waitForTimeout(600);
   await expect(page.locator(CARD)).toHaveCount(0);
   const top = await page.locator(".branch-action").evaluate((e) => e.getBoundingClientRect().top);
-  const reference = await page.evaluate(() => document.querySelector(".discussion-timeline-actions").getBoundingClientRect().top);
+  const reference = await page.evaluate(() => document.querySelector(".deployments-box").getBoundingClientRect().bottom + 16); // its 16px margin
   expect(Math.abs(top - reference)).toBeLessThan(2);
 });
 
@@ -147,8 +147,12 @@ test("signed in: the card follows the merge box's edges, not the wider container
   const m = await measure(page);
   expect(Math.abs(m.cardL - m.boxL)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.cardR - m.boxR)).toBeLessThanOrEqual(1);
-  const container = await page.evaluate(() => document.querySelector(".discussion-timeline-actions").getBoundingClientRect().left);
-  expect(m.boxL - container).toBeGreaterThan(40); // the gutter is really there
+  const wrapper = await page.evaluate(() => document.querySelector(".merge-pr").getBoundingClientRect().left);
+  expect(m.boxL - wrapper).toBeGreaterThan(40); // the gutter is really there
+  // the icon gutter stays next to the merge box, not next to the card: the card goes before the wrapper that holds both
+  const tops = await page.evaluate(() => ({ gutter: document.querySelector(".gutter").getBoundingClientRect().top, box: document.querySelector(".branch-action").getBoundingClientRect().top, cardBottom: document.querySelector("[data-ghr-pr-dependencies]").getBoundingClientRect().bottom }));
+  expect(Math.abs(tops.gutter - tops.box)).toBeLessThanOrEqual(1);
+  expect(tops.gutter).toBeGreaterThan(tops.cardBottom);
 });
 
 test("the card stays aligned when the window is resized", async ({ context, page }) => {
@@ -182,11 +186,13 @@ test("light and dark follow GitHub's Primer variables; the amber header is not t
 // The merge-blockers panel does not exist yet: this stub is the contract written in features/pr-dependencies/README.md.
 const PANEL = `<section data-ghr-merge-blockers class="stub-panel" style="border:1px solid #d1d9e0;padding:8px;margin-bottom:16px">merge blockers</section>`;
 
+// The kinds of the merge box's wrapper's siblings, in order: card, panel, box (the wrapper) or other.
+const siblingsOf = (page) => page.evaluate((sel) => [...document.querySelector(".merge-pr").parentElement.children].map((c) => (c.matches(sel) ? "card" : c.matches("[data-ghr-merge-blockers]") ? "panel" : c.matches(".merge-pr") ? "box" : "other")), CARD);
+
 test("the stub is the contract of features/pr-dependencies/README.md: a panel marked data-ghr-merge-blockers present first gives card, panel, merge box", async ({ context, page }) => {
   await routeDeps(context, fourAnswers());
   await routeDepsPanelFirst(context, page);
-  const order = await page.evaluate((sel) => [...document.querySelector(".discussion-timeline-actions").children].map((c) => (c.matches(sel) ? "card" : c.matches("[data-ghr-merge-blockers]") ? "panel" : "box")), CARD);
-  expect(order).toEqual(["card", "panel", "box"]);
+  expect((await siblingsOf(page)).slice(-3)).toEqual(["card", "panel", "box"]);
 });
 
 async function routeDepsPanelFirst(context, page) {
@@ -201,20 +207,42 @@ test("the stub is the contract of features/pr-dependencies/README.md: a panel th
   await routeDeps(context, fourAnswers());
   await openPr(context, page, { body: FOUR });
   await expect(page.locator(CARD)).toHaveCount(1);
-  await page.evaluate((html) => document.querySelector(".discussion-timeline-actions").insertAdjacentHTML("afterbegin", html), PANEL);
-  await expect.poll(() => page.evaluate((sel) => [...document.querySelector(".discussion-timeline-actions").children].map((c) => (c.matches(sel) ? "card" : c.matches("[data-ghr-merge-blockers]") ? "panel" : "box")), CARD)).toEqual(["card", "panel", "box"]);
+  await page.evaluate(({ html, sel }) => document.querySelector(sel).insertAdjacentHTML("beforebegin", html), { html: PANEL, sel: CARD });
+  await expect.poll(async () => (await siblingsOf(page)).slice(-3)).toEqual(["card", "panel", "box"]);
   // nothing moves once the order is right
   const handle = await page.locator(CARD).elementHandle();
   await page.waitForTimeout(400);
   expect(await handle.evaluate((e) => e.isConnected && e.nextElementSibling.hasAttribute("data-ghr-merge-blockers"))).toBe(true);
 });
 
-test("without the panel the card is the container's first child: the primary anchor is used on current markup", async ({ context, page }) => {
+test("the primary anchor is used on current markup: the card sits right before the wrapper of the Merge info section, which is not inside .discussion-timeline-actions", async ({ context, page }) => {
   await routeDeps(context, fourAnswers());
   await openPr(context, page, { body: FOUR });
   await expect(page.locator(CARD)).toHaveCount(1);
-  expect(await page.evaluate((sel) => document.querySelector(".discussion-timeline-actions").firstElementChild.matches(sel), CARD)).toBe(true);
-  expect(await page.locator(CARD).evaluate((e) => e.parentElement.className)).toContain("discussion-timeline-actions");
+  // the fixture mirrors the live structure: the merge box is a later sibling of the deployments container, outside it
+  expect(await page.locator(".discussion-timeline-actions .branch-action").count()).toBe(0);
+  expect(await page.locator(".discussion-timeline-actions [data-ghr-pr-dependencies]").count()).toBe(0);
+  expect((await siblingsOf(page)).slice(-2)).toEqual(["card", "box"]);
+  // below the deployments box, above the merge box
+  const deployments = await page.locator(".deployments-box").evaluate((e) => e.getBoundingClientRect().bottom);
+  expect(await page.locator(CARD).evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThan(deployments);
+});
+
+test("the merge box named by a visually hidden Merge info heading gets the card too", async ({ context, page }) => {
+  await routeDeps(context, fourAnswers());
+  await openPr(context, page, { body: FOUR, mergeName: "heading" });
+  await expect(page.locator(CARD)).toHaveCount(1);
+  const m = await measure(page);
+  expect(Math.abs(m.cardL - m.boxL)).toBeLessThanOrEqual(1);
+  expect(Math.abs(m.cardR - m.boxR)).toBeLessThanOrEqual(1);
+  expect(Math.abs(m.gap - 16)).toBeLessThanOrEqual(1);
+});
+
+test("a merge section that is not named Merge info gets no card: the deployments box next to it is not a substitute", async ({ context, page }) => {
+  await routeDeps(context, fourAnswers());
+  await openPr(context, page, { body: FOUR, mergeName: "none" });
+  await page.waitForTimeout(700);
+  await expect(page.locator(CARD)).toHaveCount(0);
 });
 
 test("an anchor that is gone is not replaced by another container: no card anywhere", async ({ context, page }) => {
