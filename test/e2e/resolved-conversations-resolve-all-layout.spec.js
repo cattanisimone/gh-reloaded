@@ -257,6 +257,26 @@ test("the row keeps still during a run: the width is held from the first progres
   expect(await rall(page).evaluate((b) => b.style.width)).toBe("");
 });
 
+test("the held width follows the form: an icon-only toolbar during a run is a 28px square, and the hold comes back when it widens", async ({ context, page }) => {
+  await setup(context);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${FILES}?open=8&rdelay=500`);
+  await expect(rall(page)).toHaveText("Resolve all (8)");
+  await rall(page).click();
+  await pbtn(page, "confirm").click();
+  await expect(rall(page)).toContainText("Resolving");
+  const labelled = await rall(page).evaluate((b) => b.getBoundingClientRect().width);
+  expect(labelled).toBeGreaterThan(110);
+  await page.setViewportSize({ width: 800, height: 900 }); // the toolbar drops below 900px mid-run
+  await expect(rall(page)).toHaveAttribute("data-compact", "true");
+  await expect.poll(() => rall(page).evaluate((b) => b.getBoundingClientRect().width)).toBeLessThanOrEqual(28.5);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(rall(page)).not.toHaveAttribute("data-compact", /.*/);
+  await expect.poll(() => rall(page).evaluate((b) => Math.abs(b.getBoundingClientRect().width - 0))).toBeGreaterThan(110);
+  await expect(rpanel(page)).toBeVisible({ timeout: 30_000 });
+  expect(await rall(page).evaluate((b) => b.style.width)).toBe("");
+});
+
 test("the panels follow the button: N recounted under an open confirmation, and a result placed after the final label", async ({ context, page }) => {
   await setup(context);
   await page.setViewportSize({ width: 1280, height: 900 });

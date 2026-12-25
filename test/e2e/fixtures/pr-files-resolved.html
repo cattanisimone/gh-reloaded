@@ -57,6 +57,7 @@
     rfail[=ids]    a press resolves nothing (all threads, or the listed ones)
     rerror[=ids]   a press shows an alert "Something went wrong. Could not resolve the conversation." and resolves nothing
     rgone[=ids]    a press removes the native button and resolves nothing
+    rpending       while a press is in flight (?rdelay) the native button reads "Resolving…" (neither Resolve nor Unresolve)
     panelall       the Comments panel is open and lists a card (path, "line N") for every thread of the page, the not-loaded one included
     panelorphan    with ?panelall: one more open card whose path matches no file of the page
   Test hooks: window.__buildMain(opts) -> html of <main>, window.__clicks, window.__resolveClicks, window.__resolveElsewhere(ids | "all"), window.__applyMedia().
@@ -367,6 +368,7 @@
       return;
     }
     if (inList("rfail", id)) return;
+    if (q.has("rpending")) { nat.dataset.native = "pending"; nat.textContent = "Resolving…"; }
     setTimeout(() => markResolved(th, true), RDELAY);
   }
   let ignored = false;
