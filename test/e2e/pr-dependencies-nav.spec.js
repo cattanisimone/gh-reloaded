@@ -117,10 +117,10 @@ test("GitHub re-rendering the container removes the card; the next scan puts it 
   await openPr(context, page, { body: "Depends-On: #5" });
   await expect(page.locator(CARD)).toHaveCount(1);
   await page.evaluate(() => {
-    const c = document.querySelector("#discussion_bucket"); // the timeline that holds the merge box and, before it, the card
-    const copy = c.cloneNode(true);
-    copy.querySelector("[data-ghr-pr-dependencies]")?.remove();
-    c.replaceWith(copy);
+    // the merge area is re-rendered (new elements) and the card, a sibling in front of it, goes with the old content
+    const area = document.querySelector(".merge-area");
+    area.replaceWith(area.cloneNode(true));
+    document.querySelector("[data-ghr-pr-dependencies]")?.remove();
   });
   await expect(page.locator(CARD)).toHaveCount(1);
   expect(count(log, "/repos/acme/web/pulls/7")).toBe(1);

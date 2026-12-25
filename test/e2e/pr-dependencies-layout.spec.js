@@ -188,7 +188,8 @@ test("light and dark follow GitHub's Primer variables; the amber header is not t
 const PANEL = `<section data-ghr-merge-blockers class="stub-panel" style="border:1px solid #d1d9e0;padding:8px;margin-bottom:16px">merge blockers</section>`;
 
 // The kinds of the merge box's wrapper's siblings, in order: card, panel, box (the wrapper) or other.
-const siblingsOf = (page) => page.evaluate((sel) => [...document.querySelector(".merge-pr").parentElement.children].map((c) => (c.matches(sel) ? "card" : c.matches("[data-ghr-merge-blockers]") ? "panel" : c.matches(".merge-pr") ? "box" : "other")), CARD);
+// The merge area (icon + wrapper in a flex row, in a plain block after the discussion container) is the "box" here.
+const siblingsOf = (page) => page.evaluate((sel) => [...document.querySelector(".merge-area").parentElement.children].map((c) => (c.matches(sel) ? "card" : c.matches("[data-ghr-merge-blockers]") ? "panel" : c.matches(".merge-area") ? "box" : "other")), CARD);
 
 test("the stub is the contract of features/pr-dependencies/README.md: a panel marked data-ghr-merge-blockers present first gives card, panel, merge box", async ({ context, page }) => {
   await routeDeps(context, fourAnswers());
@@ -199,7 +200,7 @@ test("the stub is the contract of features/pr-dependencies/README.md: a panel ma
 async function routeDepsPanelFirst(context, page) {
   // the panel is in the page before the first scan
   await seedStorage(context, {});
-  await routeGithub(context, "pr-conversation-open.html", { transform: () => prHtml({ body: FOUR }).replace('<div class="merge-pr">', PANEL + '<div class="merge-pr">') });
+  await routeGithub(context, "pr-conversation-open.html", { transform: () => prHtml({ body: FOUR }).replace('<div class="merge-area">', PANEL + '<div class="merge-area">') });
   await page.goto("https://github.com/acme/web/pull/7");
   await expect(page.locator(CARD)).toHaveCount(1);
 }
@@ -227,6 +228,9 @@ test("the primary anchor is used on current markup: the card sits right before t
   expect(await page.locator(".branch-action .sr-only").count()).toBe(0);
   expect(await page.locator('[aria-label="Merge info"]').count()).toBe(0);
   expect(await page.locator(".merge-pr > .sr-only").count()).toBe(1);
+  // live: the merge area is not inside the discussion container, and the card is not inside the flex row of icon and wrapper
+  expect(await page.locator("#discussion_bucket .merge-area, #discussion_bucket [data-ghr-pr-dependencies]").count()).toBe(0);
+  expect(await page.locator(`.merge-row ${CARD}`).count()).toBe(0);
   expect((await siblingsOf(page)).slice(-2)).toEqual(["card", "box"]);
   // below the deployments box, above the merge box
   const deployments = await page.locator(".deployments-box").evaluate((e) => e.getBoundingClientRect().bottom);

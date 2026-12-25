@@ -28,7 +28,7 @@ test("Depends-On #N open: one row above the merge box with link, Open pill (icon
   // the card is directly above the merge box's wrapper, a sibling of it (the merge box is not in .discussion-timeline-actions)
   const where = await page.evaluate((sel) => {
     const c = document.querySelector(sel);
-    return { before: c.nextElementSibling === document.querySelector(".merge-pr"), above: c.getBoundingClientRect().bottom <= document.querySelector(".branch-action").getBoundingClientRect().top, notInActions: !c.closest(".discussion-timeline-actions") };
+    return { before: c.nextElementSibling === document.querySelector(".merge-area"), above: c.getBoundingClientRect().bottom <= document.querySelector(".branch-action").getBoundingClientRect().top, notInActions: !c.closest(".discussion-timeline-actions") };
   }, CARD);
   expect(where).toEqual({ before: true, above: true, notInActions: true });
 });
@@ -184,7 +184,7 @@ test("nothing found: no card, no placeholder, the merge box stays where it was; 
   await expect.poll(() => requests(log).length).toBe(1);
   await page.waitForTimeout(500);
   await expect(page.locator(CARD)).toHaveCount(0);
-  expect(await page.locator(".merge-pr").evaluate((e) => e.previousElementSibling.className)).toContain("discussion-timeline-actions");
+  expect(await page.locator(".merge-area").evaluate((e) => e.previousElementSibling.id)).toBe("discussion_bucket");
 });
 
 test("a draft pull request gets the card; a merged or closed one gets nothing and sends no request, also with a Depends-On line", async ({ context, page }) => {

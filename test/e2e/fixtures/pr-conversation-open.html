@@ -9,8 +9,11 @@
   border) that is NOT inside .discussion-timeline-actions: live, signed in, that container holds only the deployments
   box. The merge box sits in an unbordered wrapper 16px wider on the left (832px at x152, the box 816px at x168) that
   holds a visually hidden "Merge info" heading as a SIBLING of the bordered box (the name is not inside the box and
-  there is no aria-label); the git-merge icon is left of the wrapper, level with the box top. Measured on live pages in
-  the review of the first version, which had put the merge box inside the container. The default fixture follows this;
+  there is no aria-label); the git-merge icon is left of the wrapper, level with the box top, and the merge area is
+  outside the discussion container (live, .js-discussion's children are only the rails-partials of the timeline
+  items, and nothing follows the parent of .discussion-timeline-actions). Here it is a flex row (icon + wrapper) inside
+  a plain block after the discussion container; the live chain between the wrapper and the column was not recorded. Measured on live pages in the
+  review of the first version, which had put the merge box inside the container. The default fixture follows this;
   an aria-label variant and a variant with no name exist for the tests. The new Overview layout is modelled, not captured.
 
   Slots filled by test/e2e/support/pr-deps.js (HTML comments, so the raw file is still a page):
@@ -58,11 +61,16 @@
   .discussion-timeline-actions { margin-top: 16px; }
   .deployments-box { border: 1px solid var(--borderColor-default); border-radius: 6px; padding: 8px 16px; margin-bottom: 16px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  /* live (signed in, 1440px): an unbordered wrapper 16px wider than the timeline on the left (832px at x152), holding a
-     visually hidden "Merge info" heading and the bordered merge box (816px at x168); the icon sits left of the wrapper */
-  .merge-pr { position: relative; min-width: 0; margin-left: -16px; padding-left: 16px; }
-  .merge-pr .gutter { position: absolute; left: -40px; top: 0; width: 40px; height: 40px; }
-  .merge-pr .gutter span { display: block; width: 40px; height: 40px; border-radius: 50%; background: #1f883d; }
+  /* live (signed in, 1440px): the merge area is NOT inside the discussion container; it is a flex row of the git-merge icon
+     (40px) and an unbordered wrapper 16px wider than the timeline on the left (832px at x152) that holds a visually
+     hidden "Merge info" heading and the bordered merge box (816px at x168). The row is 56px wider than the timeline on
+     the left signed in (the icon), 16px signed out. */
+  .merge-area { display: block; }
+  .merge-row { display: flex; align-items: flex-start; margin-left: -16px; }
+  .merge-row.signed-in { margin-left: -56px; }
+  .merge-row .gutter { flex: 0 0 40px; height: 40px; }
+  .merge-row .gutter span { display: block; width: 40px; height: 40px; border-radius: 50%; background: #1f883d; }
+  .merge-pr { position: relative; flex: 1 1 auto; min-width: 0; padding-left: 16px; }
   .branch-action { border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); }
   .branch-action .section { padding: 16px; border-bottom: 1px solid var(--borderColor-default); }
   .branch-action .section:last-child { border-bottom: 0; }
@@ -97,13 +105,17 @@
       <div class="discussion-timeline-actions">
         <div class="deployments-box"><strong>1 deployment</strong> <span style="color:var(--fgColor-muted)">preview environment</span></div>
       </div>
-      <div class="merge-pr<!--{{MERGE_CLASS}}-->">
-        <!--{{MERGE_HEADING}}-->
+    </div>
+    <div class="merge-area">
+      <div class="merge-row<!--{{MERGE_CLASS}}-->">
         <!--{{GUTTER}}-->
-        <section class="branch-action"<!--{{MERGE_ATTR}}-->>
-          <div class="section"><strong>All checks have passed</strong><br><span style="color:var(--fgColor-muted)">3 successful checks</span></div>
-          <div class="section"><span class="Button">Merge pull request</span></div>
-        </section>
+        <div class="merge-pr">
+          <!--{{MERGE_HEADING}}-->
+          <section class="branch-action"<!--{{MERGE_ATTR}}-->>
+            <div class="section"><strong>All checks have passed</strong><br><span style="color:var(--fgColor-muted)">3 successful checks</span></div>
+            <div class="section"><span class="Button">Merge pull request</span></div>
+          </section>
+        </div>
       </div>
     </div>
   </div>

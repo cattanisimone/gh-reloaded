@@ -125,22 +125,25 @@
     return r.width > 2 && r.height > 2;
   }
 
-  // The element that names the merge box: aria-label="Merge info", or an element whose whole text is "Merge info"
-  // (a heading, visually hidden or not). Never one inside a comment, the description or our own panels.
-  let knownName = null; // the last element found: the scan runs on every DOM change, the search is a page-wide walk
-  function mergeName() {
-    if (knownName && knownName.isConnected) return knownName;
-    knownName = null;
+  // The elements that name the merge box: aria-label="Merge info", a heading whose whole text is "Merge info", or any
+  // other element with that whole text that is visually hidden (at most 2px square: live, the name is a hidden heading;
+  // a visible title or label that happens to say the same is not a name). Never one inside a comment, the description
+  // or our own panels.
+  function mergeNames() {
+    const found = [];
     for (const el of document.querySelectorAll("[aria-label]")) {
-      if ((el.getAttribute("aria-label") || "").trim() === MERGE_NAME && !ownNode(el)) return (knownName = el);
+      if ((el.getAttribute("aria-label") || "").trim() === MERGE_NAME && !ownNode(el)) found.push(el);
     }
-    // the headings first, then any element whose whole text is the name (the heading is visually hidden live)
     for (const el of document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading'], legend, summary, span, div")) {
       if (el.children.length > 0 || (el.textContent || "").trim() !== MERGE_NAME) continue;
       if (el.closest(".markdown-body, .js-comment-body, .comment-body") || ownNode(el)) continue;
-      return (knownName = el);
+      if (!el.matches("h1, h2, h3, h4, h5, h6, [role='heading']")) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 2 || r.height > 2) continue;
+      }
+      found.push(el);
     }
-    return null;
+    return found;
   }
 
   const bordered = (el) => {
@@ -153,15 +156,32 @@
   // the hidden "Merge info" heading is a SIBLING of the bordered box inside an unbordered wrapper, so a box that is only
   // an ancestor of the name is not enough; a box that carries the name itself (aria-label) or contains it is too.
   // Measured, never named by a class. Returns the element or null.
-  function mergeBox() {
-    const name = mergeName();
-    if (!name) return null;
+  function boxFor(name) {
     let root = name;
     for (let level = 0; root && root !== document.body && level <= 3; level++, root = root.parentElement) {
       for (const el of [root, ...root.querySelectorAll("*")]) {
         if (ownNode(el)) continue;
         if (el !== name && !el.contains(name) && !(name.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
         if (bordered(el)) return el;
+      }
+    }
+    return null;
+  }
+
+  // The scan runs on every DOM change and the search for the name is a page-wide walk: the name that gave a box is
+  // remembered while it is on the page, and forgotten as soon as it gives none.
+  let knownName = null;
+  function mergeBox() {
+    if (knownName && knownName.isConnected) {
+      const box = boxFor(knownName);
+      if (box) return box;
+    }
+    knownName = null;
+    for (const name of mergeNames()) {
+      const box = boxFor(name);
+      if (box) {
+        knownName = name;
+        return box;
       }
     }
     return null;
