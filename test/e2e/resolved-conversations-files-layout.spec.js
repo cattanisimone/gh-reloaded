@@ -35,6 +35,7 @@ const geometry = (page) =>
     return {
       toolbar: r(tb),
       ctl: r(c),
+      rall: r(find('button[data-ghrra="btn"]')), // Resolve all (N), Collapse's right neighbour since #190
       icon: (() => {
         const i = c && c.querySelector(".ghrcf-icon");
         const b = i && i.getBoundingClientRect();
@@ -121,12 +122,13 @@ for (const dark of [false, true]) {
         expect(Math.abs(after[k].w - before[k].w), `${k} width ${ctx}`).toBeLessThanOrEqual(1);
       }
 
-      // The parent's gap spaces it: the gap to the counter box (an empty flex item of the row when GitHub
-      // hides the counter) equals the gap the toolbar keeps between its own controls (8px) on both sides.
+      // The parent's gap spaces it: Collapse's right neighbour is Resolve all (N) (#190), 8px away, and the counter box
+      // (an empty flex item of the row when GitHub hides the counter) is 8px after that, as the toolbar keeps between its own controls.
       const next = after.counter;
-      expect(Math.abs(next.x - after.ctl.right - 8), `gap to the counter ${ctx}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(after.rall.x - after.ctl.right - 8), `gap to Resolve all ${ctx}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(next.x - after.rall.right - 8), `Resolve all's gap to the counter ${ctx}`).toBeLessThanOrEqual(1);
       expect(Math.abs(after.afterCounter.x - after.counter.right - 8), "the counter's own gap to its right neighbour").toBeLessThanOrEqual(1);
-      expect(after.ctl.right, `no overlap ${ctx}`).toBeLessThanOrEqual(next.x);
+      expect(after.ctl.right, `no overlap ${ctx}`).toBeLessThanOrEqual(after.rall.x);
     });
   }
 }
@@ -165,7 +167,11 @@ test("the status region adds nothing: filled after an action, every control keep
   const after = await geometry(page);
   // The label changed width; only what is left of the control may move (the title gives way).
   for (const k of ["tree", "counter", "review", "gear", "comments"]) expect(Math.abs(after[k].x - before[k].x), k).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(after.counter.x - after.ctl.right - 8)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(after.rall.x - after.ctl.right - 8)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(after.counter.x - after.rall.right - 8)).toBeLessThanOrEqual(0.5);
+  // Collapse's own label never moves Resolve all (N): the row is right-packed and Collapse is on its left.
+  expect(Math.abs(after.rall.x - before.rall.x), "Resolve all x").toBeLessThanOrEqual(0.5);
+  expect(Math.abs(after.rall.w - before.rall.w), "Resolve all width").toBeLessThanOrEqual(0.5);
   expect(await region(page).evaluate((e) => getComputedStyle(e).position)).toBe("absolute");
   const pos = await region(page).evaluate((e) => ({ w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }));
   expect(pos).toEqual({ w: 1, h: 1 });

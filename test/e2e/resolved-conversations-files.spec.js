@@ -14,9 +14,11 @@ test("two open resolved + one open unresolved: Collapse all resolved before the 
   await expect(ctl(page)).toHaveText("Collapse all resolved");
   await expect(ctl(page)).toHaveAttribute("type", "button");
   await expect(ctl(page)).not.toHaveAttribute("aria-pressed", /.*/);
-  // Immediately before the counter box (the next element is the file-controls div).
-  const next = await ctl(page).evaluate((b) => b.nextElementSibling.className);
-  expect(next).toContain("file-controls");
+  // Immediately before the counter box (the next element is the file-controls div), with Resolve all (N) (#190)
+  // between them: its wrapper is the next sibling and the counter box comes right after it.
+  const next = await ctl(page).evaluate((b) => ({ wrap: b.nextElementSibling.getAttribute("data-ghrra"), box: b.nextElementSibling.nextElementSibling.className }));
+  expect(next.wrap).toBe("wrap");
+  expect(next.box).toContain("file-controls");
 });
 
 test("Collapse closes the resolved threads only; the label flips, focus stays, the count is announced", async ({ context, page }) => {
@@ -57,6 +59,10 @@ for (const variant of ["none", "unresolved"]) {
     await page.waitForTimeout(600);
     await expect(ctl(page)).toHaveCount(0);
     await expect(region(page)).toHaveCount(0);
+    // Resolve all (N) (#190) is shown, disabled, on every Files changed page: take it out of the picture, the point of
+    // this test is that Collapse all resolved leaves the toolbar as it found it.
+    await page.addStyleTag({ content: '[data-ghrra="wrap"] { display: none !important; }' });
+    await page.waitForTimeout(200);
     const withExt = await page.locator("section[class*='stickyHeader']").first().screenshot();
     // The same page served with the extension switched off.
     const worker = context.serviceWorkers()[0] || (await context.waitForEvent("serviceworker"));
