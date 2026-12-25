@@ -11,16 +11,17 @@ export const MERGE_BOX = ".branch-action";
 
 export function prHtml({
   number = 7, state = "Open", base = "main", head = "feat/refund", badge = null, dev = [], body = "", signedIn = false,
-  overview = false, mergeName = "label", dark = false, stateClass = "prc-StateLabel-StateLabel-x1y2z3", badgeClass = "stackBadge__a1b2c3", noDevelopment = false,
+  overview = false, mergeName = "heading", dark = false, stateClass = "prc-StateLabel-StateLabel-x1y2z3", badgeClass = "stackBadge__a1b2c3", noDevelopment = false,
 } = {}) {
   let html = fs.readFileSync(path.join(FIXTURES_DIR, "pr-conversation-open.html"), "utf8");
   const stackBadge = badge ? `<button type="button" class="${badgeClass}" aria-label="Navigate pull request stack, position ${badge} of 8">Stack ${badge}/8</button>` : "";
   const devHtml = dev.length ? dev.map((d) => `<a data-hovercard-type="issue" href="/${d.owner || "acme"}/${d.repo || "web"}/issues/${d.number}">${d.title || `Issue ${d.number}`}</a>`).join("") : "<div>None yet</div>";
   const slots = {
     STATE: state, STATE_LOWER: state.toLowerCase(), STATE_CLASS: stateClass, BASE: base, HEAD: head, BADGE: stackBadge, BODY: body.replace(/\n/g, "<br>"),
-    // the merge box is named "Merge info" by its aria-label ("label"), or by a visually hidden heading ("heading"); the
-    // Overview layout has neither ("none"), so there is no anchor
-    DEV: devHtml, MERGE_LABEL: overview || mergeName === "none" ? "Merge status" : mergeName === "heading" ? "Merge box" : "Merge info",
+    // the merge box is named "Merge info" like the live page: by a visually hidden heading that is a SIBLING of the
+    // bordered box ("heading", the default), or by an aria-label on the box ("label"); the Overview layout has neither
+    // ("none"), so there is no anchor
+    DEV: devHtml, MERGE_ATTR: !overview && mergeName === "label" ? ' aria-label="Merge info"' : "",
     MERGE_HEADING: !overview && mergeName === "heading" ? '<h2 class="sr-only">Merge info</h2>' : "", GUTTER: signedIn ? '<div class="gutter"><span></span></div>' : "", MERGE_CLASS: signedIn ? " signed-in" : "", NUMBER: String(number), COLOR: dark ? "dark" : "light",
   };
   if (noDevelopment) html = html.replace(/<div class="discussion-sidebar-item"><form class="js-issue-sidebar-form">[\s\S]*?<!--\{\{DEV\}\}--><\/div>/, "");

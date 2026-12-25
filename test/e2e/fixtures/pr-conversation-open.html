@@ -7,21 +7,23 @@
   request stack", class stackBadge__<hash>), the opening comment in .js-comment-body, the Development item of the
   sidebar with a[data-hovercard-type="issue"] links. The merge box is a "Merge info" section (816px at 1500px, a 1px
   border) that is NOT inside .discussion-timeline-actions: live, signed in, that container holds only the deployments
-  box and the merge box is a later sibling outside it (measured by the maintainer's review of the first version, which
-  had put the merge box inside the container). The signed-in icon gutter (outside the merge box) and the new Overview
-  layout are modelled, not captured, and listed as "Not verified on live github.com".
+  box. The merge box sits in an unbordered wrapper 16px wider on the left (832px at x152, the box 816px at x168) that
+  holds a visually hidden "Merge info" heading as a SIBLING of the bordered box (the name is not inside the box and
+  there is no aria-label); the git-merge icon is left of the wrapper, level with the box top. Measured on live pages in
+  the review of the first version, which had put the merge box inside the container. The default fixture follows this;
+  an aria-label variant and a variant with no name exist for the tests. The new Overview layout is modelled, not captured.
 
   Slots filled by test/e2e/support/pr-deps.js (HTML comments, so the raw file is still a page):
     <!--{{STATE}}-->      Open | Draft | Merged | Closed          <!--{{STATE_CLASS}}-->   class of the label
     <!--{{BASE}}-->       base branch                              <!--{{HEAD}}-->          head branch
     <!--{{BADGE}}-->      the stack badge, or nothing              <!--{{BODY}}-->          the description (HTML)
-    <!--{{DEV}}-->        the Development links, or "None yet"      <!--{{MERGE_LABEL}}-->    aria-label of the merge section
+    <!--{{DEV}}-->        the Development links, or "None yet"      <!--{{MERGE_ATTR}}-->     aria-label attribute of the merge box, or nothing
     <!--{{GUTTER}}-->     the signed-in icon gutter, or nothing    <!--{{MERGE_CLASS}}--> " signed-in" or nothing    <!--{{NUMBER}}-->        the pull request number
     <!--{{MERGE_HEADING}}--> a visually hidden "Merge info" heading, or nothing    <!--{{COLOR}}-->      light | dark
 
   The merge box width mirrors the live ones: 816px at a 1500px viewport, 636 at 1100, 416 at 800, viewport - 32 below
-  700 (358 at 390, 513 at 545, 511 at 543). Signed in, the merge box wrapper has a 56px icon gutter on its left (the icon is absolutely positioned), so the
-  container is wider than the box. The container is a plain block, as on github.com.
+  700 (358 at 390, 513 at 545, 511 at 543). The wrapper is 16px wider than the box on the left (negative margin plus
+  padding); signed in, the icon is absolutely positioned left of the wrapper. The containers are plain blocks.
 -->
 <html lang="en" data-color-mode="<!--{{COLOR}}-->" data-light-theme="light" data-dark-theme="dark">
 <head>
@@ -56,9 +58,10 @@
   .discussion-timeline-actions { margin-top: 16px; }
   .deployments-box { border: 1px solid var(--borderColor-default); border-radius: 6px; padding: 8px 16px; margin-bottom: 16px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  .merge-pr { position: relative; min-width: 0; }
-  .merge-pr.signed-in { padding-left: 56px; }
-  .merge-pr .gutter { position: absolute; left: 0; top: 0; width: 40px; height: 40px; }
+  /* live (signed in, 1440px): an unbordered wrapper 16px wider than the timeline on the left (832px at x152), holding a
+     visually hidden "Merge info" heading and the bordered merge box (816px at x168); the icon sits left of the wrapper */
+  .merge-pr { position: relative; min-width: 0; margin-left: -16px; padding-left: 16px; }
+  .merge-pr .gutter { position: absolute; left: -40px; top: 0; width: 40px; height: 40px; }
   .merge-pr .gutter span { display: block; width: 40px; height: 40px; border-radius: 50%; background: #1f883d; }
   .branch-action { border: 1px solid var(--borderColor-default); border-radius: 6px; background: var(--bgColor-default); }
   .branch-action .section { padding: 16px; border-bottom: 1px solid var(--borderColor-default); }
@@ -95,9 +98,9 @@
         <div class="deployments-box"><strong>1 deployment</strong> <span style="color:var(--fgColor-muted)">preview environment</span></div>
       </div>
       <div class="merge-pr<!--{{MERGE_CLASS}}-->">
+        <!--{{MERGE_HEADING}}-->
         <!--{{GUTTER}}-->
-        <section class="branch-action" aria-label="<!--{{MERGE_LABEL}}-->">
-          <!--{{MERGE_HEADING}}-->
+        <section class="branch-action"<!--{{MERGE_ATTR}}-->>
           <div class="section"><strong>All checks have passed</strong><br><span style="color:var(--fgColor-muted)">3 successful checks</span></div>
           <div class="section"><span class="Button">Merge pull request</span></div>
         </section>

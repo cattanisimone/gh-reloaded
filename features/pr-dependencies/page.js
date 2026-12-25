@@ -3,13 +3,15 @@
 // the page.
 //
 // Anchors, from the plan's table (live probe of public pull requests):
-//  - merge box: found by its visible name "Merge info" (the label of its section: an aria-label, or a heading, also a
-//    visually hidden one), then the closest bordered ancestor of that name, measured, not by a class. The merge box is
-//    NOT inside `.discussion-timeline-actions` (live, signed in: that container holds only the deployments box and the
-//    merge box is a later sibling outside it), so that class is not an anchor;
+//  - merge box: found from its visible name "Merge info". Live (measured signed in, 1440px) that name is a visually
+//    hidden heading inside an unbordered wrapper (832px at x152) and is a SIBLING of the bordered box (816px at x168,
+//    border 1px), not an ancestor and with no aria-label; so the box is the first bordered element that follows the
+//    name inside its closest ancestor that holds one (at most 3 levels up), or that is the name's own element
+//    (aria-label) or contains it. Measured, not by a class. It is NOT inside `.discussion-timeline-actions`, which
+//    holds only the deployments box, so that class is not an anchor;
 //  - insertion point: the merge box, or the closest ancestor of it that has something in the flow before it and is
 //    not a row (a flex row or a grid would squeeze the card): the card goes right before that element, so the
-//    signed-in icon gutter stays next to the merge box;
+//    git-merge icon beside the box stays level with the merge box, not with the card (live: the wrapper);
 //  - state: the visible text of the header's state label ([class*="StateLabel"]);
 //  - base branch: the first /tree/ link of the header sentence "… into <base> from <head>";
 //  - native stack: GitHub's header stack badge (aria-label "Navigate pull request stack…", or a class that contains
@@ -113,35 +115,54 @@
 
   const isPanel = (el) => !!(el.matches && el.matches("[data-ghr-merge-blockers], [data-ghr-pr-dependencies]"));
   const ownNode = (el) => !!el.closest("[data-ghr-merge-blockers], [data-ghr-pr-dependencies]");
-  const visible = (el) => {
+  // Something that takes room in the flow: not a 1px visually hidden element, not out of the flow, and an element that
+  // only passes its children through (display: contents, GitHub's partials) counts when a child does.
+  function inFlow(el) {
+    const cs = getComputedStyle(el);
+    if (cs.display === "contents") return [...el.children].some(inFlow);
+    if (cs.position === "absolute" || cs.position === "fixed") return false;
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
-  };
+    return r.width > 2 && r.height > 2;
+  }
 
   // The element that names the merge box: aria-label="Merge info", or an element whose whole text is "Merge info"
   // (a heading, visually hidden or not). Never one inside a comment, the description or our own panels.
+  let knownName = null; // the last element found: the scan runs on every DOM change, the search is a page-wide walk
   function mergeName() {
+    if (knownName && knownName.isConnected) return knownName;
+    knownName = null;
     for (const el of document.querySelectorAll("[aria-label]")) {
-      if ((el.getAttribute("aria-label") || "").trim() === MERGE_NAME && !ownNode(el)) return el;
+      if ((el.getAttribute("aria-label") || "").trim() === MERGE_NAME && !ownNode(el)) return (knownName = el);
     }
-    for (const el of document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading'], span, div, legend, summary")) {
+    // the headings first, then any element whose whole text is the name (the heading is visually hidden live)
+    for (const el of document.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading'], legend, summary, span, div")) {
       if (el.children.length > 0 || (el.textContent || "").trim() !== MERGE_NAME) continue;
       if (el.closest(".markdown-body, .js-comment-body, .comment-body") || ownNode(el)) continue;
-      return el;
+      return (knownName = el);
     }
     return null;
   }
 
-  // The merge box: the closest ancestor-or-self of its name that has a border (border-top >= 1px) and a width (a
-  // visually hidden heading is 1px wide: it is walked past). Measured, not named by a class. Returns the element or null.
+  const bordered = (el) => {
+    const cs = getComputedStyle(el);
+    return parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== "none" && el.getBoundingClientRect().width >= 100 && el.getBoundingClientRect().height >= 8;
+  };
+
+  // The merge box: the first bordered box (border-top >= 1px, at least 100px wide) that is the name's element, or
+  // contains it, or follows it, found from the closest ancestor of the name that holds one (at most 3 levels up). Live,
+  // the hidden "Merge info" heading is a SIBLING of the bordered box inside an unbordered wrapper, so a box that is only
+  // an ancestor of the name is not enough; a box that carries the name itself (aria-label) or contains it is too.
+  // Measured, never named by a class. Returns the element or null.
   function mergeBox() {
     const name = mergeName();
     if (!name) return null;
-    for (let el = name; el && el !== document.body; el = el.parentElement) {
-      const cs = getComputedStyle(el);
-      if (parseFloat(cs.borderTopWidth) < 1 || cs.borderTopStyle === "none") continue;
-      if (el.getBoundingClientRect().width < 100) continue;
-      return el;
+    let root = name;
+    for (let level = 0; root && root !== document.body && level <= 3; level++, root = root.parentElement) {
+      for (const el of [root, ...root.querySelectorAll("*")]) {
+        if (ownNode(el)) continue;
+        if (el !== name && !el.contains(name) && !(name.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (bordered(el)) return el;
+      }
     }
     return null;
   }
@@ -163,9 +184,7 @@
       let before = false;
       for (const sib of parent.children) {
         if (sib === ref) break;
-        if (isPanel(sib)) continue;
-        const pos = getComputedStyle(sib).position;
-        if (pos === "absolute" || pos === "fixed" || !visible(sib)) continue;
+        if (isPanel(sib) || !inFlow(sib)) continue;
         before = true;
         break;
       }

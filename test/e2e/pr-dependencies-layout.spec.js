@@ -140,7 +140,7 @@ test("nothing found: no card and the merge box top is the same before and after"
   expect(Math.abs(top - reference)).toBeLessThan(2);
 });
 
-test("signed in: the card follows the merge box's edges, not the wider container with the icon gutter", async ({ context, page }) => {
+test("signed in: the card follows the merge box's edges, not the wrapper that is 16px wider with the icon beside it", async ({ context, page }) => {
   await routeDeps(context, fourAnswers());
   await openPr(context, page, { body: FOUR, signedIn: true });
   await expect(page.locator(CARD)).toHaveCount(1);
@@ -148,7 +148,8 @@ test("signed in: the card follows the merge box's edges, not the wider container
   expect(Math.abs(m.cardL - m.boxL)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.cardR - m.boxR)).toBeLessThanOrEqual(1);
   const wrapper = await page.evaluate(() => document.querySelector(".merge-pr").getBoundingClientRect().left);
-  expect(m.boxL - wrapper).toBeGreaterThan(40); // the gutter is really there
+  expect(Math.abs(m.boxL - wrapper - 16)).toBeLessThanOrEqual(1); // live: the wrapper is 16px wider than the box on the left
+  expect(await page.locator(".gutter").evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(wrapper + 1); // and the icon sits left of it
   // the icon gutter stays next to the merge box, not next to the card: the card goes before the wrapper that holds both
   const tops = await page.evaluate(() => ({ gutter: document.querySelector(".gutter").getBoundingClientRect().top, box: document.querySelector(".branch-action").getBoundingClientRect().top, cardBottom: document.querySelector("[data-ghr-pr-dependencies]").getBoundingClientRect().bottom }));
   expect(Math.abs(tops.gutter - tops.box)).toBeLessThanOrEqual(1);
@@ -222,15 +223,19 @@ test("the primary anchor is used on current markup: the card sits right before t
   // the fixture mirrors the live structure: the merge box is a later sibling of the deployments container, outside it
   expect(await page.locator(".discussion-timeline-actions .branch-action").count()).toBe(0);
   expect(await page.locator(".discussion-timeline-actions [data-ghr-pr-dependencies]").count()).toBe(0);
+  // live: the visually hidden "Merge info" heading is a sibling of the bordered box, not inside it, and nothing carries an aria-label of that name
+  expect(await page.locator(".branch-action .sr-only").count()).toBe(0);
+  expect(await page.locator('[aria-label="Merge info"]').count()).toBe(0);
+  expect(await page.locator(".merge-pr > .sr-only").count()).toBe(1);
   expect((await siblingsOf(page)).slice(-2)).toEqual(["card", "box"]);
   // below the deployments box, above the merge box
   const deployments = await page.locator(".deployments-box").evaluate((e) => e.getBoundingClientRect().bottom);
   expect(await page.locator(CARD).evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThan(deployments);
 });
 
-test("the merge box named by a visually hidden Merge info heading gets the card too", async ({ context, page }) => {
+test("a merge box that carries the Merge info aria-label itself gets the card too", async ({ context, page }) => {
   await routeDeps(context, fourAnswers());
-  await openPr(context, page, { body: FOUR, mergeName: "heading" });
+  await openPr(context, page, { body: FOUR, mergeName: "label" });
   await expect(page.locator(CARD)).toHaveCount(1);
   const m = await measure(page);
   expect(Math.abs(m.cardL - m.boxL)).toBeLessThanOrEqual(1);
