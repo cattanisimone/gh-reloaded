@@ -14,9 +14,9 @@ const { GHRRA_MODEL: M } = loadGlobals(["features/resolved-conversations/resolve
 // Objects made inside the vm context have another prototype: compare plain copies.
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-const open = (o = {}) => ({ headerLabels: [], buttons: ["Resolve conversation"], path: "src/a.js", line: "3", ...o });
+const open = (o = {}) => ({ headerLabels: [], buttons: ["resolve"], path: "src/a.js", line: "3", ...o });
 const noButton = (o = {}) => open({ buttons: [], ...o });
-const resolved = (o = {}) => ({ headerLabels: ["Resolved"], buttons: ["Unresolve conversation"], path: "src/a.js", line: "9", ...o });
+const resolved = (o = {}) => ({ headerLabels: ["Resolved"], buttons: ["unresolve"], path: "src/a.js", line: "9", ...o });
 
 test("classify: resolved by the label or the Unresolve button, resolvable by the Resolve button only", () => {
   assert.deepEqual(plain(M.classify(open())), { resolved: false, open: true, resolvable: true });
@@ -24,15 +24,29 @@ test("classify: resolved by the label or the Unresolve button, resolvable by the
   assert.deepEqual(plain(M.classify(resolved())), { resolved: true, open: false, resolvable: false });
   // The header label alone is enough; the Unresolve button alone is enough.
   assert.equal(M.classify({ headerLabels: ["Resolved"], buttons: [] }).resolved, true);
-  assert.equal(M.classify({ headerLabels: [], buttons: ["Unresolve conversation"] }).resolved, true);
+  assert.equal(M.classify({ headerLabels: [], buttons: ["unresolve"] }).resolved, true);
   // A resolved thread is never resolvable, even if both buttons were in the DOM.
-  assert.equal(M.classify({ headerLabels: ["Resolved"], buttons: ["Resolve conversation"] }).resolvable, false);
+  assert.equal(M.classify({ headerLabels: ["Resolved"], buttons: ["resolve"] }).resolvable, false);
   // Only an exact "Resolved" leaf counts: not a word inside a longer text, not a comment body.
   assert.equal(M.classify({ headerLabels: ["Resolved by Ana"], buttons: [] }).resolved, false);
-  assert.equal(M.classify({ headerLabels: ["Not resolved"], buttons: ["Resolve conversation"] }).resolved, false);
+  assert.equal(M.classify({ headerLabels: ["Not resolved"], buttons: ["resolve"] }).resolved, false);
   // No toggle in the descriptor: nothing about the toggle is read, so a toggle-less thread classifies the same.
-  assert.deepEqual(plain(M.classify({ headerLabels: [], buttons: ["Resolve conversation"] })), { resolved: false, open: true, resolvable: true });
+  assert.deepEqual(plain(M.classify({ headerLabels: [], buttons: ["resolve"] })), { resolved: false, open: true, resolvable: true });
   assert.deepEqual(plain(M.classify(null)), { resolved: false, open: true, resolvable: false });
+});
+
+test("nativeKind: GitHub's real button is read from its visible text, never from its per-comment aria-label", () => {
+  // Observed signed in on a Files changed page: aria-label "Resolve <author>'s comment, <time>", text "Resolve comment".
+  assert.equal(M.nativeKind("Resolve comment"), "resolve");
+  assert.equal(M.nativeKind("  Resolve\n   comment "), "resolve");
+  assert.equal(M.nativeKind("Resolve conversation"), "resolve");
+  assert.equal(M.nativeKind("Unresolve conversation"), "unresolve");
+  assert.equal(M.nativeKind("Unresolve comment"), "unresolve");
+  assert.equal(M.nativeKind("Unresolve"), "unresolve");
+  // Not a native resolve button: other buttons, a longer text, the aria-label shape, another case, nothing.
+  for (const t of ["Reply…", "Resolve", "Resolve comment now", "Resolve cattanisimone's comment, 6:49 PM on December 21", "resolve comment", "Resolving…", "Unresolved", "", null, undefined]) {
+    assert.equal(M.nativeKind(t), null, String(t));
+  }
 });
 
 test("summarize: N counts only the open threads that show the native Resolve button", () => {
