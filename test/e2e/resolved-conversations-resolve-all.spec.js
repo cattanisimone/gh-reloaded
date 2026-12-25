@@ -221,6 +221,16 @@ test("N = 0 when the confirmation would open: no panel, the button is disabled w
   await expect(rall(page)).toBeFocused();
   expect(await resolveClicks(page)).toEqual({});
 
+  // The confirmation is open, with the focus in it, when the last thread is resolved elsewhere: it closes and the focus goes to the button.
+  await page.goto(`${FILES}?open=2`);
+  await expect(rall(page)).toHaveText("Resolve all (2)");
+  await rall(page).click();
+  await expect(pbtn(page, "cancel")).toBeFocused();
+  await page.evaluate(() => window.__resolveElsewhere("all"));
+  await expect(rpanel(page)).toHaveCount(0);
+  await expect(rall(page)).toBeFocused();
+  await expect(rstatus(page)).toHaveText(NONE);
+
   // The same with threads left that the reader cannot resolve: the second reason.
   await page.goto(`${FILES}?open=3&cantresolve=t1,t2`);
   await expect(rall(page)).toHaveText("Resolve all (1)");
@@ -299,6 +309,15 @@ test("failures are listed with their reason, three in a row stop the run, a succ
   await pbtn(page, "confirm").click();
   await expect(summary(page)).toHaveText("2 resolved, 2 failed, 0 excluded", { timeout: 20_000 });
   expect(await resolveClicks(page)).toEqual({ t1: 1, t2: 1, t3: 1, t4: 1 });
+
+  // A slow answer is not a failure: GitHub relabels the button while the request is in flight, for longer than a second.
+  await page.goto(`${FILES}?open=2&rdelay=1600&rpending`);
+  await setModel(context, page, { TIMEOUT_MS: 5000 });
+  await expect(rall(page)).toHaveText("Resolve all (2)");
+  await rall(page).click();
+  await pbtn(page, "confirm").click();
+  await expect(summary(page)).toHaveText("2 resolved, 0 failed, 0 excluded", { timeout: 20_000 });
+  expect(await resolveClicks(page)).toEqual({ t1: 1, t2: 1 });
 
   // Resolved by someone else before its turn: skipped, counted nowhere, listed nowhere, never pressed.
   await page.goto(`${FILES}?open=3&rdelay=400`);

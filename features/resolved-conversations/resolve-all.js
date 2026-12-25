@@ -30,7 +30,6 @@
   const KEY_ENABLED = "ghrcEnabled";
   const SCAN_MS = 150;
   const POLL_PATH_MS = 400;
-  const GONE_MS = 1000; // a native button missing this long after the press (thread still open) is "not found"
   const ATTR = "data-ghrra"; // "wrap" | "btn" | "status" | "desc" | "panel": everything this script puts on the page
   const SVG_NS = "http://www.w3.org/2000/svg";
   const CHECK = "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
@@ -252,6 +251,13 @@
     setAttr(c.btn, "aria-describedby", reason ? c.desc.id : null);
     setAttr(c.btn, "data-running", run ? "true" : null);
     setAttr(c.btn, "data-compact", compact ? "true" : null);
+    // During a run the held width applies to the labelled form only (the icon-only form is always a 28px square); a
+    // run that started in one form and meets the other measures its hold then.
+    if (run) {
+      if (!compact && !run.hold) holdWidth(c, run.n);
+      const want = compact || !run.hold ? "" : `${run.hold}px`;
+      if (c.btn.style.width !== want) c.btn.style.width = want;
+    }
     // The tooltip: the reason when disabled, the label alone in the icon-only form.
     const tip = reason ? (compact ? `${label}. ${reason}` : reason) : compact ? label : null;
     setAttr(c.btn, "data-tip", tip);
@@ -398,12 +404,17 @@
       if (!run) setText(c.status, view.s.reason || "");
     }
     if (ui.panel === "result" && !ui.result) ui.panel = null;
+    const dropPanel = () => {
+      const focused = p.contains(document.activeElement);
+      hidePanel(p);
+      if (focused) c.btn.focus(); // never leave the keyboard user on the page's body
+    };
     if (!ui.panel) {
-      if (p) hidePanel(p);
+      if (p) dropPanel();
       return;
     }
     if (p && p.getAttribute("data-kind") !== ui.panel) {
-      hidePanel(p);
+      dropPanel();
       p = null;
     }
     const fresh = !p;
@@ -514,7 +525,6 @@
     const seen = alerts();
     cur.resolveBtn.click();
     const end = Date.now() + M.TIMEOUT_MS;
-    let goneSince = 0;
     for (;;) {
       await sleep(M.POLL_MS);
       if (aborted()) return { status: "aborted" };
@@ -522,11 +532,12 @@
       if (now && now.cls.resolved) return { status: "resolved" };
       const message = newAlert(seen, t);
       if (message) return { status: "failed", reason: message };
-      const hasButton = !!now && now.descriptor.buttons.length > 0;
-      if (hasButton) goneSince = 0;
-      else if (!goneSince) goneSince = Date.now();
-      else if (Date.now() - goneSince >= GONE_MS) return { status: "failed", reason: "native button not found" };
-      if (Date.now() >= end) return { status: "failed", reason: "still open after the click" };
+      if (Date.now() >= end) {
+        // A slow answer is not a failure before the wait is over (GitHub may relabel or hide the button meanwhile);
+        // at the end, a thread that lost its native button says so, any other still shows as open.
+        const hasButton = !!now && now.descriptor.buttons.length > 0;
+        return { status: "failed", reason: hasButton ? "still open after the click" : "native button not found" };
+      }
     }
   }
 
@@ -542,7 +553,8 @@
     c.btn.style.width = "";
     const wide = c.btn.getBoundingClientRect().width;
     label.textContent = keep;
-    c.btn.style.width = `${Math.ceil(Math.max(idle, wide))}px`;
+    run.hold = Math.ceil(Math.max(idle, wide));
+    c.btn.style.width = `${run.hold}px`;
   }
 
   function progress(c) {
@@ -635,7 +647,13 @@
       return;
     }
     // A Turbo snapshot restore brings back a clone of the control with no listeners: replace it at once.
-    for (const ev of ["turbo:render", "turbo:load", "pjax:end"]) document.addEventListener(ev, scan);
+    // A Turbo render or restore, or a soft reload, on the same path too: the run stops, the panels close, the control is rebuilt.
+    const onNavigate = () => {
+      if (run) run.abort = true;
+      resetUi();
+      scan();
+    };
+    for (const ev of ["turbo:render", "turbo:load", "pjax:end"]) document.addEventListener(ev, onNavigate);
     window.addEventListener("popstate", queue);
     document.addEventListener("click", onDocClick, true);
     document.addEventListener("keydown", onDocKey, true);

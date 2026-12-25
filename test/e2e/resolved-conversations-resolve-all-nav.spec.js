@@ -60,6 +60,36 @@ test("one control for the page shown across tabs, back and forward; panels close
   await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 2 conversations?");
 });
 
+test("a Turbo render or soft reload on the same path closes the panels and stops a run; the control is rebuilt and the focus is not taken", async ({ context, page }) => {
+  await setup(context);
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.goto(`${FILES}?open=6&rdelay=400`);
+  await expect(rall(page)).toHaveText("Resolve all (6)");
+  await rall(page).click();
+  await expect(rpanel(page)).toBeVisible();
+  const swap = () =>
+    page.evaluate(() => {
+      document.querySelector("main").outerHTML = document.querySelector("main").outerHTML; // the snapshot, without listeners
+      document.dispatchEvent(new Event("turbo:render"));
+      document.dispatchEvent(new Event("turbo:load"));
+    });
+  await swap();
+  await expect(rwrap(page)).toHaveCount(1);
+  await page.waitForTimeout(500);
+  await expect(rpanel(page)).toHaveCount(0); // not opened again
+  await expect(rall(page)).not.toBeFocused(); // and no focus taken
+  await rall(page).click(); // the rebuilt control works
+  await pbtn(page, "confirm").click();
+  await expect(rall(page)).toContainText("Resolving");
+  await swap();
+  await expect(rall(page)).not.toContainText("Resolving");
+  const stopped = await resolveClicks(page);
+  expect(Object.keys(stopped).length).toBeLessThan(6);
+  await page.waitForTimeout(2000);
+  expect(await resolveClicks(page)).toEqual(stopped); // not resumed on the new page
+  await expect(rpanel(page)).toHaveCount(0);
+});
+
 test("navigation in the middle of a run stops it at the current thread: nothing more is pressed, no result on the new page, and the control returns on its own", async ({ context, page }) => {
   await setup(context);
   await page.setViewportSize({ width: 1500, height: 900 });
