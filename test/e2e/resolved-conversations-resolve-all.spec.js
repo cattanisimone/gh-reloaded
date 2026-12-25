@@ -269,6 +269,28 @@ test("threads the reader cannot resolve are excluded and listed; a thread with n
   await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 2 conversations?");
 });
 
+test("the native button is GitHub's real one: visible text \"Resolve comment\" with a per-comment aria-label; a button named only by an aria-label is not one", async ({ context, page }) => {
+  await setup(context);
+  await wide(page);
+  await page.goto(`${FILES}?open=2&rdelay=40`);
+  await expect(rall(page)).toHaveText("Resolve all (2)");
+  const real = page.locator('[data-marker-id="t1"] button[data-native]');
+  await expect(real).toHaveText("Resolve comment");
+  await expect(real).toHaveAttribute("aria-label", /^Resolve .+'s comment, .+/);
+  // The aria-label names the comment, so it must not decide: a button whose visible text is something else is no resolve button.
+  await page.evaluate(() => {
+    const b = document.querySelector('[data-marker-id="t2"] button[data-native]');
+    b.textContent = "Reply";
+    b.setAttribute("aria-label", "Resolve conversation");
+  });
+  await expect(rall(page)).toHaveText("Resolve all (1)");
+  // Back to the real text: counted again.
+  await page.evaluate(() => {
+    document.querySelector('[data-marker-id="t2"] button[data-native]').textContent = "Resolve comment";
+  });
+  await expect(rall(page)).toHaveText("Resolve all (2)");
+});
+
 test("failures are listed with their reason, three in a row stop the run, a success resets the streak, a thread resolved meanwhile is skipped", async ({ context, page }) => {
   await setup(context);
   await wide(page);
