@@ -30,7 +30,7 @@
   const KEY_ENABLED = "ghrcEnabled";
   const SCAN_MS = 150;
   const POLL_PATH_MS = 400;
-  const ATTR = "data-ghrra"; // "wrap" | "btn" | "status" | "desc" | "panel": everything this script puts on the page
+  const ATTR = "data-ghrra"; // "wrap" | "btn" | "status" | "desc" | "tip" | "panel": everything this script puts on the page
   const SVG_NS = "http://www.w3.org/2000/svg";
   const CHECK = "M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z";
   const SPIN = "M8 0a8 8 0 1 0 8 8h-1.5A6.5 6.5 0 1 1 8 1.5V0Z";
@@ -39,7 +39,7 @@
   let scanTimer = null;
   let run = null; // the run in progress: { path, abort, k, n }
   let ui = { path: location.pathname, panel: null, result: null }; // panel: null | "confirm" | "result"
-  let current = null; // the control on the page: { wrap, btn, status, desc, anchor }
+  let current = null; // the control on the page: { wrap, btn, status, desc, tip, anchor }
   const live = new WeakSet(); // controls this script built: a Turbo snapshot clone has the markup but no listeners
   const watched = new WeakSet();
   let resizer = null;
@@ -196,7 +196,13 @@
     const btn = el("button", { [ATTR]: "btn", type: "button", class: "ghrra-btn" });
     btn.append(svg(CHECK, "ghrra-icon"), svg(SPIN, "ghrra-spin"), el("span", { class: "ghrra-label" }));
     btn.addEventListener("click", onClick);
-    wrap.append(status, desc, btn);
+    // The tooltip: a real element in the top layer (like the panels), so it can be kept inside the viewport.
+    const tip = el("span", { [ATTR]: "tip", class: "ghrra-tip", popover: "manual", "aria-hidden": "true" });
+    btn.addEventListener("pointerenter", () => syncTip(current, { hover: true }));
+    btn.addEventListener("pointerleave", () => syncTip(current, { hover: false }));
+    btn.addEventListener("focus", () => syncTip(current, { focus: btn.matches(":focus-visible") }));
+    btn.addEventListener("blur", () => syncTip(current, { focus: false }));
+    wrap.append(status, desc, btn, tip);
     live.add(wrap);
     return { wrap, btn, status, desc };
   }
@@ -210,7 +216,7 @@
       wrap = c.wrap;
     }
     const part = (name) => wrap.querySelector(`:scope > [${ATTR}="${name}"]`);
-    return { wrap, btn: part("btn"), status: part("status"), desc: part("desc"), anchor: a };
+    return { wrap, btn: part("btn"), status: part("status"), desc: part("desc"), tip: part("tip"), anchor: a };
   }
 
   function setText(node, text) {
@@ -257,9 +263,46 @@
     // The tooltip: the reason when disabled, the label alone in the icon-only form.
     const tip = reason ? (compact ? `${label}. ${reason}` : reason) : compact ? label : null;
     setAttr(c.btn, "data-tip", tip);
+    setText(c.tip, tip || "");
+    syncTip(c);
     watch(c.btn);
     watch(toolbar);
     watch(c.anchor.parent);
+  }
+
+  // The tooltip shows on hover and on keyboard focus (never while a panel is open), is a popover of its own and is
+  // kept 8px inside the viewport: right edge on the button's right edge, shifted left when it would not fit.
+  // `hint` carries the state an event just reported ({ hover } or { focus }); the other is read from the page.
+  function syncTip(c, hint) {
+    if (!c || !c.btn.isConnected || !c.tip) return;
+    const hover = hint && "hover" in hint ? hint.hover : c.btn.matches(":hover");
+    const focus = hint && "focus" in hint ? hint.focus : c.btn.matches(":focus-visible");
+    const want = !!c.btn.getAttribute("data-tip") && !ui.panel && (hover || focus);
+    if (!want) {
+      try {
+        if (c.tip.matches(":popover-open")) c.tip.hidePopover();
+      } catch {
+        /* not a popover */
+      }
+      setAttr(c.tip, "data-open", null);
+      return;
+    }
+    try {
+      if (!c.tip.matches(":popover-open")) c.tip.showPopover();
+    } catch {
+      setAttr(c.tip, "data-open", "true"); // no popover support: fixed in the page
+    }
+    placeTip(c);
+  }
+
+  function placeTip(c) {
+    if (!c.tip.matches(":popover-open") && !c.tip.hasAttribute("data-open")) return;
+    const r = c.btn.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const w = c.tip.offsetWidth;
+    const left = Math.max(8, Math.min(r.right - w, vw - 8 - w));
+    c.tip.style.left = `${left}px`;
+    c.tip.style.top = `${r.bottom + 6}px`;
   }
 
   const controls = () => [...document.querySelectorAll(`[${ATTR}="wrap"]`)];
@@ -427,6 +470,7 @@
   // Left edge on the button's left edge, 4px under it; shifted left to end 8px inside the viewport.
   function place() {
     if (!current || !current.btn.isConnected) return;
+    placeTip(current);
     const p = panelOf(current);
     if (!p) return;
     const r = current.btn.getBoundingClientRect();
@@ -447,9 +491,11 @@
 
   function onClick(e) {
     const btn = e.currentTarget;
-    if (run || btn.getAttribute("aria-disabled") === "true" || !current || current.btn !== btn) return;
+    if (run || !current) return;
     if (ui.panel === "confirm") return closePanel(true);
-    // The page may have changed since the last scan: recount before opening anything.
+    // The page may have changed since the last scan (threads that arrived a moment ago leave the button marked
+    // disabled until the next scan): the recount decides, never the button's last rendering. A click on a button
+    // that is really disabled recounts to zero and only announces its reason.
     const view = compute();
     if (view.s.n === 0) {
       ui.panel = null;

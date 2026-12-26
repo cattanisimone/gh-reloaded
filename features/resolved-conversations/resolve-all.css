@@ -117,18 +117,21 @@
 
 /* The tooltip (the label of the icon-only button, the reason of a disabled one): shown on hover and on
    keyboard focus, never read twice (the label is the accessible name and the reason its description).
-   The same dark tooltip as the sibling's. */
-.ghrra-btn[data-tip]::after {
-  content: attr(data-tip);
-  content: attr(data-tip) / "";
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 100;
+   The same dark tooltip as the sibling's. A popover in the top layer placed by the script from the button's
+   rect, so it stays 8px inside the viewport at any width. */
+.ghrra-tip {
+  display: none;
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
   box-sizing: border-box;
   width: max-content;
-  max-width: 240px;
+  max-width: min(240px, calc(100vw - 16px));
   padding: 4px 8px;
+  overflow: visible;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
@@ -136,14 +139,18 @@
   white-space: normal;
   color: var(--fgColor-onEmphasis, #ffffff);
   background: var(--bgColor-emphasis, #25292e);
+  border: 0;
   border-radius: 6px;
   pointer-events: none;
-  visibility: hidden;
 }
 
-.ghrra-btn[data-tip]:hover::after,
-.ghrra-btn[data-tip]:focus-visible::after {
-  visibility: visible;
+.ghrra-tip:popover-open {
+  display: block;
+}
+
+.ghrra-tip[data-open] {
+  display: block;
+  z-index: 100;
 }
 
 /* The polite status region and the description: visually hidden and out of flow, so they take no flex gap

@@ -10,6 +10,7 @@ import { FILES, ctl, gear, setup, rall, rpanel, rwrap, pbtn } from "./support/re
 test.setTimeout(180_000);
 
 const summary = (page) => rpanel(page).locator('[data-part="summary"]');
+const tip = (page) => page.locator('[data-ghrra="tip"]');
 const SIZES = [
   { w: 1500, h: 900, compact: false },
   { w: 1280, h: 900, compact: false },
@@ -342,6 +343,44 @@ for (const w of [390, 320]) {
     await inside("result");
     await pbtn(page, "close").click();
     await rall(page).hover();
-    await expect.poll(() => rall(page).evaluate((b) => getComputedStyle(b, "::after").visibility)).toBe("visible");
+    await expect(tip(page)).toBeVisible();
+    await expect(tip(page)).toHaveText(/^Resolve all \(\d+\)$/); // one failed, one is left to retry
   });
+}
+
+// The tooltip is fully visible at the narrow widths: the label of the icon-only button and the reason of a disabled
+// one (the longest text it shows), by hover and by keyboard focus. Each assertion prints the rectangles it compares.
+for (const w of [390, 360, 320]) {
+  for (const kind of ["label", "reason"]) {
+    test(`${w}px viewport: the ${kind} tooltip is fully inside the viewport, by hover and by keyboard focus`, async ({ context, page }) => {
+      await setup(context);
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.goto(`${FILES}?${kind === "label" ? "open=3" : "none"}`);
+      await expect(rall(page)).toHaveAttribute("data-compact", "true");
+      const inside = async (tag) => {
+        await expect(tip(page)).toBeVisible();
+        const want = kind === "label" ? "Resolve all (3)" : "Resolve all (0). No open conversations are loaded.";
+        await expect(tip(page)).toHaveText(want);
+        const t = await tip(page).evaluate((e) => e.getBoundingClientRect().toJSON());
+        const b = await rall(page).evaluate((e) => e.getBoundingClientRect().toJSON());
+        const box = JSON.stringify({ tip: t, btn: b, vw: w });
+        expect(t.left, `${tag} left ${box}`).toBeGreaterThanOrEqual(7);
+        expect(t.right, `${tag} right ${box}`).toBeLessThanOrEqual(w - 7);
+        expect(t.bottom, `${tag} bottom ${box}`).toBeLessThanOrEqual(800);
+        expect(Math.abs(t.top - b.bottom - 6), `${tag} 6px under the button ${box}`).toBeLessThanOrEqual(1);
+        // Nothing of the text is cut: the box holds its content.
+        expect(await tip(page).evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), `${tag} text not clipped ${box}`).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${tag} document overflow`).toBeLessThanOrEqual(0);
+      };
+      await rall(page).hover();
+      await inside("hover");
+      await page.mouse.move(2, 400);
+      await expect(tip(page)).toBeHidden();
+      for (let i = 0; i < 20 && !(await rall(page).evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
+      await expect(rall(page)).toBeFocused();
+      await inside("focus");
+      await page.keyboard.press("Shift+Tab");
+      await expect(tip(page)).toBeHidden();
+    });
+  }
 }

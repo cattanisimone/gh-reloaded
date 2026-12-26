@@ -180,7 +180,8 @@ test("disabled, never hidden: no open thread, the reader cannot resolve, a merge
   await expect(rpanel(page)).toHaveCount(0);
   expect(await resolveClicks(page)).toEqual({});
   // The tooltip shows the reason on focus (the same dark tooltip as the sibling's).
-  expect(await rall(page).evaluate((b) => getComputedStyle(b, "::after").visibility)).toBe("visible");
+  await expect(page.locator('[data-ghrra="tip"]')).toBeVisible();
+  await expect(page.locator('[data-ghrra="tip"]')).toHaveText(NONE);
 
   await page.goto(`${FILES}?cantresolve`);
   await expect(rall(page)).toHaveText("Resolve all (0)");
@@ -200,6 +201,29 @@ test("disabled, never hidden: no open thread, the reader cannot resolve, a merge
   await pbtn(page, "confirm").click();
   await expect(summary(page)).toHaveText("2 resolved, 0 failed, 0 excluded", { timeout: 15_000 });
 
+});
+
+// The first click is never lost: threads that arrive a moment before the click leave the button marked disabled
+// ("Resolve all (0)") until the next scan; the click recounts instead of trusting that last rendering.
+test("a click right after the threads arrive, before the next scan, opens the confirmation", async ({ context, page }) => {
+  await setup(context);
+  await wide(page);
+  await page.goto(`${FILES}?none`);
+  await expect(rall(page)).toHaveText("Resolve all (0)");
+  await expect(rall(page)).toHaveAttribute("aria-disabled", "true");
+  // One task: the page gets two open threads and the button is clicked before the observer's rescan can run.
+  await page.evaluate(() => {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = window.__buildMain({ open: 2 });
+    document.querySelector(".diffs").innerHTML = tmp.querySelector(".diffs").innerHTML;
+    document.querySelector('[data-ghrra="btn"]').click();
+  });
+  await expect(rpanel(page)).toBeVisible();
+  await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 2 conversations?");
+  await expect(rall(page)).toHaveText("Resolve all (2)");
+  await expect(rall(page)).not.toHaveAttribute("aria-disabled", "true");
+  await pbtn(page, "confirm").click();
+  await expect(summary(page)).toHaveText("2 resolved, 0 failed, 0 excluded", { timeout: 15_000 });
 });
 
 test("N = 0 when the confirmation would open: no panel, the button is disabled with its reason, announced, focus stays", async ({ context, page }) => {
