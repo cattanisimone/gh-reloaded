@@ -38,7 +38,7 @@
   let enabled = true;
   let scanTimer = null;
   let run = null; // the run in progress: { key, abort, k, n }
-  let ui = { key: routeKey(), panel: null, result: null }; // panel: null | "confirm" | "result"
+  let ui = { key: routeKey(), panel: null, result: null, page: null }; // panel: null | "confirm" | "result"
   let current = null; // the control on the page: { wrap, btn, status, desc, tip, anchor }
   const live = new WeakSet(); // controls this script built: a Turbo snapshot clone has the markup but no listeners
   const watched = new WeakSet();
@@ -335,8 +335,12 @@
   const controls = () => [...document.querySelectorAll(`[${ATTR}="wrap"]`)];
 
   function resetUi() {
-    ui = { key: routeKey(), panel: null, result: null };
+    ui = { key: routeKey(), panel: null, result: null, page: null };
   }
+
+  // The content of the page the panels and a run belong to: replaced when the page is rendered anew (a Turbo render,
+  // a soft reload), left in place when GitHub only re-renders the toolbar around our control.
+  const pageRoot = () => document.querySelector("main") || document.body;
 
   function scan() {
     if (!extensionAlive()) return;
@@ -521,6 +525,7 @@
   // --- acting ---------------------------------------------------------------
 
   function onClick() {
+    if (Date.now() - fallbackAt < 600) return; // a touch tap already acted on at its pointer-up sends its click too
     activate();
   }
 
@@ -543,6 +548,7 @@
     }
     ui.result = null;
     ui.panel = "confirm";
+    ui.page = pageRoot();
     render(current, view.s);
     syncPanel(current, view);
   }
@@ -592,9 +598,14 @@
   function onPointerUp(e) {
     const d = downOn;
     downOn = null;
-    if (!d || e.button !== 0 || !current || !current.btn.isConnected) return;
-    const up = btnOf(e.target);
-    if (up !== current.btn || up === d) return;
+    if (!d || e.button !== 0) return;
+    if (current && current.btn === d && d.isConnected && btnOf(e.target) === d) return; // one node all along: its own click
+    // The rebuilt control exists only after a scan, which would run a moment too late for a quick press: scan now,
+    // then ask what is under the pointer.
+    scan();
+    if (!current || !current.btn.isConnected) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    if (btnOf(hit) !== current.btn) return;
     fallbackAt = Date.now();
     activate();
   }
@@ -682,6 +693,7 @@
     };
     ui.panel = null;
     ui.result = null;
+    ui.page = pageRoot();
     syncPanel(c, view);
     run = { key: routeKey(), abort: false, k: 0, n: targets.length };
     holdWidth(c, run.n);
@@ -755,7 +767,8 @@
     // either: the open panel is shown again by the next scan, next to the control that replaces it.
     const onNavigate = () => {
       const clone = controls().some((n) => !live.has(n));
-      if (clone || ui.key !== routeKey()) {
+      const replaced = !!ui.page && !ui.page.isConnected;
+      if (clone || replaced || ui.key !== routeKey()) {
         if (run) run.abort = true;
         resetUi();
       }
