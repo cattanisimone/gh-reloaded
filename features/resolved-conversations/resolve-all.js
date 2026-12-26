@@ -295,8 +295,16 @@
     placeTip(c);
   }
 
+  const isOpen = (n) => {
+    try {
+      return n.matches(":popover-open") || n.hasAttribute("data-open");
+    } catch {
+      return n.hasAttribute("data-open"); // no popover support
+    }
+  };
+
   function placeTip(c) {
-    if (!c.tip.matches(":popover-open") && !c.tip.hasAttribute("data-open")) return;
+    if (!isOpen(c.tip)) return;
     const r = c.btn.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const w = c.tip.offsetWidth;
@@ -450,6 +458,7 @@
     };
     if (!ui.panel) {
       if (p) dropPanel();
+      syncTip(c); // the panel is gone: a pointer or a focus still on the button shows the tooltip again
       return;
     }
     if (p && p.getAttribute("data-kind") !== ui.panel) {
@@ -465,6 +474,7 @@
     if (fresh) showPanel(p);
     place();
     if (fresh && ui.panel === "confirm") p.querySelector('[data-role="cancel"]').focus();
+    syncTip(c); // a panel open hides the tooltip
   }
 
   // Left edge on the button's left edge, 4px under it; shifted left to end 8px inside the viewport.
