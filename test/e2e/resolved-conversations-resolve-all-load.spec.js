@@ -125,24 +125,50 @@ const rebuildToolbar = (page, { keepControl }) =>
     parent.replaceWith(copy);
   }, keepControl);
 
-test("a press that goes down on the button and comes up after GitHub rebuilt the whole toolbar still opens the confirmation and keeps it open", async ({ context, page }) => {
+// A quick press: GitHub rebuilds the toolbar between the two halves and the release comes before the script's own
+// rescan would have built a working control (0 ms), or after it (400 ms). A copy of the control has the markup but
+// not the listeners, so what the test checks is the outcome: the confirmation, and still there 600 ms later.
+for (const gap of [0, 400]) {
+  test("a press that goes down on the button and comes up " + gap + " ms after GitHub rebuilt the whole toolbar still opens the confirmation and keeps it open", async ({ context, page }) => {
+    await setup(context);
+    await wide(page);
+    await page.goto(`${FILES}?open=3`);
+    await expect(rall(page)).toHaveText("Resolve all (3)");
+    await expect(rall(page)).not.toHaveAttribute("aria-disabled", "true");
+    const b = await rall(page).boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await rebuildToolbar(page, { keepControl: true });
+    await page.evaluate(() => history.replaceState(history.state, "", location.pathname.replace(/\/files(?=\/|$)/, "/changes")));
+    if (gap) await page.waitForTimeout(gap);
+    await page.mouse.up();
+    await expect(rpanel(page)).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(rpanel(page)).toBeVisible();
+    await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 3 conversations?");
+    await expect(rwrap(page)).toHaveCount(1);
+  });
+}
+
+test("a Turbo render that replaces the page content on the same path closes an open confirmation even when no copy of the control is left", async ({ context, page }) => {
   await setup(context);
   await wide(page);
   await page.goto(`${FILES}?open=3`);
   await expect(rall(page)).toHaveText("Resolve all (3)");
-  await expect(rall(page)).not.toHaveAttribute("aria-disabled", "true");
-  const b = await rall(page).boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await page.mouse.down();
-  await rebuildToolbar(page, { keepControl: true });
-  await page.evaluate(() => history.replaceState(history.state, "", location.pathname.replace(/\/files(?=\/|$)/, "/changes")));
-  await expect(rwrap(page)).toHaveCount(1); // the rescan replaced the copy by a working control
-  await page.mouse.up();
+  await rall(page).click();
   await expect(rpanel(page)).toBeVisible();
-  await page.waitForTimeout(600);
-  await expect(rpanel(page)).toBeVisible();
-  await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 3 conversations?");
+  await page.evaluate(() => {
+    const main = document.querySelector("main");
+    const copy = main.cloneNode(true); // what the server renders: no control in it
+    copy.querySelector('[data-ghrra="wrap"]').remove();
+    main.replaceWith(copy);
+    document.dispatchEvent(new Event("turbo:render"));
+    document.dispatchEvent(new Event("turbo:load"));
+  });
   await expect(rwrap(page)).toHaveCount(1);
+  await page.waitForTimeout(500);
+  await expect(rpanel(page)).toHaveCount(0);
+  await expect(rall(page)).not.toBeFocused();
 });
 
 test("an open confirmation is shown again when GitHub rebuilds the toolbar without the control and fires its render events", async ({ context, page }) => {
