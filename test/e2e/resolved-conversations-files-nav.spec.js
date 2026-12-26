@@ -111,8 +111,13 @@ test("keyboard: Tab reaches the control right after All commits and right before
   await page.keyboard.press("Space");
   await expect(ctl(page)).toHaveText("Collapse all resolved");
   await expect(ctl(page)).toBeFocused();
+  // Resolve all (N) (#190) is the next stop, then Submit review; and back.
+  await page.keyboard.press("Tab");
+  await expect(page.locator('button[data-ghrra="btn"]')).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Submit review" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator('button[data-ghrra="btn"]')).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(ctl(page)).toBeFocused();
 });
@@ -120,7 +125,9 @@ test("keyboard: Tab reaches the control right after All commits and right before
 test.describe("where the control goes", () => {
   const where = (page) =>
     ctl(page).evaluate((b) => {
-      const next = b.nextElementSibling;
+      // Resolve all (N) (#190) sits between Collapse and its anchor: look past its wrapper.
+      let next = b.nextElementSibling;
+      if (next.getAttribute("data-ghrra") === "wrap") next = next.nextElementSibling;
       return { parent: b.parentElement.tagName.toLowerCase() + "." + b.parentElement.className, next: next.tagName.toLowerCase() + "." + (next.className || "") + (next.dataset.review !== undefined ? "[review]" : ""), prev: b.previousElementSibling.getAttribute("data-ghrcf") };
     });
 

@@ -42,7 +42,27 @@
     outdated       one resolved + outdated thread and one unresolved + outdated thread, both open
     lang=fr        headers and buttons in French
     lines=N        lines per file (default 60)
-  Test hooks: window.__buildMain(opts) -> html of <main>, window.__clicks, window.__applyMedia().
+  Resolve all (#190). NOT a live capture (reading them needs a signed-in session): GitHub's own "Resolve comment"
+  button (observed signed in as the author: a <button> with a per-comment aria-label "Resolve <author>'s comment, <time>"
+  and the visible text "Resolve comment") is drawn in the footer of every open thread's body; the resolved state was
+  NOT observed, so "Unresolve conversation" is an assumption;
+  the real name and the signal after the click are what the issue's trial records. A press resolves the thread after
+  ?rdelay= ms (the "Resolved" label appears and the button becomes "Unresolve conversation"); window.__resolveClicks[id]
+  counts every press of a native button.
+    open=N         N open resolvable threads t1..tN in the first file, plus one resolved thread r1 (line 1) unless ?noresolved
+    noresolved     with ?open: no resolved thread (no Collapse all resolved)
+    lazyopen       the second file is behind "Load diff" and holds one OPEN thread (tL, line 5, README.md)
+    cantresolve    no native button on any thread; ?cantresolve=t1,t3 only on those threads
+    notoggle=t3,.. those threads have no collapse toggle (the native button stays)
+    prstate=closed|merged   the pull request state shown in the title
+    rdelay=ms      time a press takes to resolve (default 30)
+    rfail[=ids]    a press resolves nothing (all threads, or the listed ones)
+    rerror[=ids]   a press shows an alert "Something went wrong. Could not resolve the conversation." and resolves nothing
+    rgone[=ids]    a press removes the native button and resolves nothing
+    rpending       while a press is in flight (?rdelay) the native button reads "Resolving…" (neither Resolve nor Unresolve)
+    panelall       the Comments panel is open and lists a card (path, "line N") for every thread of the page, the not-loaded one included
+    panelorphan    with ?panelall: one more open card whose path matches no file of the page
+  Test hooks: window.__buildMain(opts) -> html of <main>, window.__clicks, window.__resolveClicks, window.__resolveElsewhere(ids | "all"), window.__applyMedia().
 -->
 <html lang="en" data-color-mode="light">
 <head>
@@ -57,6 +77,10 @@
     --button-default-bgColor-rest: #f6f8fa; --button-default-bgColor-hover: #eff2f5; --button-default-bgColor-active: #e6eaef;
     --button-default-borderColor-rest: #d1d9e0; --button-default-borderColor-hover: #d1d9e0; --button-default-borderColor-active: #d1d9e0;
     --focus-outlineColor: #0969da;
+    --button-default-fgColor-disabled: #818b98; --button-default-bgColor-disabled: #eff2f5; --button-default-borderColor-disabled: #d1d9e0;
+    --overlay-bgColor: #ffffff; --shadow-floating-small: 0 0 0 1px #d1d9e0b3, 0 6px 12px -3px #25292e0a, 0 6px 18px 0 #25292e1f;
+    --button-primary-fgColor-rest: #ffffff; --button-primary-bgColor-rest: #1f883d; --button-primary-bgColor-hover: #1c8139; --button-primary-bgColor-active: #197935;
+    --button-primary-borderColor-rest: rgba(31, 35, 40, 0.15);
   }
   html[data-color-mode="dark"] {
     --fgColor-default: #f0f6fc; --fgColor-muted: #9198a1; --fgColor-success: #3fb950; --borderColor-default: #3d444d;
@@ -65,6 +89,10 @@
     --button-default-fgColor-rest: #f0f6fc;
     --button-default-bgColor-rest: #212830; --button-default-bgColor-hover: #262c36; --button-default-bgColor-active: #2a313c;
     --button-default-borderColor-rest: #3d444d; --button-default-borderColor-hover: #3d444d; --button-default-borderColor-active: #3d444d;
+    --button-default-fgColor-disabled: #656c76; --button-default-bgColor-disabled: #212830; --button-default-borderColor-disabled: #3d444d;
+    --overlay-bgColor: #010409; --shadow-floating-small: 0 0 0 1px #3d444d, 0 8px 16px -4px #01040966, 0 4px 32px -4px #01040966, 0 24px 48px -12px #01040966;
+    --button-primary-fgColor-rest: #ffffff; --button-primary-bgColor-rest: #238636; --button-primary-bgColor-hover: #2ea043; --button-primary-bgColor-active: #3fb950;
+    --button-primary-borderColor-rest: rgba(240, 246, 252, 0.1);
   }
   html { overflow-anchor: none; }
   html, body { margin: 0; background: var(--bgColor-default); color: var(--fgColor-default); font: 14px/21px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
@@ -126,6 +154,9 @@
   .thread-body[hidden] { display: none; }
   .thread-body p { margin: 0 0 8px; }
   .thread-body textarea { width: 100%; box-sizing: border-box; height: 32px; }
+  .thread-footer { margin-top: 8px; }
+  .thread-footer [role="alert"] { margin-top: 8px; color: #cf222e; font-size: 12px; }
+  .card .card-head { display: flex; gap: 8px; padding: 6px 8px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -135,19 +166,28 @@
   const q = new URLSearchParams(location.search);
   const URL_OPTS = {};
   for (const k of ["none", "unresolved", "lazy", "nocounter", "noanchor", "deep", "grouped", "panel", "sticky1", "permalink", "noaria", "aria", "bodyresolved", "big", "outdated"]) URL_OPTS[k] = q.has(k);
+  for (const k of ["lazyopen", "noresolved", "panelall", "panelorphan"]) URL_OPTS[k] = q.has(k);
+  URL_OPTS.open = Number(q.get("open") || 0);
+  // A list option: absent = none, present without a value (or "all") = every thread, else the listed ids.
+  const listOpt = (k) => (!q.has(k) ? null : q.get(k) === "" || q.get(k) === "all" ? "all" : q.get(k).split(","));
+  const LISTS = { cantresolve: listOpt("cantresolve"), notoggle: listOpt("notoggle"), rfail: listOpt("rfail"), rerror: listOpt("rerror"), rgone: listOpt("rgone") };
+  const inList = (k, id) => LISTS[k] === "all" || (Array.isArray(LISTS[k]) && LISTS[k].includes(id));
+  URL_OPTS.prstate = q.get("prstate") || "";
+  const RDELAY = q.has("rdelay") ? Number(q.get("rdelay")) : 30;
   URL_OPTS.legacy = q.get("naming") === "legacy";
   URL_OPTS.fr = q.get("lang") === "fr";
   URL_OPTS.lines = Number(q.get("lines") || 60);
   if (q.has("dark")) document.documentElement.dataset.colorMode = "dark";
 
   window.__clicks = {};
+  window.__resolveClicks = {};
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const key = (id) => "ghr-thread:" + id;
   const remembered = (id) => { try { return localStorage.getItem(key(id)); } catch { return null; } };
 
   const TEXT = {
-    en: { resolved: "Resolved", outdated: "Outdated", collapse: "Collapse comment", expand: "Expand comment", onLine: "Comment on line", all: "All commits", review: "Submit review", reviewShort: "Review", tree: "Show file tree", settings: "Diff settings", info: "Keyboard shortcuts", comments: "Comments", viewed: "viewed", sr: (n, m) => n + " of " + m + " files viewed", load: "Load diff", loaded: "Load diff" },
-    fr: { resolved: "Résolu", outdated: "Obsolète", collapse: "Réduire le commentaire", expand: "Développer le commentaire", onLine: "Commentaire sur la ligne", all: "Tous les commits", review: "Envoyer la revue", reviewShort: "Revue", tree: "Afficher l'arborescence", settings: "Paramètres du diff", info: "Raccourcis clavier", comments: "Commentaires", viewed: "consultés", sr: (n, m) => n + " sur " + m + " fichiers consultés", load: "Charger le diff", loaded: "Charger le diff" },
+    en: { resolved: "Resolved", outdated: "Outdated", collapse: "Collapse comment", expand: "Expand comment", onLine: "Comment on line", all: "All commits", review: "Submit review", reviewShort: "Review", tree: "Show file tree", settings: "Diff settings", info: "Keyboard shortcuts", comments: "Comments", viewed: "viewed", sr: (n, m) => n + " of " + m + " files viewed", load: "Load diff", loaded: "Load diff", resolve: "Resolve comment", unresolve: "Unresolve conversation", alert: "Something went wrong. Could not resolve the conversation.", line: "line" },
+    fr: { resolved: "Résolu", outdated: "Obsolète", collapse: "Réduire le commentaire", expand: "Développer le commentaire", onLine: "Commentaire sur la ligne", all: "Tous les commits", review: "Envoyer la revue", reviewShort: "Revue", tree: "Afficher l'arborescence", settings: "Paramètres du diff", info: "Raccourcis clavier", comments: "Commentaires", viewed: "consultés", sr: (n, m) => n + " sur " + m + " fichiers consultés", load: "Charger le diff", loaded: "Charger le diff", resolve: "Résoudre la conversation", unresolve: "Rouvrir la conversation", alert: "Une erreur est survenue.", line: "ligne" },
   };
 
   const CHEVRON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"></path></svg>';
@@ -158,8 +198,15 @@
 
   // ---- threads ----
   // { id, line, resolved, open, outdated, body }
+  const LAZY_THREAD = { id: "tL", line: 5, resolved: false, open: true, body: "Acme note L: open, in a file that is not loaded" };
   function plan(o) {
     if (o.none) return { f1: [], f2: [] };
+    if (o.open) {
+      const f1 = [];
+      if (!o.noresolved) f1.push({ id: "r1", line: 1, resolved: true, open: true, body: "Acme note r1: resolved" });
+      for (let i = 1; i <= o.open; i++) f1.push({ id: "t" + i, line: 1 + 3 * i, resolved: false, open: true, body: "Acme note " + i + ": open" });
+      return { f1, f2: o.lazyopen ? [LAZY_THREAD] : [] };
+    }
     if (o.unresolved) return { f1: [{ id: "t3", line: 9, resolved: false, open: true, body: "Acme note 3: unresolved, never touched" }, { id: "t8", line: 12, resolved: false, open: false, body: "Acme note 8: unresolved and closed" }], f2: [] };
     if (o.outdated) return { f1: [{ id: "t5", line: 5, resolved: true, outdated: true, open: true, body: "Acme note 5: resolved and outdated" }, { id: "t6", line: 9, resolved: false, outdated: true, open: true, body: "Acme note 6: unresolved and outdated" }], f2: [] };
     if (o.big) return { f1: [{ id: "t1", line: 40, resolved: true, open: true, body: "Acme note 1: resolved, early" }, { id: "t3", line: 1200, resolved: false, open: true, body: "Acme note 3: unresolved, middle" }, { id: "t2", line: 2400, resolved: true, open: true, body: "Acme note 2: resolved, late" }], f2: [] };
@@ -171,23 +218,38 @@
     ];
     if (o.bodyresolved) f1.push({ id: "t7", line: 12, resolved: false, open: true, body: "Resolved" });
     const f2 = [{ id: "t4", line: 4, resolved: true, open: true, body: "Acme note 4: resolved" }];
+    if (o.lazyopen) return { f1, f2: [LAZY_THREAD] };
     if (o.lazy) return { f1: [f1[2]], f2 };
     return { f1, f2 };
+  }
+
+  function nativeHtml(t, T) {
+    if (inList("cantresolve", t.id)) return "";
+    return '<div class="thread-footer"><button type="button" class="native-btn" aria-label="' + (t.resolved ? "Unresolve" : "Resolve") + " Ana Rossi's comment, 6:49 PM on December 21" + '" data-native="' + (t.resolved ? "unresolve" : "resolve") + '">' + (t.resolved ? T.unresolve : T.resolve) + "</button></div>";
   }
 
   function threadHtml(t, o) {
     const T = TEXT[o.fr ? "fr" : "en"];
     const stored = remembered(t.id);
     const open = stored === "open" ? true : stored === "closed" ? false : t.open;
-    const labels = (t.outdated ? '<span class="Label">' + T.outdated + "</span>" : "") + (t.resolved ? '<span class="Label">' + T.resolved + "</span>" : "");
+    const labels = (t.outdated ? '<span class="Label">' + T.outdated + "</span>" : "") + (t.resolved ? '<span class="Label" data-resolved>' + T.resolved + "</span>" : "");
     const name = open ? T.collapse : T.expand;
     // Live shape: the name is the text of a hidden span of the thread, referenced by aria-labelledby.
     const aria = o.noaria ? ' aria-label="' + name + '"' : o.aria ? ' aria-expanded="' + open + '" aria-label="' + name + '"' : ' aria-labelledby="name-' + t.id + '"';
     const nameSpan = o.noaria || o.aria ? "" : '<span id="name-' + t.id + '" data-toggle-name hidden>' + name + "</span>";
+    const toggle = inList("notoggle", t.id) ? "" : '<button type="button" class="thread-toggle" data-is-first-collapse-button' + aria + ">" + CHEVRON + "</button>" + nameSpan;
     return '<div data-marker-id="' + t.id + '" class="thread review-thread__x7">' +
-      '<div class="thread-header"><button type="button" class="thread-toggle" data-is-first-collapse-button' + aria + ">" + CHEVRON + "</button>" + nameSpan +
+      '<div class="thread-header">' + toggle +
       '<span class="thread-title">' + T.onLine + " R" + t.line + "</span>" + labels + "</div>" +
-      '<div class="thread-body"' + (open ? "" : " hidden") + '><div class="markdown-body"><p>' + esc(t.body) + '</p></div><form><textarea aria-label="Reply"></textarea></form></div></div>';
+      '<div class="thread-body"' + (open ? "" : " hidden") + '><div class="markdown-body"><p>' + esc(t.body) + '</p></div><form><textarea aria-label="Reply"></textarea></form>' + nativeHtml(t, T) + "</div></div>";
+  }
+
+  // A card of the Comments panel: the file path and "line N" leaves, the state label, no native button.
+  function cardHtml(t, path, o) {
+    const T = TEXT[o.fr ? "fr" : "en"];
+    const labels = t.resolved ? '<span class="Label">' + T.resolved + "</span>" : "";
+    return '<div class="card"><div data-marker-id="c-' + t.id + '" class="thread"><div class="thread-header card-head"><span class="card-path">' + esc(path) + '</span><span class="card-line">' + T.line + " " + t.line + "</span>" + labels + "</div>" +
+      '<div class="thread-body"><div class="markdown-body"><p>' + esc(t.body) + "</p></div></div></div></div>";
   }
 
   // ---- diffs ----
@@ -230,7 +292,7 @@
       '<section class="' + sec + '">' +
       '<button type="button" class="native-btn icon" aria-label="' + T.tree + '">' + GLYPH(TREE) + "</button>" +
       '<button type="button" class="native-btn hide-small">' + T.all + " " + CHEVRON + "</button>" +
-      '<span class="pr-title">Resolved conversations #7</span>' +
+      '<span class="pr-title">Resolved conversations #7' + (o.prstate ? " · " + (o.prstate === "merged" ? "Merged" : "Closed") : "") + '</span>' +
       fileControls +
       (o.grouped || o.nocounter || o.noanchor ? "" : '<span class="divider hide-xs" aria-hidden="true"></span>') +
       (o.nocounter && !o.noanchor ? '<span class="divider hide-xs" aria-hidden="true"></span>' : "") +
@@ -243,11 +305,17 @@
 
     let diffs = regionHtml("diff-0a1b", "src/app.js", tableHtml("src/app.js", n, p.f1, o));
     if (!big) {
-      diffs += o.lazy
+      diffs += o.lazy || o.lazyopen
         ? regionHtml("diff-2c3d", "README.md", '<div class="lazy"><button type="button" class="load-diff native-btn" data-load>' + T.load + "</button></div>")
         : regionHtml("diff-2c3d", "README.md", tableHtml("README.md", n, p.f2, o));
     }
-    const panel = o.panel
+    const allCards = o.panelall
+      ? p.f1.map((t) => cardHtml(t, "src/app.js", o)).join("") + (o.lazy || o.lazyopen ? plan(Object.assign({}, o, { lazy: false })).f2 : p.f2).map((t) => cardHtml(t, "README.md", o)).join("") +
+        (o.panelorphan ? cardHtml({ id: "orphan", line: 2, resolved: false, body: "Acme note: a card whose file is not on the page" }, "docs/not-on-the-page.md", o) : "")
+      : "";
+    const panel = o.panelall
+      ? '<aside class="panel" aria-label="' + T.comments + '"><h2>' + T.comments + "</h2>" + allCards + "</aside>"
+      : o.panel
       ? '<aside class="panel" aria-label="' + T.comments + '"><h2>' + T.comments + "</h2>" +
         '<div class="card">' + threadHtml({ id: "c1", line: 3, resolved: true, open: false, body: "Panel card: resolved" }, o) + "</div>" +
         '<div class="card">' + threadHtml({ id: "c2", line: 9, resolved: false, open: true, body: "Panel card: unresolved" }, o) + "</div></aside>"
@@ -271,9 +339,46 @@
     if (span) span.textContent = name;
     if (save) { try { localStorage.setItem(key(th.getAttribute("data-marker-id")), open ? "open" : "closed"); } catch {} }
   }
+  // GitHub's own Resolve / Unresolve conversation: the label and the button follow the state.
+  function markResolved(th, resolved) {
+    const T = TEXT[URL_OPTS.fr ? "fr" : "en"];
+    const header = th.querySelector(".thread-header");
+    const label = header.querySelector("[data-resolved]");
+    if (resolved && !label) header.insertAdjacentHTML("beforeend", '<span class="Label" data-resolved>' + T.resolved + "</span>");
+    if (!resolved && label) label.remove();
+    const nat = th.querySelector("button[data-native]");
+    if (nat) {
+      nat.dataset.native = resolved ? "unresolve" : "resolve";
+      nat.textContent = resolved ? T.unresolve : T.resolve;
+      nat.setAttribute("aria-label", (resolved ? "Unresolve" : "Resolve") + " Ana Rossi's comment, 6:49 PM on December 21");
+    }
+  }
+  window.__resolveElsewhere = (ids) => {
+    for (const th of document.querySelectorAll("[role=region] [data-marker-id]")) {
+      const id = th.getAttribute("data-marker-id");
+      if ((ids === "all" || ids.includes(id)) && !th.querySelector("[data-resolved]")) markResolved(th, true);
+    }
+  };
+  function pressNative(nat) {
+    const T = TEXT[URL_OPTS.fr ? "fr" : "en"];
+    const th = nat.closest("[data-marker-id]");
+    const id = th.getAttribute("data-marker-id");
+    window.__resolveClicks[id] = (window.__resolveClicks[id] || 0) + 1;
+    if (nat.dataset.native === "unresolve") return markResolved(th, false);
+    if (inList("rgone", id)) return nat.remove();
+    if (inList("rerror", id)) {
+      if (!th.querySelector("[role=alert]")) nat.parentElement.insertAdjacentHTML("beforeend", '<div role="alert">' + T.alert + "</div>");
+      return;
+    }
+    if (inList("rfail", id)) return;
+    if (q.has("rpending")) { nat.dataset.native = "pending"; nat.textContent = "Resolving…"; }
+    setTimeout(() => markResolved(th, true), RDELAY);
+  }
   let ignored = false;
   document.addEventListener("click", (e) => {
     const t = e.target.closest ? e.target : e.target.parentElement;
+    const nat = t && t.closest("button[data-native]");
+    if (nat) return pressNative(nat);
     const toggle = t && t.closest("button[data-is-first-collapse-button]");
     if (toggle) {
       const th = toggle.closest("[data-marker-id]");

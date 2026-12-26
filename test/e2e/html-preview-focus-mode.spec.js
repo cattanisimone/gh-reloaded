@@ -630,7 +630,18 @@ test.describe("every teardown leaves nothing behind", () => {
     await enter(page);
     await page.evaluate(() => document.querySelector('ul[aria-label="File view"]:not(.ghhp-tab-list) button').click());
     await clean(page);
-    await page.locator("#ghhp-blob-tab").click();
+    // A rescan can rebuild the controls right after the click, and within the few seconds after a Code
+    // click a rebuild leaves the native view showing (the user just asked for it): click Preview again
+    // until the panel is up, which is idempotent, then enter. A failure prints what the page held.
+    const snapshot = () => page.evaluate(() => ({
+      tabs: document.querySelectorAll("#ghhp-blob-tab").length,
+      panelHidden: document.getElementById("ghhp-blob-panel")?.hidden ?? null,
+      expandButtons: [...document.querySelectorAll("button.ghhp-expand")].map((b) => ({ hidden: b.hidden, connected: b.isConnected })),
+    }));
+    await expect(async () => {
+      await page.locator("#ghhp-blob-tab").click({ timeout: 2000 });
+      await expect(panel(page), JSON.stringify(await snapshot())).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
     await enter(page);
     await page.reload();
     await clean(page);
