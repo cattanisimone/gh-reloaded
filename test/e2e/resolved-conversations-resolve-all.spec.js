@@ -226,6 +226,37 @@ test("a click right after the threads arrive, before the next scan, opens the co
   await expect(summary(page)).toHaveText("2 resolved, 0 failed, 0 excluded", { timeout: 15_000 });
 });
 
+// The tooltip never sits under or beside a panel: it follows the panel's state at every open and close.
+test("the tooltip is hidden while a panel is open, with the keyboard or the pointer, and back when it closes on a still-hovered button", async ({ context, page }) => {
+  await setup(context);
+  await page.setViewportSize({ width: 800, height: 900 }); // icon-only: the tooltip carries the label
+  const tip = page.locator('[data-ghrra="tip"]');
+  await page.goto(`${FILES}?open=2&rdelay=40`);
+  await expect(rall(page)).toHaveAttribute("data-compact", "true");
+  for (let i = 0; i < 20 && !(await rall(page).evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(rall(page)).toBeFocused();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(rpanel(page)).toBeVisible();
+  await expect(tip).toBeHidden();
+  await pbtn(page, "confirm").focus();
+  await page.keyboard.press("Enter");
+  await expect(summary(page)).toHaveText("2 resolved, 0 failed, 0 excluded", { timeout: 15_000 });
+  await expect(rpanel(page)).toBeVisible();
+  await expect(tip).toBeHidden();
+  // Pointer: closing the panel with the pointer still over the button shows the tooltip again.
+  await page.goto(`${FILES}?open=2&rdelay=40`);
+  await rall(page).hover();
+  await expect(tip).toBeVisible();
+  await rall(page).click();
+  await expect(rpanel(page)).toBeVisible();
+  await expect(tip).toBeHidden();
+  await pbtn(page, "cancel").click();
+  await rall(page).hover();
+  await expect(rpanel(page)).toHaveCount(0);
+  await expect(tip).toBeVisible();
+});
+
 test("N = 0 when the confirmation would open: no panel, the button is disabled with its reason, announced, focus stays", async ({ context, page }) => {
   await setup(context);
   await wide(page);
