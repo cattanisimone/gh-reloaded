@@ -75,6 +75,26 @@ test("a pointer pressed on the button while GitHub re-renders the counter beside
   await expect(rpanel(page)).toBeVisible();
 });
 
+test("an open confirmation stays open, with the focus on Cancel, when the page re-renders the toolbar around the control after the click", async ({ context, page }) => {
+  await setup(context);
+  await wide(page);
+  await page.goto(`${FILES}?open=3&rdelay=300`);
+  await expect(rall(page)).toHaveText("Resolve all (3)");
+  await rall(page).click();
+  await expect(rpanel(page)).toBeVisible();
+  await swapCounter(page); // the control is moved back before its anchor: a popover inside it is hidden by the move
+  await page.waitForTimeout(600);
+  await expect(rpanel(page)).toBeVisible();
+  await expect(pbtn(page, "cancel")).toBeFocused();
+  await expect(rwrap(page)).toHaveCount(1);
+  await pbtn(page, "confirm").click();
+  await expect(summary(page)).toHaveText("3 resolved, 0 failed, 0 excluded", { timeout: 15_000 });
+  await swapCounter(page); // and the result panel too
+  await page.waitForTimeout(600);
+  await expect(rpanel(page)).toBeVisible();
+  await expect(summary(page)).toHaveText("3 resolved, 0 failed, 0 excluded");
+});
+
 test("an open confirmation survives the /files to /changes rewrite and a Turbo event that left the control in place; a run goes on across the rewrite", async ({ context, page }) => {
   await setup(context);
   await wide(page);
