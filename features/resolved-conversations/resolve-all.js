@@ -484,8 +484,10 @@
       dropPanel();
       p = null;
     }
-    const fresh = !p;
-    if (fresh) {
+    // A panel the page closed under us (moving the control back before its anchor removes it from the page for a
+    // moment, which hides a popover) is shown again as a fresh one, focus on Cancel included.
+    const fresh = !p || !isOpen(p);
+    if (!p) {
       p = newPanel(ui.panel);
       c.wrap.append(p);
     }
