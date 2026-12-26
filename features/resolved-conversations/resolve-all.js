@@ -520,9 +520,14 @@
 
   // --- acting ---------------------------------------------------------------
 
-  function onClick(e) {
-    const btn = e.currentTarget;
+  function onClick() {
+    activate();
+  }
+
+  // The activation of the live control, by its own click or by the pointer fallback below.
+  function activate() {
     if (run || !current) return;
+    const btn = current.btn;
     if (ui.panel === "confirm") return closePanel(true);
     // The page may have changed since the last scan (threads that arrived a moment ago leave the button marked
     // disabled until the next scan): the recount decides, never the button's last rendering. A click on a button
@@ -563,12 +568,35 @@
 
   // A click outside the confirmation closes it with no change.
   function onDocClick(e) {
+    if (Date.now() - fallbackAt < 600) return; // the click that follows a press we already acted on
     if (ui.panel !== "confirm" || !current) return;
     const t = e.target;
     if (t && t.closest && t.closest(`[${ATTR}="panel"], [${ATTR}="btn"]`)) return;
     closePanel(false);
     const a = document.activeElement;
     if (!a || a === document.body) current.btn.focus();
+  }
+
+  // A press that went down on one node of the control and came up on another (GitHub rebuilt the toolbar between
+  // the two) produces no click on any button: the browser has no common target, or drops the click when the node
+  // it went down on is gone. The pointer's own up event still lands on the live control, so it counts as the
+  // click. A press that stayed on one node is left to that node's own click.
+  const btnOf = (t) => (t && t.closest ? t.closest(`[${ATTR}="btn"]`) : null);
+  let downOn = null;
+  let fallbackAt = 0;
+
+  function onPointerDown(e) {
+    downOn = e.button === 0 ? btnOf(e.target) : null;
+  }
+
+  function onPointerUp(e) {
+    const d = downOn;
+    downOn = null;
+    if (!d || e.button !== 0 || !current || !current.btn.isConnected) return;
+    const up = btnOf(e.target);
+    if (up !== current.btn || up === d) return;
+    fallbackAt = Date.now();
+    activate();
   }
 
   function onDocKey(e) {
@@ -723,9 +751,11 @@
     // A Turbo render or restore, or a soft reload, that replaced the page's content (our control is gone or is a clone)
     // stops the run, closes the panels and rebuilds the control. One that left our control in place changes nothing
     // here: GitHub fires these events while it loads, and a panel the reader just opened must stay open.
+    // A control GitHub removed together with its toolbar, with no copy of it left on the page, changes nothing here
+    // either: the open panel is shown again by the next scan, next to the control that replaces it.
     const onNavigate = () => {
-      const intact = current && current.wrap.isConnected && live.has(current.wrap);
-      if (!intact || ui.key !== routeKey()) {
+      const clone = controls().some((n) => !live.has(n));
+      if (clone || ui.key !== routeKey()) {
         if (run) run.abort = true;
         resetUi();
       }
@@ -733,6 +763,8 @@
     };
     for (const ev of ["turbo:render", "turbo:load", "pjax:end"]) document.addEventListener(ev, onNavigate);
     window.addEventListener("popstate", queue);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerUp, true);
     document.addEventListener("click", onDocClick, true);
     document.addEventListener("keydown", onDocKey, true);
     window.addEventListener("scroll", place, { capture: true, passive: true });

@@ -113,3 +113,53 @@ test("an open confirmation survives the /files to /changes rewrite and a Turbo e
   await page.evaluate(() => history.replaceState(history.state, "", "/acme/web/pull/7/files"));
   await expect(summary(page)).toHaveText("3 resolved, 0 failed, 0 excluded", { timeout: 15_000 });
 });
+
+// What a re-render of the whole toolbar amounts to: the container is replaced by a copy of itself, our control
+// included (a copy has the markup, not the listeners), or by a copy without it.
+const rebuildToolbar = (page, { keepControl }) =>
+  page.evaluate((keep) => {
+    const wrap = document.querySelector('[data-ghrra="wrap"]');
+    const parent = wrap.parentElement;
+    const copy = parent.cloneNode(true);
+    if (!keep) copy.querySelector('[data-ghrra="wrap"]').remove();
+    parent.replaceWith(copy);
+  }, keepControl);
+
+test("a press that goes down on the button and comes up after GitHub rebuilt the whole toolbar still opens the confirmation and keeps it open", async ({ context, page }) => {
+  await setup(context);
+  await wide(page);
+  await page.goto(`${FILES}?open=3`);
+  await expect(rall(page)).toHaveText("Resolve all (3)");
+  await expect(rall(page)).not.toHaveAttribute("aria-disabled", "true");
+  const b = await rall(page).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await rebuildToolbar(page, { keepControl: true });
+  await page.evaluate(() => history.replaceState(history.state, "", location.pathname.replace(/\/files(?=\/|$)/, "/changes")));
+  await expect(rwrap(page)).toHaveCount(1); // the rescan replaced the copy by a working control
+  await page.mouse.up();
+  await expect(rpanel(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(rpanel(page)).toBeVisible();
+  await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 3 conversations?");
+  await expect(rwrap(page)).toHaveCount(1);
+});
+
+test("an open confirmation is shown again when GitHub rebuilds the toolbar without the control and fires its render events", async ({ context, page }) => {
+  await setup(context);
+  await wide(page);
+  await page.goto(`${FILES}?open=3`);
+  await expect(rall(page)).toHaveText("Resolve all (3)");
+  await rall(page).click();
+  await expect(rpanel(page)).toBeVisible();
+  await rebuildToolbar(page, { keepControl: false });
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("turbo:render"));
+    document.dispatchEvent(new Event("turbo:load"));
+  });
+  await expect(rwrap(page)).toHaveCount(1);
+  await expect(rpanel(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(rpanel(page)).toBeVisible();
+  await expect(rpanel(page).locator(".ghrra-title")).toHaveText("Resolve 3 conversations?");
+});
