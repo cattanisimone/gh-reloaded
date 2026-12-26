@@ -37,8 +37,8 @@
 
   let enabled = true;
   let scanTimer = null;
-  let run = null; // the run in progress: { path, abort, k, n }
-  let ui = { path: location.pathname, panel: null, result: null }; // panel: null | "confirm" | "result"
+  let run = null; // the run in progress: { key, abort, k, n }
+  let ui = { key: routeKey(), panel: null, result: null }; // panel: null | "confirm" | "result"
   let current = null; // the control on the page: { wrap, btn, status, desc, tip, anchor }
   const live = new WeakSet(); // controls this script built: a Turbo snapshot clone has the markup but no listeners
   const watched = new WeakSet();
@@ -50,6 +50,15 @@
     } catch {
       return false;
     }
+  }
+
+  // The page the reader is on, for deciding when the panels and a run must end. GitHub rewrites
+  // /pull/N/files to /pull/N/changes (and back) on its own, shortly after the page loads: that is the same page, so
+  // both spell the same key. A commit range after it, another tab or another pull request is another page.
+  function routeKey(pathname) {
+    const p = pathname == null ? location.pathname : pathname;
+    const m = /^(\/[^/]+\/[^/]+\/pull\/\d+)\/(?:files|changes)(\/.*)?$/.exec(p);
+    return m ? m[1] + "/files" + (m[2] || "") : p;
   }
 
   const squash = (s) => String(s || "").replace(/\s+/g, " ").trim();
@@ -207,13 +216,23 @@
     return { wrap, btn, status, desc };
   }
 
-  // The control sitting right before the anchor, or a new one.
+  // The control sitting right before the anchor. While one of ours is on the page it is the same node for good: when
+  // GitHub re-renders the counter or the toolbar around it, it is moved back before the anchor, never replaced (a
+  // pointer that went down on the old node would otherwise come up on a new one and the click would be lost).
+  // A new control is built only when there is none.
   function ensure(a) {
+    const isOurs = (n) => !!(n && n.getAttribute && n.getAttribute(ATTR) === "wrap" && live.has(n));
     let wrap = a.before.previousElementSibling;
-    if (!(wrap && wrap.getAttribute(ATTR) === "wrap" && live.has(wrap))) {
-      const c = newControl();
-      a.parent.insertBefore(c.wrap, a.before);
-      wrap = c.wrap;
+    if (!isOurs(wrap)) {
+      const old = current && current.wrap.isConnected && isOurs(current.wrap) ? current.wrap : controls().find(isOurs);
+      if (old) {
+        a.parent.insertBefore(old, a.before);
+        wrap = old;
+      } else {
+        const c = newControl();
+        a.parent.insertBefore(c.wrap, a.before);
+        wrap = c.wrap;
+      }
     }
     const part = (name) => wrap.querySelector(`:scope > [${ATTR}="${name}"]`);
     return { wrap, btn: part("btn"), status: part("status"), desc: part("desc"), tip: part("tip"), anchor: a };
@@ -316,12 +335,12 @@
   const controls = () => [...document.querySelectorAll(`[${ATTR}="wrap"]`)];
 
   function resetUi() {
-    ui = { path: location.pathname, panel: null, result: null };
+    ui = { key: routeKey(), panel: null, result: null };
   }
 
   function scan() {
     if (!extensionAlive()) return;
-    if (ui.path !== location.pathname) {
+    if (ui.key !== routeKey()) {
       if (run) run.abort = true;
       resetUi();
     }
@@ -556,7 +575,7 @@
     if (!p || !p.contains(document.activeElement)) closePanel(true); // focus inside is the panel's own handler
   }
 
-  const aborted = () => !run || run.abort || !extensionAlive() || !enabled || location.pathname !== run.path;
+  const aborted = () => !run || run.abort || !extensionAlive() || !enabled || routeKey() !== run.key;
 
   const alerts = () => new Set([...document.querySelectorAll('[role="alert"]')].filter((a) => !a.closest(`[${ATTR}]`)));
 
@@ -634,7 +653,7 @@
     ui.panel = null;
     ui.result = null;
     syncPanel(c, view);
-    run = { path: location.pathname, abort: false, k: 0, n: targets.length };
+    run = { key: routeKey(), abort: false, k: 0, n: targets.length };
     holdWidth(c, run.n);
     run.k = 1;
     render(c, view.s);
@@ -699,10 +718,15 @@
       return;
     }
     // A Turbo snapshot restore brings back a clone of the control with no listeners: replace it at once.
-    // A Turbo render or restore, or a soft reload, on the same path too: the run stops, the panels close, the control is rebuilt.
+    // A Turbo render or restore, or a soft reload, that replaced the page's content (our control is gone or is a clone)
+    // stops the run, closes the panels and rebuilds the control. One that left our control in place changes nothing
+    // here: GitHub fires these events while it loads, and a panel the reader just opened must stay open.
     const onNavigate = () => {
-      if (run) run.abort = true;
-      resetUi();
+      const intact = current && current.wrap.isConnected && live.has(current.wrap);
+      if (!intact || ui.key !== routeKey()) {
+        if (run) run.abort = true;
+        resetUi();
+      }
       scan();
     };
     for (const ev of ["turbo:render", "turbo:load", "pjax:end"]) document.addEventListener(ev, onNavigate);
@@ -724,10 +748,10 @@
       attributeFilter: ["aria-expanded", "aria-label", "aria-labelledby", "class", "hidden"],
     });
     // A route change that swaps no DOM (history.pushState alone) fires no mutation: watch the path too.
-    let lastPath = location.pathname;
+    let lastKey = routeKey();
     setInterval(() => {
-      if (location.pathname !== lastPath) {
-        lastPath = location.pathname;
+      if (routeKey() !== lastKey) {
+        lastKey = routeKey();
         if (run) run.abort = true;
         queue();
       }
