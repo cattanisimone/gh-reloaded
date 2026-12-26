@@ -223,6 +223,15 @@
           </div>
           <div class="row">
             <div class="row-text">
+              <span class="row-title">PR dependencies</span>
+              <span class="row-desc">On an open pull request's Conversation tab, a Dependencies card above the merge box lists the pull requests and issues it waits for: its base branch when it is another open pull request's branch, Depends-On / depends on / blocked by lines in the description, and the blockers of the issues it closes. Read-only: it never blocks the merge. A token is optional and only widens what can be read.</span>
+            </div>
+            <button id="feature-ghpd" type="button" role="switch" aria-checked="true" aria-label="PR dependencies" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span>
+            </button>
+          </div>
+          <div class="row">
+            <div class="row-text">
               <span class="row-title">Remembered list order</span>
               <span class="row-desc">On a repository's Pull requests and Issues lists, opens the order you chose (Last updated, Most comments…) and shows a one-line strip saying which order is showing, with a way to change it or go back to GitHub's default. Only the order is remembered, never the filters. Stored on this device only; switching it off keeps your orders.</span>
             </div>

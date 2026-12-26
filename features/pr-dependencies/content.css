@@ -1,0 +1,361 @@
+/* features/pr-dependencies/content.css — the Dependencies card above GitHub's merge box.
+   Colours come from GitHub's Primer variables (light and dark follow the page) with the light values as fallbacks.
+   The card's left and right margins and the gap above the merge box are set at run time by content.js (the merge
+   box is measured, never assumed). Wrapping follows the plan's behaviour table: the note drops to its own line, then
+   the counts drop below the title, then they wrap between segments; below 544px of viewport width the note is
+   hidden. Never horizontal scroll, never a clipped pill or number. */
+
+.ghpd-card,
+.ghpd-card * {
+  box-sizing: border-box;
+}
+
+.ghpd-card[hidden],
+.ghpd-card [hidden] {
+  display: none !important;
+}
+
+.ghpd-card {
+  margin: 0 var(--ghpd-mr, 0px) var(--ghpd-mb, 16px) var(--ghpd-ml, 0px);
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #ffffff);
+  color: var(--fgColor-default, #1f2328);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 21px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* --- header ------------------------------------------------------------------------------------------------ */
+
+.ghpd-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 8px 10px 16px;
+  border-radius: 5px 5px 0 0;
+  background: var(--bgColor-muted, #f6f8fa);
+}
+
+.ghpd-card[data-tone="amber"] .ghpd-head {
+  background: var(--bgColor-attention-muted, #fff8c5);
+}
+
+.ghpd-card[data-open="false"] .ghpd-head {
+  border-radius: 5px;
+}
+
+.ghpd-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+.ghpd-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  flex: 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ghpd-head-icon {
+  color: var(--fgColor-muted, #59636e);
+  flex: 0 0 16px;
+}
+
+.ghpd-card[data-tone="amber"] .ghpd-head-icon {
+  color: var(--fgColor-attention, #9a6700);
+}
+
+.ghpd-counts {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.ghpd-card[data-tone="amber"] .ghpd-counts {
+  color: var(--fgColor-attention, #9a6700);
+}
+
+.ghpd-count {
+  white-space: nowrap;
+}
+
+.ghpd-note {
+  margin-left: auto;
+  flex: 0 1 auto;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: right;
+}
+
+@media (max-width: 543.98px) {
+  .ghpd-note {
+    display: none;
+  }
+}
+
+/* --- the small invisible buttons: collapse and fold --------------------------------------------------------- */
+
+.ghpd-toggle,
+.ghpd-fold {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ghpd-toggle {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.ghpd-fold {
+  height: 28px;
+  padding: 0 8px;
+  gap: 4px;
+  color: var(--fgColor-accent, #0969da);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.ghpd-toggle:hover,
+.ghpd-fold:hover {
+  background: var(--control-transparent-bgColor-hover, rgba(208, 215, 222, 0.32));
+}
+
+.ghpd-toggle:active,
+.ghpd-fold:active {
+  background: var(--control-transparent-bgColor-active, rgba(208, 215, 222, 0.48));
+}
+
+.ghpd-toggle:focus-visible,
+.ghpd-fold:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: -2px;
+}
+
+.ghpd-toggle:focus:not(:focus-visible),
+.ghpd-fold:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ghpd-toggle .ghpd-icon,
+.ghpd-fold .ghpd-icon {
+  fill: currentColor;
+}
+
+/* --- rows --------------------------------------------------------------------------------------------------- */
+
+.ghpd-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ghpd-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--borderColor-muted, rgba(208, 215, 222, 0.7));
+  min-width: 0;
+}
+
+.ghpd-icon {
+  fill: currentColor;
+  flex: 0 0 auto;
+}
+
+.ghpd-state {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  color: var(--fgColor-muted, #59636e);
+}
+
+.ghpd-state-pr-open,
+.ghpd-state-issue-open {
+  color: var(--fgColor-open, #1a7f37);
+}
+
+.ghpd-state-pr-closed {
+  color: var(--fgColor-closed, #cf222e);
+}
+
+.ghpd-state-pr-merged,
+.ghpd-state-issue-closed {
+  color: var(--fgColor-done, #8250df);
+}
+
+.ghpd-state-alert {
+  color: var(--fgColor-attention, #9a6700);
+}
+
+.ghpd-row-body {
+  min-width: 0;
+}
+
+.ghpd-line {
+  min-width: 0;
+}
+
+.ghpd-title {
+  color: var(--fgColor-default, #1f2328);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ghpd-num {
+  color: var(--fgColor-muted, #59636e);
+  font-weight: 400;
+  overflow-wrap: normal;
+}
+
+.ghpd-nb {
+  white-space: nowrap;
+}
+
+.ghpd-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ghpd-link:hover {
+  text-decoration: underline;
+}
+
+.ghpd-link:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.ghpd-dimmed .ghpd-title,
+.ghpd-dimmed .ghpd-num {
+  color: var(--fgColor-muted, #59636e);
+}
+
+.ghpd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 2em;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ghpd-pill-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.ghpd-pill-green {
+  color: var(--fgColor-success, #1a7f37);
+  background: var(--bgColor-success-muted, #dafbe1);
+  border-color: var(--borderColor-success-muted, rgba(74, 194, 107, 0.4));
+}
+
+.ghpd-pill-purple {
+  color: var(--fgColor-done, #8250df);
+  background: var(--bgColor-done-muted, #fbefff);
+  border-color: var(--borderColor-done-muted, rgba(194, 151, 255, 0.4));
+}
+
+.ghpd-pill-red {
+  color: var(--fgColor-danger, #d1242f);
+  background: var(--bgColor-danger-muted, #ffebe9);
+  border-color: var(--borderColor-danger-muted, rgba(255, 129, 130, 0.4));
+}
+
+.ghpd-pill-grey {
+  color: var(--fgColor-muted, #59636e);
+  background: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12));
+  border-color: var(--borderColor-muted, rgba(208, 215, 222, 0.7));
+}
+
+.ghpd-warning {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--fgColor-attention, #9a6700);
+  font-size: 12px;
+  line-height: 18px;
+  vertical-align: middle;
+}
+
+.ghpd-warning-icon {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+}
+
+.ghpd-warning-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ghpd-source,
+.ghpd-reason,
+.ghpd-remedy {
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.ghpd-nc-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ghpd-remedy .ghpd-link {
+  color: var(--fgColor-accent, #0969da);
+}
+
+.ghpd-link-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* --- folds -------------------------------------------------------------------------------------------------- */
+
+.ghpd-fold-row {
+  padding: 4px 16px 4px 31px; /* 1px button border + 8px button padding: the label starts at the row titles' text */
+  border-top: 1px solid var(--borderColor-muted, rgba(208, 215, 222, 0.7));
+}

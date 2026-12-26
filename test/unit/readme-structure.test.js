@@ -40,9 +40,9 @@ test("README has the sections Install, Highlights, All features, Help, in that o
   assert.deepEqual(sections().map((s) => s.title), ["Install", "Highlights", "All features", "Help"]);
 });
 
-test("All features has the four groups, in order, with 8, 9, 4 and 2 bullets", () => {
+test("All features has the four groups, in order, with 8, 10, 4 and 2 bullets", () => {
   const all = sections().find((s) => s.title === "All features");
-  assert.deepEqual(all.groups.map((g) => [g.title, g.bullets.length]), [["Projects", 8], ["Pull requests and inbox", 9], ["Repositories", 4], ["GitHub", 2]]);
+  assert.deepEqual(all.groups.map((g) => [g.title, g.bullets.length]), [["Projects", 8], ["Pull requests and inbox", 10], ["Repositories", 4], ["GitHub", 2]]);
 });
 
 test("the README stays short: at most 1,000 words and 130 lines", () => {
