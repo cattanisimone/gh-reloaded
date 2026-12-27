@@ -4,9 +4,9 @@ On a GitHub Projects **Board** (kanban) view, draws an arrow directly between an
 
 Off by default. An icon button in the filter row, just left of GitHub's **View** button — shown only while the selected view is actually a Board, since an arrow between two points doesn't mean much anywhere else — turns it on/off, and the choice is remembered (and can also be flipped from Settings).
 
-![Board dependency arrows mockup](../../screenshots/board-dependencies.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/board-dependencies-dark.png"><img src="../../screenshots/board-dependencies-light.png" alt="Blue dependency arrow switch between Standup and View"></picture>
 
-_Mockup illustrating the layout and colors — not a literal screenshot._
+_GH Reloaded v1.16.0 · The highlighted arrow switch indicates that dependency arrows are enabled._
 
 ## What users see
 

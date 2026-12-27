@@ -8,4 +8,6 @@ Shortcuts to the logs of a GitHub Actions run or job, above the page's content, 
 - Needs the optional **Actions: Read-only** permission on a fine-grained token (plus access to the repository); a classic token with `repo` usually already has it. Without it only **Open raw log** stays hidden (**Copy gh command** and **Go to failed step** keep working). No message appears on Actions pages in any state; when the last check for an owner could not read Actions logs, **Settings → Features** and the token card used for that owner show a warning with the time of the check.
 - Switch it off under **Settings → Features**; the stored last outcome per owner is cleared then, and whenever you save or remove a token.
 
-![Actions log shortcuts mockup: a job page with Copy gh command and Open raw log above the job, fictional repository acme/web.](../../screenshots/actions-log-shortcuts.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/actions-log-shortcuts-dark.png"><img src="../../screenshots/actions-log-shortcuts-light.png" alt="Copy gh command button on a workflow run"></picture>
+
+_GH Reloaded v1.16.0 · Use this shortcut to copy the command for the log._

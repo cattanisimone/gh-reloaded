@@ -4,9 +4,13 @@ One shortcut opens a personal jump view from any github.com page, outside text f
 
 Marked experimental: it can take over the page's keyboard shortcut (when you choose ⌘K / Ctrl+K) and its panel anchors on GitHub's own header and search markup, so expect it to need upkeep as GitHub's UI changes.
 
-![Quick jump mockup: the panel over a repository page, scoped to This repository, with Your work (an assigned issue, a review request and the two All … on GitHub rows), Recent and the footer with the shortcut, fictional repository acme/web.](../../screenshots/quick-jump.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/quick-jump-dark.png"><img src="../../screenshots/quick-jump-light.png" alt="Quick jump search field with This repository selected and Everywhere available"></picture>
 
-![Quick jump mockup while typing: the Your issues group with assigned, created and closed markers and a line showing the search is running, then the Matches in your work and recent items group and the Search GitHub row, fictional repositories acme-store/web and acme-store/api.](../../screenshots/quick-jump-own-issues.svg)
+_GH Reloaded v1.16.0 · Press Tab to change the search scope._
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/quick-jump-own-issues-dark.png"><img src="../../screenshots/quick-jump-own-issues-light.png" alt="The query checkout in Quick jump with the Your issues group heading below it"></picture>
+
+_GH Reloaded v1.16.0 · Typing a query brings up the Your issues group when matching issues are available._
 
 - **Your work** lists the open issues assigned to you and the pull requests waiting for your review, each with its repository, state and age, and ends with two fixed rows, **All assigned issues on GitHub** and **All review requests on GitHub**, that open GitHub's complete lists. **Recent** lists the issues, pull requests and repositories you opened on GitHub, newest first. **Active repositories** lists the repositories you pushed to lately.
 - A **scope** control narrows the view to **This repository**, **This owner** or **Everywhere**; **Tab** switches it. On a page that belongs to a repository or an owner it starts there, elsewhere (the dashboard, notifications, search) it is Everywhere.

@@ -4,9 +4,9 @@ On a GitHub Projects **Board** (kanban) view, adds a **Standup** button to the f
 
 On by default; switchable from Settings. The button only appears on Board views — switch to a Table or Roadmap view and it withdraws itself.
 
-![Standup mode mockup](../../screenshots/standup-mode.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/standup-mode-dark.png"><img src="../../screenshots/standup-mode-light.png" alt="Compact Standup board with two drafts in Todo and empty In Progress and Done columns"></picture>
 
-_Mockup illustrating the layout — not a literal screenshot._
+_GH Reloaded v1.16.0 · Standup mode keeps the cards and column counts in view. This board is filtered to drafts._
 
 ## What users see
 

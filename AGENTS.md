@@ -16,7 +16,7 @@ features/<feature>/      One feature's content-script side: DOM injection, rende
 lib/github-api.js        Shared GitHub REST/GraphQL client (auth, caching) used by every feature
 options/                 Settings page (GitHub tokens, quick-create shortcuts, feature toggles)
 icons/                   Toolbar/extensions-page icons
-screenshots/             SVG mockups illustrating each feature's layout and colors
+screenshots/             released screenshots in light and dark themes and labeled illustrations
 ```
 
 ## The shape of a feature
@@ -77,7 +77,8 @@ The Settings page (`options/`) is an application settings UI: a compact app shel
 When a feature is added or its behavior changes, in the **same pass** (not as a follow-up):
 
 - Update `README.md`'s "Features" section — it is the source of truth for what each feature does and what permissions it needs.
-- Refresh the feature's mockup under `screenshots/` when the change is visible (a new UI element, a moved or restyled control, a different layout) — a stale screenshot is worse than none, since it actively misleads. The screenshots are SVG mockups illustrating layout and colors, not literal captures; regenerate them in the same style rather than trying to capture a real page.
+- For a visible change, document the new behavior in the feature guide and describe how to reproduce it with fictional data. Keep accurate versioned screenshots and remove stale examples. Keep design mockups separate and label any remaining illustration explicitly.
+- Once a change ships, capture the released extension on a real page in light and dark themes. Check the visible state, legibility, edges and privacy in both. Use only public-safe PNG crops under `screenshots/`, paired in a `<picture>` with descriptive alt text and a release caption. Never commit raw review evidence, private links, accounts, credentials or modified page content. If a capture fails, keep the last accurate pair and retry that example separately.
 - Update `PRIVACY.md` when the change alters what data is stored or which permissions the extension requests.
 
 ## Markdown style
@@ -92,7 +93,7 @@ A change is ready to hand off when all of these hold:
 - [ ] Tests pass — `npm test` runs the unit and e2e suites (see [Running the tests](#running-the-tests)).
 - [ ] A change that injects into GitHub's markup was checked on the live page, or the PR says it was not (see the design rules above).
 - [ ] `README.md`'s "Features" section is updated when a feature's behavior changes.
-- [ ] The feature's `screenshots/` mockup is refreshed when the change is visible.
+- [ ] Visible changes have reproduction steps. Images are accurate, safe and labeled with the release or identified as illustrations.
 - [ ] `PRIVACY.md` is updated when stored data or requested permissions change.
 - [ ] No remotely-hosted code is introduced.
 

@@ -2,9 +2,9 @@
 
 On a GitHub Projects **Board** view, an issue card with explicitly linked pull requests gets a one-line muted band at the bottom of the card, under a thin divider and inside its outline, `Linked PRs:` followed by `PR #N` plus one text signal, or a neutral aggregate for several. A modal gives the details per PR.
 
-![Linked PR status mockup](../../screenshots/linked-pr-status.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/linked-pr-status-dark.png"><img src="../../screenshots/linked-pr-status-light.png" alt="API for cart board card with a linked pull request and a red Checks failed label"></picture>
 
-_Mockup illustrating the layout and colors — not a literal screenshot._
+_GH Reloaded v1.16.0 · The status row explains why the pull request needs attention._
 
 ## What users see
 

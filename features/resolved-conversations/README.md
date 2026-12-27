@@ -19,4 +19,6 @@ The same pair of actions is one button in the toolbar of a pull request's new Fi
 - It matches the visible English texts "Resolved", "Submit review" / "Review" and "files viewed", so a non-English interface shows no button and no error. The classic Files changed page, which signed-out readers get, is not covered.
 - Needs no token and no permission, makes no request and stores nothing. It shares the **Resolved conversations** switch under **Settings → Features** with the Conversation tab bar.
 
-![Resolved conversations mockup: the bar above the first resolved conversation on a pull request's Conversation tab, collapsed and expanded, and the Collapse all resolved button in the Files changed toolbar in light, dark and icon-only forms, fictional repository acme/web.](../../screenshots/resolved-conversations.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/resolved-conversations-dark.png"><img src="../../screenshots/resolved-conversations-light.png" alt="Six resolved conversations with an Expand all resolved button"></picture>
+
+_GH Reloaded v1.16.0 · Open all six resolved threads with one button._

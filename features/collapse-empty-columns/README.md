@@ -2,9 +2,9 @@
 
 On a GitHub Projects **Board** (kanban) view, shrinks every empty column to a 40px strip that reopens on click, Enter or Space. Off by default; switched from Settings → Features. No request, no write to GitHub, no token and no new permission.
 
-![Collapse empty board columns mockup](../../screenshots/collapse-empty-columns.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/collapse-empty-columns-dark.png"><img src="../../screenshots/collapse-empty-columns-light.png" alt="A wide Todo column with two draft cards beside narrow vertical In Progress and Done strips"></picture>
 
-_Mockup illustrating the layout — not a literal screenshot._
+_GH Reloaded v1.16.0 · Empty columns collapse to strips. Select a strip to expand it._
 
 ## What users see
 

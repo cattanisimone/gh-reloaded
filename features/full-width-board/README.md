@@ -4,9 +4,9 @@ On a GitHub Projects **Board** (kanban) view, stretches the board to the full wi
 
 On by default (unlike Board dependency arrows, which is opt-in). No in-page control — this is a layout default you either want or don't, toggled once from Settings, not something to flip per session.
 
-![Full-width board mockup](../../screenshots/full-width-board.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/full-width-board-dark.png"><img src="../../screenshots/full-width-board-light.png" alt="Todo, In Progress and Done lanes spanning the available width of a filtered board"></picture>
 
-_Mockup illustrating the layout — not a literal screenshot._
+_GH Reloaded v1.16.0 · The three columns fill the width of the window._
 
 ## What users see
 

@@ -2,7 +2,9 @@
 
 On a repository's **Issues** list (`/<owner>/<repo>/issues`), GitHub holds the whole query as text in one search field. This shows each condition of that text as a token inside the field, so it can be read, changed or removed on its own. Off by default: turn it on under **Settings → Features → Issue search tokens**.
 
-![Issue search tokens mockup: the Issues list search field showing Type, State, an OR group of two Label conditions, Label is not stale, Assignee and Sort as tokens with + Add condition and Reset to default view, the editor opened on Label is not stale, and a field where unrepresented text stays in place, fictional repository acme/web.](../../screenshots/search-tokens.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/search-tokens-dark.png"><img src="../../screenshots/search-tokens-light.png" alt="Editable Type, State and Sort chips followed by Add condition"></picture>
+
+_GH Reloaded v1.16.0 · The query selects open issues and sorts them by the latest update._
 
 - **Tokens at rest.** Type (`is:issue`), State (`state:` or `is:` open or closed), Label (`label:x`, `-label:x`, `label:x,y`, `no:label`), Author, Assignee, Milestone and Sort (`sort:updated-desc`) each read "field · operator · value", in the order of the text. One level of `(a OR b)` is an outlined group with each member as its own token. Everything else (other qualifiers, `status:`, free words, nested parentheses, a query that cannot be parsed) stays as plain text in its place, with a dotted underline.
 - **Typing keeps the native field.** A click on plain text or empty space, Tab into the field, typing or `/` hides the tokens and the field is GitHub's own, with its caret, highlighting and suggestions. The tokens come back when the field loses focus.

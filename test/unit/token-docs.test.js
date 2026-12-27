@@ -52,7 +52,7 @@ test("README and PRIVACY document Test, the session-only codes and Check a speci
     assert.doesNotMatch(text, /\*\*Verify access\*\*/, `${name} no longer documents the old Verify access button`);
   }
   assert.match(readme, /at most 7 read-only requests/);
-  assert.ok(readme.includes("screenshots/token-settings/light.svg") && readme.includes("screenshots/token-settings/dark.svg"));
+  assert.ok(readme.includes("screenshots/token-settings-light.png") && readme.includes("screenshots/token-settings-dark.png"));
 });
 
 test("Settings has the list, the panel, the Full guide and no Verify access button", () => {
@@ -79,7 +79,7 @@ test("quick jump: README lists it on the Issues, Pull requests and Metadata rows
   assert.match(row("Metadata") || "", /Quick jump \(lists your most recently active repositories\)/, "Metadata row lists Quick jump");
   for (const perm of ["Issues", "Pull requests", "Metadata"]) assert.doesNotMatch(row(perm), /Check 3/, `${perm} row names no internal check`);
   assert.ok(readme.includes("Already have a token? Quick jump needs no new permission: it reads with Issues, Pull requests and Metadata. A token limited to selected repositories shows only the assigned issues, review requests and repositories it can reach; the two \"All … on GitHub\" rows open GitHub's complete lists."));
-  assert.ok(quickJumpDoc.includes("screenshots/quick-jump.svg"));
+  assert.ok(quickJumpDoc.includes("screenshots/quick-jump-light.png"));
   assert.match(privacy, /Recent items/);
   assert.match(privacy, /at most 50 items for at most 30 days/);
 });

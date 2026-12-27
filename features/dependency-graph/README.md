@@ -2,13 +2,17 @@
 
 Injects a left-to-right dependency graph below the "Sub-issues" section on a GitHub issue page, and inside a GitHub Projects board's issue-preview side panel.
 
-![Dependency graph mockup: the Graph view, with the Graph | Gantt switch first in the toolbar](../../screenshots/dependency-graph.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/dependency-graph-dark.png"><img src="../../screenshots/dependency-graph-light.png" alt="Eight connected checkout tasks with the three-step critical path in orange"></picture>
 
-![Dependency graph mockup: the Gantt view, bars as long as Effort grouped by milestone, with an Issues at once histogram by Team](../../screenshots/dependency-graph-gantt.svg)
+_GH Reloaded v1.16.0 · The graph highlights the tasks that determine the length of the critical path._
 
-![Dependency graph mockup: the Graph view with Milestone boxes on, each milestone drawn as a dashed box with its title and due date around its cards, and the cards without a milestone and the external cards unboxed in a last band](../../screenshots/dependency-graph-milestones.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/dependency-graph-gantt-dark.png"><img src="../../screenshots/dependency-graph-gantt-light.png" alt="Gantt bars connected by arrows, with estimated steps and a chart of work in parallel"></picture>
 
-_Mockups illustrating the layout and colors with fictional data — not literal screenshots._
+_GH Reloaded v1.16.0 · Without Effort values, each task counts as one step._
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/dependency-graph-milestones-dark.png"><img src="../../screenshots/dependency-graph-milestones-light.png" alt="Dotted Storefront and Checkout boxes around six tasks, with arrows crossing between them"></picture>
+
+_GH Reloaded v1.16.0 · Milestone boxes group tasks without hiding links between milestones._
 
 ## What users see
 
