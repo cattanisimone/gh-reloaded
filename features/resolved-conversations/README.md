@@ -36,4 +36,6 @@ A second small button in the same toolbar resolves the open conversations in one
 - It needs no token and no permission, makes no request of its own, sends nothing to the extension's background and stores nothing. It only presses the buttons GitHub shows you, so GitHub writes each change with your own signed-in session, exactly as if you had clicked each one. It shares the **Resolved conversations** switch under **Settings → Features**.
 - It matches the English visible text of GitHub's buttons ("Resolve comment", "Unresolve…", "Resolved"), so a non-English interface shows no usable button and no error. The classic Files changed page, which signed-out readers get, is not covered.
 
-![Illustration (design mockup, not a capture of the released extension):  the button disabled with its reason, the confirmation panel, a run in progress, the result panel and the disabled button in dark, fictional repository acme/web.](../../screenshots/resolved-conversations-resolve-all.svg)
+![Illustration (design mockup, not a capture of the released extension): the button disabled with its reason, the confirmation panel, a run in progress, the result panel and the disabled button in dark, fictional repository acme/web.](../../screenshots/resolved-conversations-resolve-all.svg)
+
+_Illustration with fictional data, not a capture of the released extension._
