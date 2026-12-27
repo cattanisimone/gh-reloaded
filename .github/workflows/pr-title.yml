@@ -3,10 +3,10 @@ name: PR title
 # Enforces a Conventional Commits pull request title. PRs are squash-merged
 # with the title as the commit message, so each PR becomes one conventional
 # commit on main — which is what Release Please reads to decide the next
-# version. pull_request_target is safe here because the job only inspects the
-# PR's title (from the event payload) and never checks out the PR's code.
+# version. The action reads the current title from the base repository via
+# the API. Read-only access is enough even for forks. No checkout is needed.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
