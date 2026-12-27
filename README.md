@@ -32,43 +32,43 @@ Most features work on public repositories without a token. A token adds private 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="features/dependency-graph"><img src="screenshots/dependency-graph.svg" alt="Dependency graph mockup: a Graph | Gantt switch above a left-to-right graph of sub-issue cards with the critical path highlighted"></a><br>
+      <a href="features/dependency-graph"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/dependency-graph-dark.png"><img src="screenshots/dependency-graph-light.png" alt="Eight connected checkout tasks with the three-step critical path in orange"></picture></a><br>
       <b><a href="features/dependency-graph">Dependency graph</a></b><br>
       A left-to-right graph of an issue's sub-issues and their "blocked by" links, with the critical path highlighted, or the same issues as a Gantt timeline of their Effort.
     </td>
     <td width="50%" valign="top">
-      <a href="features/standup-mode"><img src="screenshots/standup-mode.svg" alt="Standup mode mockup: a kanban board under a slim bar with summary chips"></a><br>
+      <a href="features/standup-mode"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/standup-mode-dark.png"><img src="screenshots/standup-mode-light.png" alt="Compact Standup board with two drafts in Todo and empty In Progress and Done columns"></picture></a><br>
       <b><a href="features/standup-mode">Standup mode</a></b><br>
       A compact presentation of a Projects board that points at stale reviews, orphan blocks, critical path at risk and bottlenecks.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="features/pr-triage"><img src="screenshots/pr-triage.svg" alt="PR triage mockup: two compact groups, Needs my action and Waiting on others, above the native Pull requests list"></a><br>
+      <a href="features/pr-triage"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/pr-triage-dark.png"><img src="screenshots/pr-triage-light.png" alt="Needs my action and Waiting on others are empty, with 25 pull requests marked unavailable"></picture></a><br>
       <b><a href="features/pr-triage">PR triage</a></b><br>
       A compact panel on the Pull requests page that groups open PRs into Needs my action and Waiting on others.
     </td>
     <td width="50%" valign="top">
-      <a href="features/notifications"><img src="screenshots/notifications-triage.svg" alt="Notifications triage mockup: the Triage view in its three layouts"></a><br>
+      <a href="features/notifications"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/notifications-triage-dark.png"><img src="screenshots/notifications-triage-light.png" alt="Triage sidebar showing 25 informational notifications and zero in the other three categories"></picture></a><br>
       <b><a href="features/notifications">Notifications triage</a></b><br>
       Sorts the inbox into Needs attention, Waiting, Informational and Unverifiable, in the layout you pick.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="features/html-preview"><img src="screenshots/html-preview.svg" alt="HTML preview mockup: a Preview tab next to Code and Blame, with the rendered file below"></a><br>
+      <a href="features/html-preview"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/html-preview-dark.png"><img src="screenshots/html-preview-light.png" alt="Preview selected beside Code and Blame above a rendered example page"></picture></a><br>
       <b><a href="features/html-preview">HTML preview</a></b><br>
       Renders <code>.html</code> files: a Preview tab on file pages and a globe button on pull request diffs.
     </td>
     <td width="50%" valign="top">
-      <a href="features/actions-log-shortcuts"><img src="screenshots/actions-log-shortcuts.svg" alt="Actions log shortcuts mockup: a job page with Copy gh command and Open raw log above the job"></a><br>
+      <a href="features/actions-log-shortcuts"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/actions-log-shortcuts-dark.png"><img src="screenshots/actions-log-shortcuts-light.png" alt="Copy gh command button on a workflow run"></picture></a><br>
       <b><a href="features/actions-log-shortcuts">Actions log shortcuts</a></b><br>
       Copy gh command, Open raw log and Go to failed step on Actions run and job pages.
     </td>
   </tr>
 </table>
 
-_Screenshots are mockups with fictional data, not captures of a live GitHub page._
+_Screenshots from GH Reloaded v1.16.0. Open a feature guide for details._
 
 ## All features
 

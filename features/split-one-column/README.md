@@ -8,4 +8,6 @@ In GitHub's **Split** diff, a file whose changes are all on one side (only added
 - Diffs that appear later ("Load diff", lazy loading, switching Split and Unified, moving between pull request tabs) are evaluated when they appear, and a thread that shows up later on the hidden side returns that file to Split. A file whose markup the extension cannot recognise, or whose header has none of the anchors for the button, is left as GitHub rendered it, with no message and no error.
 - Needs no token and no permission: it reads only the diff already in the page and changes only its presentation (no request, nothing stored but the on/off switch). On by default; switch it off under **Settings → Features**.
 
-![Split diff: one column mockup: an additions-only file shown in one column with old and new line numbers and a Side by side button left of Viewed, next to the same file in GitHub's Split, fictional repository acme/web.](../../screenshots/split-one-column.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/split-one-column-dark.png"><img src="../../screenshots/split-one-column-light.png" alt="Side by side control next to Viewed in a file header"></picture>
+
+_GH Reloaded v1.16.0 · The file header lets you switch back to a side-by-side diff._

@@ -13,7 +13,9 @@ On a repository image file page (PNG, JPEG, WebP, GIF, and SVG in its Preview vi
 - The folder list comes from the page's own data when it is valid for the URL, otherwise from the GitHub API through the shared client. When it cannot be read, the native preview is untouched, **Gallery** is inactive and a notice in the header says why (rate limit, a private repository with no token that applies, an unreadable list, a file that is not in the list, or a very large folder whose list may be incomplete). It never says the folder is empty and never claims a permission it cannot prove.
 - Images are shown through GitHub's own image URL in your browser, with no token attached. If one cannot be shown, a neutral message appears; a specific one ("no longer available", "may be damaged") only when that is proven.
 
-![Image gallery mockup: a file header with a neutral Gallery button before the download button, and the lightbox over it showing 2 of 5 with previous and next, a hint and Open file on GitHub, fictional repository acme/web.](../../screenshots/image-gallery.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/image-gallery-dark.png"><img src="../../screenshots/image-gallery-light.png" alt="Image gallery showing the first of six files, a sample dashboard, with navigation arrows"></picture>
+
+_GH Reloaded v1.16.0 · The viewer shows the file path, position in the folder and keyboard shortcuts._
 
 Needs no new permission: public repositories work without a token, and a private repository uses the token already documented for HTML preview (**Contents: Read-only**, or `repo` for a classic token).
 

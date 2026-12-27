@@ -8,4 +8,6 @@ GitHub opens a repository's **Pull requests** and **Issues** lists in its defaul
 - Stored in `chrome.storage.local` only (key `ghsoOrders`, per list and repository, lower-cased), never synced. **No token, no request, no new permission.** Switch it off under **Settings → Features → Remembered list order** (your orders are kept).
 - The **Change order ▾** menu mirrors GitHub's own Sort menu: a title ("Order for pull requests in web"), **Sort by** and **Order** groups with a check on the chosen item, a **Use for all repositories** checkbox with its help text, and **Reset to Newest**. It follows the keyboard menu-button pattern (Enter or Space opens, arrows move, Escape closes and returns focus); the strip is a region named "List order".
 
-![Remembered list order mockup: the Pull requests list with the one-line strip under the search box saying "Your order for pull requests in web is applied: Last updated, newest first" with Change order and Reset to Newest, the opened Change order menu, and a narrow dark strip, fictional repository acme/web.](../../screenshots/sort-order.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/sort-order-dark.png"><img src="../../screenshots/sort-order-light.png" alt="Sorted by Last updated, newest first for this visit"></picture>
+
+_GH Reloaded v1.16.0 · The strip distinguishes a temporary order from a saved one._

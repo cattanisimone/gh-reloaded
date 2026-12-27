@@ -13,7 +13,9 @@ On the new **Files changed** page of a pull request, the file tree does not say 
 - Only the new Files changed page of a pull request is touched: the classic page, a commit range or a single commit, and every other page are left alone. When GitHub's markup is not recognised the indicators are simply absent, with no error.
 - Marked *Experimental*: the read of the viewed state has not been verified with every kind of token, and the indicator anchors on GitHub's own (undocumented, redesign-prone) file tree markup. On by default; switch it off under **Settings → Features**.
 
-![Viewed per folder mockup: the file tree of a pull request with a check, a 4/108 partial ring, 3/4, 0/3 and, in dark mode, the loading pill and dashed rings, fictional repository acme/web.](../../screenshots/viewed-folders.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/viewed-folders-dark.png"><img src="../../screenshots/viewed-folders-light.png" alt="Viewed counts on three nested folders, with 3 of 35 files viewed under src"></picture>
+
+_GH Reloaded v1.16.0 · Each folder count includes the files in its subfolders._
 
 ## How it is built
 

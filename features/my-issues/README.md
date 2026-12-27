@@ -2,7 +2,9 @@
 
 On GitHub's own **My Issues** dashboard (`github.com/issues`), adds a `List | Group by project` switch next to the native flat list. Switched on, it reorganizes the same issues as a responsive grid of **Project tiles** (one to three columns, a column being added only while every issue title keeps room to read), each listing its issues by that Project's real Status — so work spread across several Projects is readable at a glance; switched off, GitHub's own list is restored untouched. On by default (the switch appears, the native list stays selected until you pick the grouped view). Settings → Advanced lets you set a minimum and a maximum tile width (280–2000 px; the default minimum is 630 px, no maximum), with a **Reset to defaults** button.
 
-![My Issues by project mockup: the My Issues dashboard with a collapsed icon sidebar, a one-line toolbar (summary, Expand all / Collapse all, List / Group by project switch) and a grid of Project tiles, each with a Status distribution bar, a legend and Status groups with issue rows, plus an explicit "No Project" tile](../../screenshots/my-issues.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/my-issues-dark.png"><img src="../../screenshots/my-issues-light.png" alt="List selected next to Group by project on My Issues"></picture>
+
+_GH Reloaded v1.16.0 · Use the switch to group the list by project._
 
 - Runs the dashboard's **current search** through the API and groups the **complete, paginated** result set — not just the rows the dashboard happens to have rendered. It follows both the search box (and any filter or saved view) and the dashboard's own **Assigned / Created / Mentioned** tab, so the groups always match whatever the native page is showing. Changing any of them updates the groups to match.
 - Each **tile** is collapsible and shows the Project name (a link), an issue count, an "Open project ↗" link and a **distribution bar** with a text legend (`20 Open · 3 In Progress`) colored with the Project's own Status colors. A collapsed tile keeps its header, bar and legend, so **Collapse all** doubles as an overview.
