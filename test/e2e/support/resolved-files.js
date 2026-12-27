@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FIXTURES_DIR, seedStorage } from "./extension.js";
+import { isolatedWorld } from "./isolated-world.js";
 
 export const FILES = "https://github.com/acme/web/pull/7/files";
 export const ctl = (page) => page.locator('button[data-ghrcf="btn"]');
@@ -38,3 +39,20 @@ export const box = (locator) =>
     const b = e.getBoundingClientRect();
     return { x: b.x, y: b.y, w: b.width, h: b.height, right: b.right, bottom: b.bottom };
   });
+
+// ---- Resolve all (N) ----
+
+export const rall = (page) => page.locator('button[data-ghrra="btn"]');
+export const rstatus = (page) => page.locator('[data-ghrra="status"]');
+export const rpanel = (page) => page.locator('[data-ghrra="panel"]');
+export const rwrap = (page) => page.locator('[data-ghrra="wrap"]');
+export const pbtn = (page, role) => rpanel(page).locator(`button[data-role="${role}"]`);
+export const resolveClicks = (page) => page.evaluate(() => window.__resolveClicks);
+
+// Sets constants of GHRRA_MODEL in the content-script world (the same object the content script reads at
+// every scan) and rescans, so no test-only file ships in the extension:
+// setModel(context, page, { NOT_LOADED_VARIANT: "count", TIMEOUT_MS: 1500 }).
+export async function setModel(context, page, values) {
+  const iso = await isolatedWorld(context, page);
+  await iso.evaluate(`(() => { Object.assign(GHRRA_MODEL, ${JSON.stringify(values)}); document.dispatchEvent(new Event("turbo:load")); return true; })()`);
+}

@@ -19,7 +19,8 @@ const FULL = () =>
     { ago: 12, components: ["Actions"], id: "a4" },
     { ago: 5, components: ["Pull Requests"], id: "p1" },
     { ago: 8, components: ["Pull Requests"], id: "p2" },
-    { ago: 0.05, components: ["Git Operations"], id: "g1" },
+    // Happening now, not "72 minutes ago": a fixed offset lands on yesterday when CI runs just after midnight.
+    { ago: 0, components: ["Git Operations"], id: "g1" },
     { ago: 20, components: ["Copilot"], impact: "maintenance", id: "c1" },
   ]);
 

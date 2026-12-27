@@ -1,0 +1,303 @@
+/* Resolve all (N) on Files changed: the button next to "Collapse all resolved" and its two panels
+   (confirmation, result). The button is the same small default Primer button as the sibling (28px,
+   6px radius, 1px border) coloured only through Primer's own variables, so the theme decides rest,
+   hover and pressed exactly as for the neighbouring buttons; the fallbacks are the light values. The
+   check icon is visible next to the label and alone below 900px. No margin: the toolbar's own gap
+   spaces it. The wrapper takes no box of its own. */
+.ghrra-wrap {
+  display: contents;
+}
+
+.ghrra-btn {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--button-default-fgColor-rest, var(--fgColor-default, #1f2328));
+  background-color: var(--button-default-bgColor-rest, #f6f8fa);
+  border: 1px solid var(--button-default-borderColor-rest, #d1d9e0);
+  border-radius: 6px;
+  box-shadow: var(--button-default-shadow-resting, 0 1px 0 rgba(31, 35, 40, 0.04));
+  cursor: pointer;
+  transition: background-color 80ms cubic-bezier(0.65, 0, 0.35, 1), border-color 80ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.ghrra-btn:hover {
+  background-color: var(--button-default-bgColor-hover, #eff2f5);
+  border-color: var(--button-default-borderColor-hover, #d1d9e0);
+}
+
+.ghrra-btn:active {
+  background-color: var(--button-default-bgColor-active, #e6eaef);
+  border-color: var(--button-default-borderColor-active, #d1d9e0);
+  box-shadow: none;
+}
+
+.ghrra-btn:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: -2px;
+}
+
+/* Disabled, never hidden: still focusable, so the reason can be read on focus and on hover. */
+.ghrra-btn[aria-disabled="true"],
+.ghrra-btn[aria-disabled="true"]:hover,
+.ghrra-btn[aria-disabled="true"]:active {
+  color: var(--button-default-fgColor-disabled, var(--fgColor-disabled, #818b98));
+  background-color: var(--button-default-bgColor-disabled, #eff2f5);
+  border-color: var(--button-default-borderColor-disabled, #d1d9e0);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ghrra-btn[data-running="true"] {
+  cursor: progress;
+}
+
+.ghrra-icon,
+.ghrra-spin {
+  flex: none;
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.ghrra-spin,
+.ghrra-btn[data-running="true"] .ghrra-icon {
+  display: none;
+}
+
+.ghrra-btn[data-running="true"] .ghrra-spin {
+  display: block;
+  animation: ghrra-spin 1s linear infinite;
+}
+
+@keyframes ghrra-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghrra-btn[data-running="true"] .ghrra-spin {
+    animation: none;
+  }
+}
+
+/* Icon-only (toolbar narrower than 900px): a 28px square; the label stays in the tree as the accessible
+   name, visually hidden. */
+.ghrra-btn[data-compact] {
+  width: 28px;
+  padding: 0;
+}
+
+.ghrra-btn[data-compact] .ghrra-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The tooltip (the label of the icon-only button, the reason of a disabled one): shown on hover and on
+   keyboard focus, never read twice (the label is the accessible name and the reason its description).
+   The same dark tooltip as the sibling's. A popover in the top layer placed by the script from the button's
+   rect, so it stays 8px inside the viewport at any width. */
+.ghrra-tip {
+  display: none;
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 4px 8px;
+  overflow: visible;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: left;
+  white-space: normal;
+  color: var(--fgColor-onEmphasis, #ffffff);
+  background: var(--bgColor-emphasis, #25292e);
+  border: 0;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.ghrra-tip:popover-open {
+  display: block;
+}
+
+.ghrra-tip[data-open] {
+  display: block;
+  z-index: 100;
+}
+
+/* The polite status region and the description: visually hidden and out of flow, so they take no flex gap
+   and move nothing. */
+.ghrra-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The panels live in the top layer (popover="manual"), placed by the script from the button's rect: a sticky
+   toolbar cannot clip them. Hidden until shown. */
+.ghrra-panel {
+  display: none;
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(320px, calc(100vw - 16px));
+  max-width: min(var(--ghrra-max, 480px), calc(100vw - 16px));
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--fgColor-default, #1f2328);
+  background: var(--overlay-bgColor, #ffffff);
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 12px;
+  box-shadow: var(--shadow-floating-small, 0 0 0 1px #d1d9e0b3, 0 6px 12px -3px #25292e0a, 0 6px 18px 0 #25292e1f);
+}
+
+.ghrra-panel:popover-open {
+  display: block;
+}
+
+.ghrra-panel[data-open] {
+  display: block;
+  z-index: 200;
+}
+
+.ghrra-panel[data-kind="result"] {
+  --ghrra-max: 640px;
+}
+
+.ghrra-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+}
+
+.ghrra-text {
+  margin: 0 0 8px;
+  color: var(--fgColor-default, #1f2328);
+}
+
+.ghrra-text[hidden],
+.ghrra-list[hidden] {
+  display: none;
+}
+
+.ghrra-fixed {
+  color: var(--fgColor-muted, #59636e);
+}
+
+.ghrra-list {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  color: var(--fgColor-muted, #59636e);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ghrra-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ghrra-head .ghrra-title {
+  margin-bottom: 8px;
+}
+
+.ghrra-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Panel buttons: Primer's medium button (32px, 6px radius), default and primary. */
+.ghrra-pbtn {
+  box-sizing: border-box;
+  flex: none;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--button-default-fgColor-rest, var(--fgColor-default, #1f2328));
+  background-color: var(--button-default-bgColor-rest, #f6f8fa);
+  border: 1px solid var(--button-default-borderColor-rest, #d1d9e0);
+  border-radius: 6px;
+  box-shadow: var(--button-default-shadow-resting, 0 1px 0 rgba(31, 35, 40, 0.04));
+  cursor: pointer;
+}
+
+.ghrra-pbtn:hover {
+  background-color: var(--button-default-bgColor-hover, #eff2f5);
+}
+
+.ghrra-pbtn:active {
+  background-color: var(--button-default-bgColor-active, #e6eaef);
+  box-shadow: none;
+}
+
+.ghrra-pbtn.ghrra-primary {
+  color: var(--button-primary-fgColor-rest, #ffffff);
+  background-color: var(--button-primary-bgColor-rest, #1f883d);
+  border-color: var(--button-primary-borderColor-rest, rgba(31, 35, 40, 0.15));
+  box-shadow: var(--button-primary-shadow-resting, 0 1px 0 rgba(31, 35, 40, 0.1));
+}
+
+.ghrra-pbtn.ghrra-primary:hover {
+  background-color: var(--button-primary-bgColor-hover, #1c8139);
+}
+
+.ghrra-pbtn.ghrra-primary:active {
+  background-color: var(--button-primary-bgColor-active, #197935);
+  box-shadow: none;
+}
+
+.ghrra-pbtn:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: -2px;
+}
