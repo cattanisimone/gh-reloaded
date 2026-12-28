@@ -969,11 +969,19 @@ function hideQcNotice() {
   document.getElementById("qc-foot-main").hidden = false;
   document.getElementById("qc-note").hidden = false;
 }
+// A Back or Forward that the unsaved notice stopped is finished once the person
+// has chosen to save or discard: the step it asked for is replayed.
+function closeAndReplay() {
+  const step = replayStep;
+  replayStep = 0;
+  featurePanel.requestClose();
+  if (step) history.go(step);
+}
 document.getElementById("qc-save-close").addEventListener("click", async () => {
   const saved = await saveShortcuts();
   hideQcNotice();
   // A failed save keeps the panel open with today's error message and the edits.
-  if (saved) featurePanel.requestClose();
+  if (saved) closeAndReplay();
   else document.getElementById("save-shortcuts").focus();
 });
 document.getElementById("qc-discard").addEventListener("click", () => {
@@ -982,7 +990,7 @@ document.getElementById("qc-discard").addEventListener("click", () => {
   syncUnsaved();
   setStatus(shortcutsStatus, "");
   hideQcNotice();
-  featurePanel.requestClose();
+  closeAndReplay();
 });
 
 loadTokens();
@@ -1013,6 +1021,7 @@ const featurePanel = createFeaturePanel({
   // A second Esc while the notice is shown dismisses the notice and keeps the panel open.
   onEscape: (id) => {
     if (id === "quick-create" && !qcNotice.hidden) {
+      replayStep = 0;
       hideQcNotice();
       document.getElementById("save-shortcuts").focus();
       return true;
@@ -1413,6 +1422,7 @@ function resolveAddress(hash) {
 let navIdx = history.state && Number.isInteger(history.state.idx) ? history.state.idx : 0;
 history.replaceState({ idx: navIdx }, "");
 let undoing = false;
+let replayStep = 0;
 let current = resolveAddress(location.hash);
 
 function showMenu(addr) {
@@ -1454,7 +1464,10 @@ async function route() {
 // A menu item chosen with the mouse or the keyboard.
 function chooseMenu(hash) {
   const next = resolveAddress(hash);
-  if (!featurePanel.requestClose()) return; // unsaved edits: the notice is shown, nothing moves
+  if (!featurePanel.requestClose()) { // unsaved edits: the notice is shown, nothing moves
+    replayStep = 0;
+    return;
+  }
   if (next.menu === current.menu) return;
   navIdx += 1;
   history.pushState({ idx: navIdx }, "", hash);
@@ -1482,6 +1495,7 @@ window.addEventListener("popstate", (e) => {
   if (!featurePanel.requestClose()) {
     // Unsaved Quick-create edits: undo the move; the notice is showing.
     undoing = true;
+    replayStep = next - navIdx;
     history.go(navIdx - next);
     return;
   }

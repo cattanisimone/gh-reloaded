@@ -141,4 +141,24 @@ test("Back with unsaved edits keeps the page where it is and shows the same noti
   await expect(page.locator(".panel-view:not([hidden])")).toHaveAttribute("id", "features");
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#features");
   await expect(page.locator(".sc-label")).toHaveValue("Unsaved");
+  await page.locator("#qc-discard").click();
+  await expect(page.locator("#feature-panel")).toBeHidden();
+  await expect(page.locator(".panel-view:not([hidden])")).toHaveAttribute("id", "tokens-section");
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#tokens-section");
+});
+
+test("Back with unsaved edits, then Save and close: the edit is saved and the page goes back", async ({ context, page }) => {
+  const worker = await openOptions(context, page);
+  await page.locator('.nav a[href="#tokens-section"]').click();
+  await page.locator('.nav a[href="#features"]').click();
+  await openFeaturePanel(page, "quick-create");
+  await page.locator("#add-shortcut").click();
+  await page.locator(".sc-label").fill("Unsaved");
+  await page.locator(".sc-url").last().fill("https://github.com/acme-demo/app/issues/new");
+  await page.goBack();
+  await expect(notice(page)).toBeVisible();
+  await page.locator("#qc-save-close").click();
+  await expect(page.locator("#feature-panel")).toBeHidden();
+  await expect(page.locator(".panel-view:not([hidden])")).toHaveAttribute("id", "tokens-section");
+  expect((await stored(worker)).quickCreateShortcuts.map((x) => x.label)).toContain("Unsaved");
 });
