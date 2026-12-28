@@ -9,14 +9,17 @@
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
+    <header class="topbar">
+      <img class="mark" src="../icons/icon.svg" width="24" height="24" alt="" />
+      <span class="topbar-name">GH Reloaded</span>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <span class="topbar-page">Settings</span>
+    </header>
     <div class="shell">
       <aside class="sidebar">
-        <div class="brand"><img class="mark" src="../icons/icon.svg" width="28" height="28" alt="" /><span>GH Reloaded</span></div>
         <nav class="nav" aria-label="Settings sections">
           <a href="#features" data-panel="features">Features</a>
           <a href="#tokens-section" data-panel="tokens-section">GitHub tokens</a>
-          <a href="#shortcuts-section" data-panel="shortcuts-section">Quick-create</a>
-          <a href="#advanced-section" data-panel="advanced-section">Advanced</a>
         </nav>
         <div class="side-foot">
           <span data-version></span> · <a href="https://gh-reloaded.simone3-cattani.chatgpt.site/" target="_blank" rel="noopener">Website <span aria-hidden="true">↗</span></a>
@@ -26,144 +29,112 @@
       <main class="content">
         <section class="panel-view" id="features" aria-labelledby="features-title">
           <h1 id="features-title" tabindex="-1">Features</h1>
-          <p class="lead">Switch a feature off and it stops running on github.com right away. Changes are saved automatically.</p>
-          <div class="card list">
-          <div class="row">
+          <p class="lead">Features are grouped by what they do for you. Switch one off and it stops running on github.com right away. Changes are saved automatically.</p>
+          <section class="group feature-group" id="group-spot" aria-labelledby="group-spot-title">
+            <h2 id="group-spot-title" class="group-title">Spot what needs attention</h2>
+            <p class="group-desc">Show you what is blocked, stale, waiting or broken without you having to look.</p>
+            <div class="card list">
+            <div class="row" data-feature="ghdg">
             <div class="row-text">
               <span class="row-title">Dependency graph</span>
               <span class="row-desc">Blockers and the critical path, below an issue's sub-issues.</span>
             </div>
-            <a class="cfg" href="#advanced-dependency-graph">Configure <span aria-hidden="true">→</span></a>
+            <button type="button" class="btn btn-secondary opt-btn" data-options="ghdg" aria-haspopup="dialog" aria-label="Options for Dependency graph">Options</button>
             <button id="feature-ghdg" type="button" role="switch" aria-checked="false" aria-label="Dependency graph" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Quick-create button</span>
-              <span class="row-desc">New-issue buttons on Projects boards.</span>
             </div>
-            <a class="cfg" href="#shortcuts-section">Configure <span aria-hidden="true">→</span></a>
-            <button id="feature-quick-create" type="button" role="switch" aria-checked="false" aria-label="Quick-create button" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Board dependency arrows <span class="badge">Experimental</span></span>
-              <span class="row-desc">Arrows between dependent cards, red when a blocker is behind.</span>
-            </div>
-            
-            <button id="feature-ghbd" type="button" role="switch" aria-checked="false" aria-label="Board dependency arrows" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Full-width board</span>
-              <span class="row-desc">Stretches Board views to the full window.</span>
-            </div>
-            
-            <button id="feature-ghfw" type="button" role="switch" aria-checked="false" aria-label="Full-width board" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Collapse empty board columns</span>
-              <span class="row-desc">On Projects Board views, columns with no items shrink to a narrow strip. Click a strip to expand it. Off by default.</span>
-            </div>
-            <button id="feature-ghce" type="button" role="switch" aria-checked="false" aria-label="Collapse empty board columns" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
+            <div class="row" data-feature="ghsm">
             <div class="row-text">
               <span class="row-title">Standup mode</span>
               <span class="row-desc">A compact board with attention signals.</span>
             </div>
-            <a class="cfg" href="#advanced-standup">Configure <span aria-hidden="true">→</span></a>
+            <button type="button" class="btn btn-secondary opt-btn" data-options="ghsm" aria-haspopup="dialog" aria-label="Options for Standup mode">Options</button>
             <button id="feature-ghsm" type="button" role="switch" aria-checked="false" aria-label="Standup mode" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">HTML preview</span>
-              <span class="row-desc">Renders .html files from PRs and file pages, sandboxed.</span>
             </div>
-            
-            <button id="feature-ghhp" type="button" role="switch" aria-checked="false" aria-label="HTML preview" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">My Issues by project</span>
-              <span class="row-desc">A "Group by project" view on your My Issues dashboard.</span>
-            </div>
-            <a class="cfg" href="#advanced-my-issues">Configure <span aria-hidden="true">→</span></a>
-            <button id="feature-ghmi" type="button" role="switch" aria-checked="false" aria-label="My Issues by project" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
+            <div class="row" data-feature="ghprt">
             <div class="row-text">
               <span class="row-title">PR triage</span>
               <span class="row-desc">A compact panel on a repository's Pull requests page groups PRs that need your action or are waiting on others, for the current page only.</span>
             </div>
             <button id="feature-ghprt" type="button" role="switch" aria-checked="false" aria-label="PR triage" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Quick assignment <span class="badge">Experimental</span></span>
-              <span class="row-desc">On an issue page, "Assign me" / "Unassign me" and a remove button per assignee, by driving GitHub's own Assignees picker. Off by default.</span>
             </div>
-            <button id="feature-ghqa" type="button" role="switch" aria-checked="false" aria-label="Quick assignment" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
+            <div class="row" data-feature="ghlps">
             <div class="row-text">
               <span class="row-title">Linked PR status</span>
               <span class="row-desc">On a Projects board, issue cards with linked pull requests show one status line (checks, review) and a details dialog.</span>
             </div>
             <button id="feature-ghlps" type="button" role="switch" aria-checked="false" aria-label="Linked PR status" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
+            </div>
+            <div class="row" data-feature="ghnt-reason-tags">
             <div class="row-text">
               <span class="row-title">Notification reason tags</span>
               <span class="row-desc">On github.com/notifications, each row gets a tag saying why it is there, with a "Why is this here?" panel. Reads review requests and mentions across every repository in your inbox; shows Unverifiable where the token has no access.</span>
             </div>
             <button id="feature-ghnt-reason-tags" type="button" role="switch" aria-checked="false" aria-label="Notification reason tags" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
+            </div>
+            <div class="row" data-feature="ghgs">
             <div class="row-text">
               <span class="row-title">GitHub Status</span>
               <span class="row-desc">A status dot next to the GitHub logo, fed by githubstatus.com, with a notice when an open incident concerns the page you are on.</span>
             </div>
-            <a class="cfg" href="#advanced-github-status">Configure <span aria-hidden="true">→</span></a>
+            <button type="button" class="btn btn-secondary opt-btn" data-options="ghgs" aria-haspopup="dialog" aria-label="Options for GitHub Status">Options</button>
             <button id="feature-ghgs" type="button" role="switch" aria-checked="false" aria-label="GitHub Status" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Image gallery</span>
-              <span class="row-desc">On a repository image file page, browse the other images in the same folder in a lightbox.</span>
             </div>
-            <a class="cfg" href="#advanced-image-gallery">Configure <span aria-hidden="true">→</span></a>
-            <button id="feature-ghig" type="button" role="switch" aria-checked="false" aria-label="Image gallery" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+            <div class="row" data-feature="ghpd">
+            <div class="row-text">
+              <span class="row-title">PR dependencies</span>
+              <span class="row-desc">On an open pull request's Conversation tab, a Dependencies card above the merge box lists the pull requests and issues it waits for: its base branch when it is another open pull request's branch, Depends-On / depends on / blocked by lines in the description, and the blockers of the issues it closes. Read-only: it never blocks the merge. A token is optional and only widens what can be read.</span>
+            </div>
+            <button id="feature-ghpd" type="button" role="switch" aria-checked="true" aria-label="PR dependencies" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
+            </div>
+            <div class="row" data-feature="ghbd">
+            <div class="row-text">
+              <span class="row-title">Board dependency arrows <span class="badge">Experimental</span></span>
+              <span class="row-desc">Arrows between dependent cards, red when a blocker is behind.</span>
+            </div>
+            <button id="feature-ghbd" type="button" role="switch" aria-checked="false" aria-label="Board dependency arrows" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghvf">
+            <div class="row-text">
+              <span class="row-title">Viewed per folder <span class="badge">Experimental</span></span>
+              <span class="row-desc">On a pull request's Files changed page, every folder of the file tree shows how many of the changed files below it you marked Viewed. Read-only; exact counts on large pull requests use your token's Pull requests: Read.</span>
+            </div>
+            <button id="feature-ghvf" type="button" role="switch" aria-checked="false" aria-label="Viewed per folder" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            </div>
+          </section>
+          <section class="group feature-group" id="group-act" aria-labelledby="group-act-title">
+            <h2 id="group-act-title" class="group-title">Act in fewer steps</h2>
+            <p class="group-desc">Add a button or shortcut that does in one click what takes several.</p>
+            <div class="card list">
+            <div class="row" data-feature="quick-create">
+            <div class="row-text">
+              <span class="row-title">Quick-create button</span>
+              <span class="row-desc">Adds your own "New issue" buttons to Projects boards: one click opens the form in the repository you choose.</span>
+            </div>
+            <button type="button" class="btn btn-secondary opt-btn" data-options="quick-create" aria-haspopup="dialog" aria-label="Options for Quick-create button">Options</button>
+            <button id="feature-quick-create" type="button" role="switch" aria-checked="false" aria-label="Quick-create button" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghals">
             <div class="row-text">
               <span class="row-title">Actions log shortcuts</span>
               <span class="row-desc">On GitHub Actions run and job pages: Copy gh command. On job pages also Go to failed step (Failed steps: N when several failed), and Open raw log where your token can read Actions.</span>
@@ -171,125 +142,165 @@
               <div id="ghals-warnings"></div>
             </div>
             <button id="feature-ghals" type="button" role="switch" aria-checked="false" aria-label="Actions log shortcuts" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
+            </div>
+            <div class="row" data-feature="ghrc">
             <div class="row-text">
               <span class="row-title">Resolved conversations</span>
               <span class="row-desc">On a pull request, one bar above the first resolved conversation of the Conversation tab, and in the Files changed toolbar one button to open or close all resolved conversations and one to resolve all open ones after a confirmation.</span>
             </div>
             <button id="feature-ghrc" type="button" role="switch" aria-checked="false" aria-label="Resolved conversations" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
+            </div>
+            <div class="row" data-feature="ghqa">
+            <div class="row-text">
+              <span class="row-title">Quick assignment <span class="badge">Experimental</span></span>
+              <span class="row-desc">On an issue page, "Assign me" / "Unassign me" and a remove button per assignee, by driving GitHub's own Assignees picker. Off by default.</span>
+            </div>
+            <button id="feature-ghqa" type="button" role="switch" aria-checked="false" aria-label="Quick assignment" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row row-qj" id="quick-jump" data-feature="ghqj">
+              <div class="row-text">
+                <span class="row-title" id="qj-title" tabindex="-1" data-route-focus><span id="qj-name">Quick jump</span> <span class="badge">Experimental</span></span>
+                <span class="row-desc qj-desc" id="qj-desc"></span>
+              </div>
+              <button type="button" class="btn btn-secondary opt-btn" id="qj-options" data-options="ghqj" aria-haspopup="dialog" aria-label="Options for Quick jump" hidden>Options</button>
+              <button id="feature-ghqj" type="button" role="switch" aria-checked="false" aria-label="Quick jump" aria-describedby="qj-desc" class="switch">
+                <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+              </button>
+            </div>
+            </div>
+          </section>
+          <section class="group feature-group" id="group-see" aria-labelledby="group-see-title">
+            <h2 id="group-see-title" class="group-title">See content better</h2>
+            <p class="group-desc">Change how a page, a file or a board is laid out or shown.</p>
+            <div class="card list">
+            <div class="row" data-feature="ghfw">
+            <div class="row-text">
+              <span class="row-title">Full-width board</span>
+              <span class="row-desc">Stretches Board views to the full window.</span>
+            </div>
+            <button id="feature-ghfw" type="button" role="switch" aria-checked="false" aria-label="Full-width board" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghmi">
+            <div class="row-text">
+              <span class="row-title">My Issues by project</span>
+              <span class="row-desc">A "Group by project" view on your My Issues dashboard.</span>
+            </div>
+            <button type="button" class="btn btn-secondary opt-btn" data-options="ghmi" aria-haspopup="dialog" aria-label="Options for My Issues by project">Options</button>
+            <button id="feature-ghmi" type="button" role="switch" aria-checked="false" aria-label="My Issues by project" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghig">
+            <div class="row-text">
+              <span class="row-title">Image gallery</span>
+              <span class="row-desc">On a repository image file page, browse the other images in the same folder in a lightbox.</span>
+            </div>
+            <button type="button" class="btn btn-secondary opt-btn" data-options="ghig" aria-haspopup="dialog" aria-label="Options for Image gallery">Options</button>
+            <button id="feature-ghig" type="button" role="switch" aria-checked="false" aria-label="Image gallery" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghhp">
+            <div class="row-text">
+              <span class="row-title">HTML preview</span>
+              <span class="row-desc">Renders .html files from PRs and file pages, sandboxed.</span>
+            </div>
+            <button id="feature-ghhp" type="button" role="switch" aria-checked="false" aria-label="HTML preview" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghce">
+            <div class="row-text">
+              <span class="row-title">Collapse empty board columns</span>
+              <span class="row-desc">On Projects Board views, columns with no items shrink to a narrow strip. Click a strip to expand it. Off by default.</span>
+            </div>
+            <button id="feature-ghce" type="button" role="switch" aria-checked="false" aria-label="Collapse empty board columns" class="switch">
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+            </button>
+            </div>
+            <div class="row" data-feature="ghsoc">
             <div class="row-text">
               <span class="row-title">Split diff: one column</span>
               <span class="row-desc">On pull request Files changed, a single commit and a compare page in Split, a file whose changes are all on one side is shown in one column, with a per-file button to get GitHub's Split back.</span>
             </div>
             <button id="feature-ghsoc" type="button" role="switch" aria-checked="false" aria-label="Split diff: one column" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row row-qj" id="quick-jump" role="group" aria-labelledby="qj-name">
-            <span class="row-title" id="qj-title" tabindex="-1" data-route-focus><span id="qj-name">Quick jump</span> <span class="badge">Experimental</span></span>
-            <button id="feature-ghqj" type="button" role="switch" aria-checked="false" aria-label="Quick jump" aria-describedby="qj-desc" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-            <div class="qj-body">
-              <p class="row-desc qj-desc" id="qj-desc"></p>
-              <div class="qj-controls" id="qj-controls" hidden>
-                <div class="qj-pick">
-                  <label class="qj-label" for="qj-shortcut">Shortcut</label>
-                  <span class="qj-select"><select id="qj-shortcut" aria-describedby="qj-line"></select></span>
-                  <a id="qj-change" class="qj-link" href="chrome://extensions/shortcuts">Change shortcut</a>
-                </div>
-                <p id="qj-notice" class="row-desc" hidden></p>
-                <p id="qj-fallback" class="row-desc" role="status" hidden>Chrome's shortcut page can't be opened from here. Copy this address into a new tab: <code class="qj-addr">chrome:/<wbr>/<wbr>extensions/<wbr>shortcuts</code></p>
-                <p id="qj-line" class="row-desc" role="status" aria-live="polite"></p>
-              </div>
-              <p id="qj-cleared" class="row-desc" role="status"></p>
             </div>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">Viewed per folder <span class="badge">Experimental</span></span>
-              <span class="row-desc">On a pull request's Files changed page, every folder of the file tree shows how many of the changed files below it you marked Viewed. Read-only; exact counts on large pull requests use your token's Pull requests: Read.</span>
-            </div>
-            <button id="feature-ghvf" type="button" role="switch" aria-checked="false" aria-label="Viewed per folder" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <span class="row-title">PR dependencies</span>
-              <span class="row-desc">On an open pull request's Conversation tab, a Dependencies card above the merge box lists the pull requests and issues it waits for: its base branch when it is another open pull request's branch, Depends-On / depends on / blocked by lines in the description, and the blockers of the issues it closes. Read-only: it never blocks the merge. A token is optional and only widens what can be read.</span>
-            </div>
-            <button id="feature-ghpd" type="button" role="switch" aria-checked="true" aria-label="PR dependencies" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
-            </button>
-          </div>
-          <div class="row">
+            <div class="row" data-feature="ghso">
             <div class="row-text">
               <span class="row-title">Remembered list order</span>
               <span class="row-desc">On a repository's Pull requests and Issues lists, opens the order you chose (Last updated, Most comments…) and shows a one-line strip saying which order is showing, with a way to change it or go back to GitHub's default. Only the order is remembered, never the filters. Stored on this device only; switching it off keeps your orders.</span>
             </div>
             <button id="feature-ghso" type="button" role="switch" aria-checked="true" aria-label="Remembered list order" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          <div class="row">
+            </div>
+            <div class="row" data-feature="ghst">
             <div class="row-text">
               <span class="row-title">Issue search tokens <span class="badge">Experimental</span></span>
               <span class="row-desc">On a repository's Issues list, shows each condition of the search (Type, State, Label, Author, Assignee, Milestone, Sort, OR groups) as a token inside the search field, to read, change, add or remove on its own. The query text stays the only source of truth; nothing else is stored and no request is made.</span>
             </div>
             <button id="feature-ghst" type="button" role="switch" aria-checked="false" aria-label="Issue search tokens" class="switch">
-              <span class="switch-track"><span class="switch-knob"></span></span>
+              <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
             </button>
-          </div>
-          </div>
+            </div>
+            </div>
+          </section>
         </section>
 
         <section class="panel-view" id="tokens-section" aria-labelledby="tokens-title" hidden>
           <h1 id="tokens-title" tabindex="-1">GitHub tokens</h1>
-          <p class="lead">
-            The default token covers every repository owner. Add a token for an organization or account that needs its own credential.
-            A request uses that owner's token, else the default; it never tries saved tokens in turn.
-          </p>
-          <div class="privacy">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
-            <span>Tokens stay in this browser's extension storage and are only sent to api.github.com. Once saved, a token is never shown again.</span>
-          </div>
+          <p class="lead" id="tokens-lead">A token lets GH Reloaded read from api.github.com what some features show. It only reads. It stays in this browser and is never shown again once saved.</p>
           <div id="token-warning" class="warning" role="region" aria-labelledby="warning-title" hidden>
             <div class="warning-head"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.46 1.5a1.75 1.75 0 0 1 3.08 0l5.25 9.5A1.75 1.75 0 0 1 13.25 13.5H2.75A1.75 1.75 0 0 1 1.21 11ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm1 6a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z"/></svg><strong id="warning-title"></strong></div>
             <p id="warning-body" class="warning-body"></p>
             <details class="warning-details"><summary>Show which permissions are missing and why</summary><ul id="warning-details"></ul></details>
             <div class="warning-actions">
-              <button id="warning-how" type="button" class="btn btn-primary">How to add it</button>
+              <button id="warning-how" type="button" class="btn btn-primary">Fix it in step 1</button>
               <button id="warning-retest" type="button" class="btn btn-secondary">Test again</button>
               <button id="warning-later" type="button" class="btn btn-secondary">Later</button>
             </div>
             <ol id="warning-steps" class="warning-steps" tabindex="-1" hidden></ol>
           </div>
+          <p id="owners-line" class="owners-line" hidden></p>
+          <div id="token-guide-host" class="guide-host"></div>
           <div id="tokens">
-            <div class="list-head">Tokens</div>
+            <div class="list-head">Your tokens</div>
             <ul id="token-list" class="token-list" aria-label="GitHub tokens"></ul>
           </div>
-          <div class="actions">
-            <button id="add-token" type="button" class="btn btn-secondary">+ Add token</button>
-            <span class="spacer"></span>
-            <p id="tokens-status" class="status" role="status"></p>
-          </div>
-          <section id="tokens-more" class="notif-block" aria-labelledby="tokens-more-title">
-            <h2 id="tokens-more-title" class="list-head" tabindex="-1">Notifications</h2>
-            <div id="tokens-more-body"></div>
-          </section>
-          <div id="token-guide" class="guide">
-            <h3 class="guide-title">New token? Three steps</h3>
-            <ol class="guide-steps"><li>Create a token on GitHub.</li><li>Paste it with <strong>Add token</strong>.</li><li>Press <strong>Test</strong>.</li></ol>
-            <details id="full-guide" class="full-guide">
-              <summary>Full guide</summary>
+          <p id="tokens-status" class="status" role="status"></p>
+          <details id="tokens-more-all" class="more">
+            <summary id="more-title">More: other owners, notifications, classic tokens, SSO</summary>
+            <div class="more-body">
+              <div class="more-block" id="other-owners">
+                <h2 class="more-h" id="other-owners-title">Other owners</h2>
+                <p class="more-lead">
+                  The default token covers every repository owner. Add a token for an organization or account that needs its own credential.
+                  A request uses that owner's token, else the default; it never tries saved tokens in turn.
+                </p>
+                <div id="owner-tokens">
+                  <ul id="owner-token-list" class="token-list" aria-label="Owner tokens"></ul>
+                </div>
+                <div class="actions">
+                  <button id="add-token" type="button" class="btn btn-secondary">+ Add token for another owner</button>
+                </div>
+              </div>
+              <section id="tokens-more" class="notif-block" aria-labelledby="tokens-more-title">
+                <h2 id="tokens-more-title" class="more-h" tabindex="-1">Notifications</h2>
+                <div id="tokens-more-body"></div>
+              </section>
+              <div class="more-block">
+                <details id="full-guide" class="full-guide">
+              <summary>Classic tokens and the full permission list</summary>
               <div class="section-intro">
                 <div class="permission-box" aria-label="Fine-grained token permissions GH Reloaded needs">
             <div class="permission-head">Fine-grained token <small>recommended</small></div>
@@ -310,118 +321,13 @@
           <a class="inline-link" href="https://github.com/settings/tokens/new?scopes=read:project,public_repo&amp;description=GH%20Reloaded" target="_blank" rel="noopener">Create a classic token ↗</a>
               </div>
             </details>
-          </div>
-          <div class="callout">
-            Organization enforces SSO? Open <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">GitHub token settings ↗</a>
-            and authorize the token for that organization, or ask an admin to approve it. Until then GitHub answers with empty results or a 404, and we can't tell why.
-          </div>
-        </section>
-
-        <section class="panel-view" id="shortcuts-section" aria-labelledby="shortcuts-title" hidden>
-          <h1 id="shortcuts-title" tabindex="-1">Quick-create</h1>
-          <p class="lead">Buttons added to Projects board views, each opening a new-issue form in the repository you choose. Scope one to a single board, or leave it on all of them.</p>
-          <div id="shortcuts" class="card-list" data-empty="No shortcuts yet — nothing is preset, add your own."></div>
-          <div class="actions">
-            <button id="add-shortcut" type="button" class="btn btn-secondary">+ Add shortcut</button>
-            <span class="spacer"></span>
-            <p id="shortcuts-status" class="status" role="status"></p>
-            <button id="save-shortcuts" type="button" class="btn btn-primary">Save shortcuts</button>
-          </div>
-        </section>
-
-        <section class="panel-view" id="advanced-section" aria-labelledby="advanced-title" hidden>
-          <h1 id="advanced-title" tabindex="-1">Advanced</h1>
-          <p class="lead">Fine-tuning for individual features. Values stay saved when a feature is switched off. Changes apply straight away; leave a field empty to keep the default.</p>
-
-          <div class="group" id="advanced-dependency-graph">
-            <h2 id="advanced-dependency-graph-title" tabindex="-1">Dependency graph</h2>
-            <div class="card list">
-              <div class="row">
-                <div class="row-text">
-                  <label class="row-title" for="ghdg-default-view">Default dependency graph view</label>
-                  <span class="row-desc">The view a dependency graph opens in. Graph is the node view; Gantt lays the issues out on a timeline of their Effort. The Graph | Gantt switch on the graph changes only the graph you are looking at.</span>
-                </div>
-                <span class="select-field"><select id="ghdg-default-view">
-                  <option value="graph">Graph</option>
-                  <option value="gantt">Gantt</option>
-                </select></span>
+              </div>
+              <div class="callout">
+                Organization enforces SSO? Open <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">GitHub token settings ↗</a>
+                and authorize the token for that organization, or ask an admin to approve it. Until then GitHub answers with empty results or a 404, and we can't tell why.
               </div>
             </div>
-          </div>
-
-          <div class="group" id="advanced-standup">
-            <h2 id="advanced-standup-title" tabindex="-1">Standup mode</h2>
-            <div class="card list">
-              <div class="row">
-                <div class="row-text">
-                  <label class="row-title" for="ghsm-stale-days">Stale after (days)</label>
-                  <span class="row-desc">How long a card may sit in a review-like column before it is flagged. Default 3.</span>
-                </div>
-                <input id="ghsm-stale-days" class="narrow" type="number" min="1" max="60" step="1" placeholder="3">
-              </div>
-              <div class="row">
-                <div class="row-text">
-                  <label class="row-title" for="ghsm-review-keywords">Review-like statuses</label>
-                  <span class="row-desc">Comma-separated column names, matched at the start of a word. Default review, qa, test, deploy, release.</span>
-                </div>
-                <input id="ghsm-review-keywords" class="wide" type="text" placeholder="review, qa, test, deploy, release">
-              </div>
-            </div>
-          </div>
-
-          <div class="group" id="advanced-my-issues">
-            <h2 id="advanced-my-issues-title" tabindex="-1">My Issues by project</h2>
-            <div class="card list">
-              <div class="row">
-                <div class="row-text">
-                  <label class="row-title" for="ghmi-tile-min">Tile minimum width (px)</label>
-                  <span class="row-desc">Between 280 and 2000. Default 630.</span>
-                </div>
-                <input id="ghmi-tile-min" class="narrow" type="number" min="280" max="2000" step="1" placeholder="630">
-              </div>
-              <div class="row">
-                <div class="row-text">
-                  <label class="row-title" for="ghmi-tile-max">Tile maximum width (px)</label>
-                  <span class="row-desc">Between 280 and 2000, no limit by default. A maximum below the minimum is ignored.</span>
-                </div>
-                <input id="ghmi-tile-max" class="narrow" type="number" min="280" max="2000" step="1" placeholder="no limit">
-              </div>
-            </div>
-            <div class="actions">
-              <span class="spacer"></span>
-              <button id="ghmi-tile-reset" type="button" class="btn btn-secondary">Reset to defaults</button>
-            </div>
-          </div>
-
-          <div class="group" id="advanced-github-status">
-            <h2 id="advanced-github-status-title" tabindex="-1">GitHub Status</h2>
-            <div class="card list">
-              <div class="row">
-                <div class="row-text">
-                  <span class="row-title">Show incident notice</span>
-                  <span class="row-desc">A notice in the header when an open incident concerns the page you are on, or has wide impact. The dot and its panel stay either way.</span>
-                </div>
-                <button id="feature-ghgs-notice" type="button" role="switch" aria-checked="false" aria-label="Show incident notice" class="switch">
-                  <span class="switch-track"><span class="switch-knob"></span></span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="group" id="advanced-image-gallery">
-            <h2 id="advanced-image-gallery-title" tabindex="-1">Image gallery</h2>
-            <div class="card list">
-              <div class="row">
-                <div class="row-text">
-                  <span class="row-title">Open automatically</span>
-                  <span class="row-desc">Opens the gallery as soon as you open an image file page. The Gallery button stays either way.</span>
-                </div>
-                <button id="feature-ghig-auto" type="button" role="switch" aria-checked="false" aria-label="Open automatically" class="switch">
-                  <span class="switch-track"><span class="switch-knob"></span></span>
-                </button>
-              </div>
-            </div>
-          </div>
+          </details>
         </section>
 
         <footer class="page-foot">
@@ -432,6 +338,145 @@
       </main>
     </div>
 
+    <div id="fp-scrim" class="fp-scrim" hidden></div>
+    <aside id="feature-panel" class="feature-panel" role="dialog" aria-modal="true" aria-labelledby="fp-title" hidden>
+      <div class="fp-head">
+        <div class="fp-heading">
+          <h2 id="fp-title" class="fp-title" tabindex="-1"></h2>
+          <p id="fp-sub" class="fp-sub"></p>
+        </div>
+        <button id="fp-close" type="button" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="fp-body">
+        <p id="fp-sentence" class="fp-sentence"></p>
+
+        <div class="fp-section" data-feature="ghdg" data-title="Dependency graph" data-sentence="Choose the view a dependency graph opens in." hidden>
+          <div class="card list">
+            <div class="row row-stack">
+              <div class="row-text">
+                <label class="row-title" for="ghdg-default-view">Default dependency graph view</label>
+                <span class="row-desc">The view a dependency graph opens in. Graph is the node view; Gantt lays the issues out on a timeline of their Effort. The Graph | Gantt switch on the graph changes only the graph you are looking at.</span>
+              </div>
+              <span class="select-field"><select id="ghdg-default-view">
+                <option value="graph">Graph</option>
+                <option value="gantt">Gantt</option>
+              </select></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="fp-section" data-feature="ghsm" data-title="Standup mode" data-sentence="Tune what counts as stale and which board columns count as review." hidden>
+          <div class="card list">
+            <div class="row row-stack">
+              <div class="row-text">
+                <label class="row-title" for="ghsm-stale-days">Stale after (days)</label>
+                <span class="row-desc">How long a card may sit in a review-like column before it is flagged. Default 3.</span>
+              </div>
+              <input id="ghsm-stale-days" class="narrow" type="number" min="1" max="60" step="1" placeholder="3">
+            </div>
+            <div class="row row-stack">
+              <div class="row-text">
+                <label class="row-title" for="ghsm-review-keywords">Review-like statuses</label>
+                <span class="row-desc">Comma-separated column names, matched at the start of a word. Default review, qa, test, deploy, release.</span>
+              </div>
+              <input id="ghsm-review-keywords" class="wide" type="text" placeholder="review, qa, test, deploy, release">
+            </div>
+          </div>
+        </div>
+
+        <div class="fp-section" data-feature="ghmi" data-title="My Issues by project" data-sentence="Set how wide each project tile can be on your My Issues dashboard." hidden>
+          <div class="card list">
+            <div class="row row-stack">
+              <div class="row-text">
+                <label class="row-title" for="ghmi-tile-min">Tile minimum width (px)</label>
+                <span class="row-desc">Between 280 and 2000. Default 630.</span>
+              </div>
+              <input id="ghmi-tile-min" class="narrow" type="number" min="280" max="2000" step="1" placeholder="630">
+            </div>
+            <div class="row row-stack">
+              <div class="row-text">
+                <label class="row-title" for="ghmi-tile-max">Tile maximum width (px)</label>
+                <span class="row-desc">Between 280 and 2000, no limit by default. A maximum below the minimum is ignored.</span>
+              </div>
+              <input id="ghmi-tile-max" class="narrow" type="number" min="280" max="2000" step="1" placeholder="no limit">
+            </div>
+          </div>
+          <div class="actions">
+            <span class="spacer"></span>
+            <button id="ghmi-tile-reset" type="button" class="btn btn-secondary">Reset to defaults</button>
+          </div>
+        </div>
+
+        <div class="fp-section" data-feature="ghgs" data-title="GitHub Status" data-sentence="The status dot and its panel always show. This only controls the notice in the header." hidden>
+          <div class="card list">
+            <div class="row">
+              <div class="row-text">
+                <span class="row-title">Show incident notice</span>
+                <span class="row-desc">A notice in the header when an open incident concerns the page you are on, or has wide impact. The dot and its panel stay either way.</span>
+              </div>
+              <button id="feature-ghgs-notice" type="button" role="switch" aria-checked="false" aria-label="Show incident notice" class="switch">
+                <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fp-section" data-feature="ghig" data-title="Image gallery" data-sentence="The Gallery button is always there. This only controls whether the gallery opens by itself." hidden>
+          <div class="card list">
+            <div class="row">
+              <div class="row-text">
+                <span class="row-title">Open automatically</span>
+                <span class="row-desc">Opens the gallery as soon as you open an image file page. The Gallery button stays either way.</span>
+              </div>
+              <button id="feature-ghig-auto" type="button" role="switch" aria-checked="false" aria-label="Open automatically" class="switch">
+                <span class="switch-track"><span class="switch-knob"></span></span><span class="switch-text" aria-hidden="true">Off</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fp-section" data-feature="quick-create" data-title="Quick-create button" data-sentence="Each shortcut is a button on your Projects boards that opens a new-issue form in the repository you choose. Show it on one board, or on all of them." data-foot="qc" hidden>
+          <div id="shortcuts" class="card-list" data-empty="No shortcuts yet — nothing is preset, add your own."></div>
+          <div class="actions">
+            <button id="add-shortcut" type="button" class="btn btn-secondary">+ Add shortcut</button>
+          </div>
+        </div>
+
+        <div class="fp-section" data-feature="ghqj" data-title="Quick jump" data-sentence="Choose the shortcut that opens Quick jump, and clear what it remembers." hidden>
+          <div class="qj-controls" id="qj-controls">
+            <div class="qj-pick">
+              <label class="qj-label" for="qj-shortcut">Shortcut</label>
+              <span class="qj-select"><select id="qj-shortcut" aria-describedby="qj-line"></select></span>
+              <a id="qj-change" class="qj-link" href="chrome://extensions/shortcuts">Change shortcut</a>
+            </div>
+            <p id="qj-notice" class="row-desc" hidden></p>
+            <p id="qj-fallback" class="row-desc" role="status" hidden>Chrome's shortcut page can't be opened from here. Copy this address into a new tab: <code class="qj-addr">chrome:/<wbr>/<wbr>extensions/<wbr>shortcuts</code></p>
+            <p id="qj-line" class="row-desc" role="status" aria-live="polite"></p>
+            <div class="qj-clear-row"><button id="qj-clear" type="button" class="qj-link">Clear recent items</button></div>
+            <p id="qj-cleared" class="row-desc" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <div class="fp-foot" id="fp-foot">
+        <div id="fp-foot-generic"><p class="fp-note">Changes apply straight away. Values stay saved when the feature is off. Esc closes this panel.</p></div>
+        <div id="fp-foot-qc" hidden>
+          <div class="fp-foot-main" id="qc-foot-main">
+            <p id="shortcuts-status" class="status" role="status"></p>
+            <span id="qc-unsaved" class="unsaved-tag" hidden>Unsaved changes</span>
+            <button id="save-shortcuts" type="button" class="btn btn-primary">Save shortcuts</button>
+          </div>
+          <p class="fp-note" id="qc-note">Shortcuts are saved when you press Save shortcuts. Esc closes this panel; it asks first if you have unsaved changes.</p>
+          <div id="qc-notice" class="fp-notice" tabindex="-1" role="group" aria-labelledby="qc-notice-text" hidden>
+            <p id="qc-notice-text" class="fp-notice-text">You have unsaved shortcut changes.</p>
+            <div class="fp-notice-actions">
+              <button id="qc-save-close" type="button" class="btn btn-primary">Save and close</button>
+              <button id="qc-discard" type="button" class="btn btn-secondary">Discard changes</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
     <aside id="token-panel" class="token-panel" role="dialog" aria-modal="false" aria-labelledby="panel-title" hidden>
       <div class="panel-head">
         <h2 id="panel-title" class="panel-title" tabindex="-1">Edit token</h2>
@@ -439,6 +484,10 @@
         <p class="panel-save-note">Changes apply only when you press Save.</p>
       </div>
       <div class="panel-body">
+        <div id="panel-steps" class="panel-steps" hidden>
+          <strong>The same three steps</strong>
+          <ol><li>Create a token on GitHub with the same permissions as in step 1 of the GitHub tokens page.</li><li>Paste it here<span id="panel-steps-owner"> and name the GitHub owner it is for</span>.</li><li>Save it, then press <strong>Test</strong>.</li></ol>
+        </div>
         <label class="field"><span class="field-label">Name <span class="field-hint">optional</span></span><input id="panel-name" type="text" placeholder="Work, Acme SSO…" autocomplete="off" /><span class="field-help">Only to recognise it in the list.</span></label>
         <div class="field" id="panel-owner-field">
           <label class="field-label" for="panel-owner">GitHub owner <span class="field-hint">required</span></label>
