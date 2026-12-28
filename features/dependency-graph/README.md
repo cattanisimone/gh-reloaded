@@ -54,7 +54,7 @@ On a GitHub issue page (or a Projects board's issue-preview side panel) that has
 
 ## Setting
 
-Settings → Advanced → Dependency graph → **Default dependency graph view** (Graph by default, or Gantt) picks the view a dependency graph opens in; Configure on the Dependency graph row of Features jumps there. It is stored as `ghdgDefaultView` in `chrome.storage.local` and is kept when the feature is switched off.
+Settings → Features → Dependency graph → **Options** → **Default dependency graph view** (Graph by default, or Gantt) picks the view a dependency graph opens in. It is stored as `ghdgDefaultView` in `chrome.storage.local` and is kept when the feature is switched off.
 
 ## Known limitations
 

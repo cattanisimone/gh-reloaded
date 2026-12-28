@@ -47,7 +47,7 @@ background.js                       Service worker entry point: opens Settings, 
 lib/github-api.js                   Shared GitHub REST/GraphQL client (auth, caching) used by every feature
 background/<feature>.js             One feature's server-side logic (GitHub calls, computation) + its MESSAGE_TYPE
 features/<feature>/                 One feature's content-script side: DOM injection, rendering, styling
-options/                             Settings page (feature toggles, GitHub tokens, quick-create shortcuts, advanced tuning)
+options/                             Settings page (feature switches and Options panels, GitHub tokens guide)
 icons/                               Toolbar/extensions-page icons
 ```
 

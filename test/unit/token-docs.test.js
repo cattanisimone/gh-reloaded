@@ -1,7 +1,7 @@
 // The README and the Settings page must describe the same two token paths.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 // The token guide moved from README.md to docs/setup.md (gh-reloaded#167).
@@ -52,7 +52,9 @@ test("README and PRIVACY document Test, the session-only codes and Check a speci
     assert.doesNotMatch(text, /\*\*Verify access\*\*/, `${name} no longer documents the old Verify access button`);
   }
   assert.match(readme, /at most 7 read-only requests/);
-  assert.ok(readme.includes("screenshots/token-settings-light.png") && readme.includes("screenshots/token-settings-dark.png"));
+  // The old capture showed the page this guide replaced: no stale picture until a released one exists.
+  assert.ok(!readme.includes("token-settings-light.png") && !readme.includes("token-settings-dark.png"));
+  assert.ok(!existsSync(new URL("../../screenshots/token-settings-light.png", import.meta.url)) && !existsSync(new URL("../../screenshots/token-settings-dark.png", import.meta.url)));
 });
 
 test("Settings has the list, the panel, the Full guide and no Verify access button", () => {
