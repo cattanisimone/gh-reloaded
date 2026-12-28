@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #200 Reorganise the Options page</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--or:#c2410c;--orsoft:#fff8f3}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:15px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:13px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .new{outline:2px dashed var(--accent);outline-offset:2px} .scroll{overflow-x:auto} .small{font-size:13px;color:var(--muted)}
+  /* mockup */
+  .mk{border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px;min-width:620px;background:#fff;position:relative}
+  .mk-head{background:var(--or);color:#fff;font-weight:600;padding:8px 12px;display:flex;gap:8px;align-items:center}
+  .mk-mark{width:16px;height:16px;border-radius:4px;background:#1f2328;display:inline-block}
+  .mk-body{display:flex}
+  .mk-nav{width:130px;padding:10px 8px;border-right:0;flex:none}
+  .mk-nav div{padding:4px 8px;border-radius:6px;margin-bottom:2px}
+  .mk-nav .cur{background:var(--soft);box-shadow:inset 3px 0 0 var(--or);font-weight:600}
+  .mk-main{flex:1;padding:10px 14px 14px}
+  .mk-h1{font-size:16px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:6px}
+  .mk-g{font-weight:600;margin-top:10px} .mk-gd{color:var(--muted);margin-bottom:4px}
+  .mk-card{border:1px solid var(--line);border-radius:6px}
+  .mk-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line)} .mk-row:first-child{border-top:0}
+  .mk-row .t{flex:1;min-width:0} .mk-row b{display:block;font-weight:600} .mk-row span.d{color:var(--muted)}
+  .mk-row.hl{background:var(--orsoft);box-shadow:inset 3px 0 0 var(--or)}
+  .mk-btn{border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .mk-btn.g{background:#1f883d;color:#fff;border-color:rgba(31,35,40,.15)}
+  .mk-sw{display:flex;align-items:center;gap:6px;white-space:nowrap} .mk-tr{width:28px;height:16px;border-radius:8px;background:var(--or);position:relative;display:inline-block}
+  .mk-tr::after{content:"";position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#fff} .mk-tr.off{background:#818b98} .mk-tr.off::after{right:auto;left:2px}
+  .mk-badge{border:1px solid var(--line);border-radius:10px;padding:0 6px;font-size:10px;font-weight:400;color:var(--muted)}
+  .mk-panel{position:absolute;top:33px;right:0;bottom:0;width:46%;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(31,35,40,.12);display:flex;flex-direction:column}
+  .mk-panel .ph{padding:10px 12px;border-bottom:1px solid var(--line)} .mk-panel .pb{padding:10px 12px;flex:1} .mk-panel .pf{padding:8px 12px;border-top:1px solid var(--line);color:var(--muted)}
+  .mk-in{border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--muted);margin-top:2px}
+  .mk-step{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line)} .mk-step:first-child{border-top:0}
+  .mk-num{width:18px;height:18px;border-radius:50%;background:var(--or);color:#fff;text-align:center;line-height:18px;font-size:11px;flex:none}
+  .mk-num.done{background:#fff;color:var(--ok);border:1px solid var(--ok)}
+  .mk-perm{border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin-top:4px;display:flex;gap:8px} .mk-perm .t{flex:1}
+  .mk-pill{border:1px solid var(--ok);color:var(--ok);border-radius:10px;padding:0 6px;font-size:10px;height:16px} .mk-pill.miss{border-color:#9a6700;color:#9a6700}
+  .mk-ban{border:1px solid #d4a72c;background:#fff8c5;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media (max-width:700px){.grid2{grid-template-columns:1fr}}
+  .phone{min-width:0;width:260px}
+  .tag{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;border:1px solid var(--line);background:var(--soft)}
+</style></head><body><main>
+<h1>#200 · Reorganise the Options page: grouped features, a side options panel and a guided token page</h1>
+<p class="meta">Issue <a href="https://github.com/cattanisimone/gh-reloaded/issues/200">cattanisimone/gh-reloaded#200</a> · Size: normal (large, one pull request) · Type: <code>feat</code> · Goal: the same settings, organised like GitHub's Settings with GH Reloaded's orange: two menu items, features in three groups, each feature's options in a right panel, and a three-step token guide.</p>
+
+<h2>What changes for users</h2>
+<ul>
+  <li>An orange header band ("GH Reloaded / Settings"); the menu has only <b>Features</b> and <b>GitHub tokens</b>. The Advanced and Quick-create pages are gone; old links to them still land in the right place.</li>
+  <li>Features are listed in three groups (Spot what needs attention · Act in fewer steps · See content better); every switch shows "On"/"Off" as text.</li>
+  <li><b>Options</b> (replaces "Configure →") opens that feature's settings in a modal panel on the right; Quick-create keeps "Save shortcuts" and warns before dropping unsaved edits.</li>
+  <li>GitHub tokens becomes a guide: 1 Create (permissions, each with the features that use it), 2 Paste, 3 Check. A working token collapses it to "Your token works"; a missing permission shows a banner with <b>Fix it in step 1</b>. Owner tokens, Notifications, classic tokens and SSO move under a collapsed <b>More</b>.</li>
+  <li>Nothing else changes: same storage keys, values, defaults, token permissions and requests; no feature behaves differently on github.com.</li>
+</ul>
+
+<h2>Mockup</h2>
+<p class="small">Static sketch of the target, after the issue's approved mockups (which are the reference; where they differ, the issue text wins). Fictional data. Dashed outline = new.</p>
+<div class="scroll"><div class="mk">
+  <div class="mk-head new"><span class="mk-mark"></span>GH Reloaded <span style="opacity:.8">/ Settings</span></div>
+  <div class="mk-body">
+    <div class="mk-nav"><div class="cur">Features</div><div>GitHub tokens</div></div>
+    <div class="mk-main">
+      <div class="mk-h1">Features</div>
+      <div class="mk-gd">Features are grouped by what they do for you. Switch one off and it stops running on github.com right away. Changes are saved automatically.</div>
+      <div class="mk-g new">Spot what needs attention</div><div class="mk-gd">Show you what is blocked, stale, waiting or broken without you having to look.</div>
+      <div class="mk-card">
+        <div class="mk-row"><div class="t"><b>Dependency graph</b><span class="d">Blockers and the critical path, below an issue's sub-issues.</span></div><span class="mk-btn new">⚙ Options</span><span class="mk-sw">On <i class="mk-tr"></i></span></div>
+        <div class="mk-row hl"><div class="t"><b>Standup mode</b><span class="d">A compact board with attention signals.</span></div><span class="mk-btn">⚙ Options</span><span class="mk-sw">On <i class="mk-tr"></i></span></div>
+        <div class="mk-row"><div class="t"><b>Board dependency arrows <span class="mk-badge">Experimental</span></b><span class="d">Arrows between dependent cards…</span></div><span class="mk-sw">Off <i class="mk-tr off"></i></span></div>
+      </div>
+      <div class="mk-g">Act in fewer steps</div>
+      <div class="mk-card"><div class="mk-row"><div class="t"><b>Quick-create button</b><span class="d">Adds your own "New issue" buttons to Projects boards…</span></div><span class="mk-btn">⚙ Options</span><span class="mk-sw">On <i class="mk-tr"></i></span></div></div>
+    </div>
+  </div>
+  <div class="mk-panel new" role="presentation">
+    <div class="ph"><b style="font-size:14px">Standup mode</b> <span style="float:right">✕</span><br><span class="small">Spot what needs attention · currently On</span></div>
+    <div class="pb">Tune what counts as stale and which board columns count as review.
+      <div class="mk-card" style="margin-top:8px"><div class="mk-row"><div class="t"><b>Stale after (days)</b><span class="d">… Default 3.</span></div><span class="mk-in">3</span></div>
+      <div class="mk-row"><div class="t"><b>Review-like statuses</b><div class="mk-in">review, qa, test, deploy, release</div></div></div></div>
+    </div>
+    <div class="pf">Changes apply straight away. Values stay saved when the feature is off. Esc closes this panel.</div>
+  </div>
+</div></div>
+<p class="small">Above: Features at 1280 px with the Standup mode panel open (520 px; the list behind is inert, its row highlighted). Below: the token page in three of its states, and the 390 px layout.</p>
+<div class="grid2">
+  <div class="mk" style="min-width:0">
+    <div class="mk-main">
+      <div class="mk-h1">GitHub tokens</div>
+      <div class="mk-card">
+        <div class="mk-step"><span class="mk-num">1</span><div style="flex:1"><b>Create a token on GitHub</b><div class="small">Give it these permissions, all Read-only. Each line says which features use it.</div>
+          <div class="mk-perm"><div class="t"><b>Projects</b><br><span class="small">Dependency graph · Standup mode · My Issues by project</span></div><span class="mk-pill">Read-only</span></div>
+          <div class="mk-perm"><div class="t"><b>Actions</b> (optional)<br><span class="small">Actions log shortcuts: Open raw log</span></div><span class="mk-pill">Read-only</span></div>
+          <div style="margin-top:6px"><span class="mk-btn">Create a fine-grained token ↗</span></div></div></div>
+        <div class="mk-step"><span class="mk-num">2</span><div><b>Paste it here</b><div class="small">It is stored in this browser and sent only to api.github.com.</div><span class="mk-btn g">Add token</span></div></div>
+        <div class="mk-step"><span class="mk-num">3</span><div><b>Check what works</b><div class="small">▸ What works without a token</div></div></div>
+      </div>
+      <div class="small" style="margin-top:8px">YOUR TOKENS · Default token · Not set · Edit</div>
+      <div class="mk-card" style="margin-top:6px;padding:6px 10px">▸ More: other owners, notifications, classic tokens, SSO</div>
+    </div>
+    <div class="small" style="padding:0 14px 8px">4.1 No token</div>
+  </div>
+  <div class="mk" style="min-width:0">
+    <div class="mk-main">
+      <div class="mk-ban new"><b>Dependency graph, Standup mode and My Issues by project need Projects: Read-only</b><div class="small">Your token "Default token" doesn't have it, so these 3 can't read Projects. Everything else keeps working.</div><span class="mk-btn g">Fix it in step 1</span> <span class="mk-btn">Test again</span> <span class="mk-btn">Later</span></div>
+      <div class="mk-card"><div class="mk-step"><span class="mk-num">1</span><div style="flex:1"><b>Create a token on GitHub</b>
+        <div class="mk-perm" style="box-shadow:inset 3px 0 0 #9a6700"><div class="t"><b>Projects</b></div><span class="mk-pill miss">Missing</span></div>
+        <div class="mk-perm"><div class="t"><b>Issues</b></div><span class="mk-pill">Available</span></div></div></div>
+        <div class="mk-step"><span class="mk-num done">✓</span><div><b>Paste it here</b></div></div>
+        <div class="mk-step"><span class="mk-num">3</span><div><b>Check again</b> <span class="mk-btn g">Test again</span></div></div></div>
+      <div class="mk-card new" style="margin-top:8px;padding:8px 10px">✓ Created ✓ Pasted ✓ Checked<br><b>Your token works</b><div class="small">Every feature that is on can read what it needs. Last test: 14:32 · 5 of 5 OK.</div><div class="small">▸ What each permission is for</div></div>
+    </div>
+    <div class="small" style="padding:0 14px 8px">4.4 Missing permission (top) · 4.3 Verified (bottom, replaces the steps)</div>
+  </div>
+</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+  <div class="mk phone"><div class="mk-head"><span class="mk-mark"></span>GH Reloaded / Settings</div>
+    <div style="display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line)"><span class="tag" style="box-shadow:inset 0 -2px 0 var(--or)">Features</span><span class="tag">GitHub tokens</span></div>
+    <div class="mk-main"><div class="mk-g" style="margin-top:0">Spot what needs attention</div><div class="mk-card"><div class="mk-row" style="flex-wrap:wrap"><div class="t" style="flex-basis:100%"><b>Standup mode</b><span class="d">A compact board with attention signals.</span></div><span class="mk-btn">⚙ Options</span><span class="mk-sw" style="margin-left:auto">On <i class="mk-tr"></i></span></div></div></div>
+    <div class="small" style="padding:0 8px 8px">390 px: tabs, row wraps; no horizontal scroll</div></div>
+  <div class="mk phone" style="height:230px"><div class="mk-head"><span class="mk-mark"></span>GH Reloaded / Settings</div>
+    <div class="mk-panel" style="width:100%;top:33px;box-shadow:none;border-left:0"><div class="ph"><b>Standup mode</b><span style="float:right">✕</span><br><span class="small">Spot what needs attention · currently On</span></div><div class="pb">controls… (scrolls inside)</div><div class="pf">Changes apply straight away…</div></div></div>
+</div>
+
+<h2>Visual contract</h2>
+<table id="visual-contract">
+  <tr><th>Reference</th><td>The issue's six approved mockups (grouped list, Standup mode panel, no-token guide, Add token panel, verified summary, missing-permission banner) and the colour table of section 1; where a mockup and the text differ, the issue text wins. This is the extension's own Options page, so no native github.com element is modified; GitHub's Settings layout is the stylistic model only.</td></tr>
+  <tr><th>Anchor</th><td>Page intro, group headings, row titles and the guide's step titles share the visible text start (first glyph) of the h1 of the panel (<code>Features</code> / <code>GitHub tokens</code>), offset 0 ±1px for headings, and row titles start at the card's inner text edge, as today. The feature panel's top border box edge sits on the header band's bottom edge and its right border edge on the viewport's right edge; the highlighted row's orange bar is its left border edge, not an outline outside the card.</td></tr>
+  <tr><th>Width</th><td>The content column fills the space right of the menu as today (share 1.0 of the column, same max width as the base branch). Feature panel: 520 px at 1280 px as the issue text and mockup state (a reference value), 100% of the viewport width below 720 px. Token panel: today's 420 px beside the list from 1024 px, 100% of the viewport below. The Options button hugs its content; the switch with its On/Off text hugs its content.</td></tr>
+  <tr><th>Responsive</th><td>1280: menu left, panels at their side widths. 1024: same, token panel still beside the list. 800: feature panel 520 px over the list (modal). 720 and below: menu becomes tabs under the header (today's rule); feature and token panels full width below the header, scrolling inside. 390 and 320: a row wraps its description above Options + switch; nothing overlaps; no horizontal page scroll in any state, light or dark.</td></tr>
+  <tr><th>Native controls</th><td>No github.com control is touched. Every existing settings control keeps its id, storage key and today's size (switch track, inputs, select, buttons); the footer links and version stay. Unacceptable: horizontal scroll, a panel footer clipped below the fold, a switch or Options button crushed or pushed out by a long description, a hidden "Save shortcuts".</td></tr>
+  <tr><th>Evidence</th><td>Not verified on live github.com: the page is the extension's own Options page, verified on the unpacked build in Playwright e2e (Chromium, light and dark, 1280 / 390 / 320), before (main) and after (branch) at the same viewport and the same stored state (same seeded storage). Fixture tests (github.com pages) are not involved, except the AC22 copy check, done by the Developer with the unpacked extension and no token on public pages where possible.</td></tr>
+  <tr><th>Expected</th><td>Heading text start offset to the h1 first glyph 0 ±1px; feature panel width 520 ±1px at 1280, widthShare >= 0.99 of the viewport at 390 and 320; panel top = header bottom 0 ±1px; <code>scrollWidth - clientWidth</code> = 0 px for the document and every open panel in every state; contrast ≥ 4.5:1 (header text, highlighted row text) and ≥ 3:1 (switch on, focus ring, selected menu bar) measured from computed colours in both themes; row height of a row without Options unchanged ±1px.</td></tr>
+</table>
+
+<h2>Addresses and entry points (route matrix)</h2>
+<p class="small">Two menu addresses are kept from today, so bookmarks and the extension's links stay valid. A panel never enters the address or history: a legacy address that opens a panel is rewritten with <code>history.replaceState</code> to its menu address after routing, so a reload shows no panel.</p>
+<table>
+  <tr><th>Address or entry point (from the base branch's code)</th><th>Lands on</th><th>Address after</th></tr>
+  <tr><td>No hash: toolbar icon (<code>background.js</code> <code>openOptionsPage</code>), extension menu Options (<code>options_ui</code>), "Add one in Settings" buttons of Dependency graph, My Issues, Quick assignment, PR dependencies, Linked PR status (<code>openOptionsPage</code>)</td><td>Features, no panel</td><td>unchanged</td></tr>
+  <tr><td><code>#features</code></td><td>Features</td><td><code>#features</code></td></tr>
+  <tr><td><code>#tokens-section</code>: Quick jump (<code>GHQJ_OPEN_SETTINGS</code>), Notifications (<code>GHNT_OPEN_SETTINGS</code>), in-page "Open GitHub tokens" / "Add one in GitHub tokens" links</td><td>GitHub tokens</td><td><code>#tokens-section</code></td></tr>
+  <tr><td><code>?owner=…&amp;state=…#tokens-more</code> (Notifications)</td><td>GitHub tokens, <b>More</b> expanded, Notifications block scrolled to and focused (today's behaviour)</td><td>unchanged (no panel involved)</td></tr>
+  <tr><td><code>#shortcuts-section</code> (old Quick-create page)</td><td>Features + Quick-create panel</td><td><code>#features</code></td></tr>
+  <tr><td><code>#advanced-section</code> (old Advanced page)</td><td>Features, no panel</td><td><code>#features</code></td></tr>
+  <tr><td><code>#advanced-dependency-graph</code>, <code>-standup</code>, <code>-my-issues</code>, <code>-github-status</code>, <code>-image-gallery</code>, and their <code>…-title</code> ids</td><td>Features + that feature's panel</td><td><code>#features</code></td></tr>
+  <tr><td><code>#quick-jump</code> (<code>GHQJ_OPEN_SETTINGS</code>)</td><td>Features, Quick jump row focused; its panel open when a token exists</td><td><code>#features</code></td></tr>
+  <tr><td>Any other or unknown hash</td><td>Features</td><td>unchanged</td></tr>
+  <tr><td>Back / Forward between menu addresses</td><td>The other menu item, no panel. With a panel open it closes first as with ×; with unsaved Quick-create edits the navigation is undone (<code>history.go(±1)</code>, direction from an index kept in <code>history.state</code>) and the unsaved notice shows; Save and close / Discard changes then replays it</td><td>—</td></tr>
+</table>
+
+<h2>Groups (the base branch has 22 features; 7 are newer than the issue's table)</h2>
+<table>
+  <tr><th>Group</th><th>Features, in order (Exp. = Experimental, last in group)</th></tr>
+  <tr><td>Spot what needs attention</td><td>Dependency graph ⚙, Standup mode ⚙, PR triage, Linked PR status, Notification reason tags, GitHub Status ⚙, <i>PR dependencies</i>, Board dependency arrows (Exp.), <i>Viewed per folder</i> (Exp.)</td></tr>
+  <tr><td>Act in fewer steps</td><td>Quick-create button ⚙, Actions log shortcuts, Resolved conversations, Quick assignment (Exp.), <i>Quick jump</i> ⚙ (Exp.)</td></tr>
+  <tr><td>See content better</td><td>Full-width board, My Issues by project ⚙, Image gallery ⚙, HTML preview (no longer experimental on the base branch: no label), <i>Collapse empty board columns</i>, <i>Split diff: one column</i>, <i>Remembered list order</i>, <i>Issue search tokens</i> (Exp.)</td></tr>
+</table>
+<p class="small"><i>Italic</i> = placed by the issue's rule. ⚙ = has an Options panel (7). The review index feature of section 5 is not on the base branch (AC24 not applicable); the Default dependency graph view is (AC23: Dependency graph panel).</p>
+
+<h2>Assumptions (each will also be one comment on the issue and one line in the PR)</h2>
+<table>
+  <tr><th>Choice</th><th>Rejected</th><th>Because</th></tr>
+  <tr><td>Rule placements above: PR dependencies and Viewed per folder → Spot (they add a signal: blockers, viewed counts); Quick jump → Act (a command); Collapse empty columns, Split diff, Remembered list order, Issue search tokens → See (they change how a page is laid out or shown)</td><td>Issue search tokens in Act</td><td>its main purpose is showing the query as tokens; editing is secondary, and it adds no button or command</td></tr>
+  <tr><td>Quick jump's shortcut select, Change shortcut, the unassigned/fallback notices and Clear recent items move into a Quick jump panel; the Options button shows whenever a token exists (with no token the row keeps today's "Needs a GitHub token" text and no Options)</td><td>leave the controls inline in the row</td><td>AC4: each feature's settings are in that feature's panel; panels stay editable while the feature is off (AGENTS.md)</td></tr>
+  <tr><td>The permission → feature list is generated from <code>token-requirements.js</code>; features that use a permission only optionally (Actions log shortcuts: Open raw log; Viewed per folder; PR dependencies) get a display-only <code>optionalTypes</code> field that <code>requiredTypes</code>, the token state and the warning ignore</td><td>adding them to <code>types</code></td><td>that would turn an optional permission into "Missing permissions" and change today's token states (invariant 2)</td></tr>
+  <tr><td>Step 2's <b>Add token</b> opens the panel for the default token (Add mode, no owner field); "+ Add token for another owner" in More opens it for a new owner token; both start with "The same three steps"</td><td>one Add button that always creates an owner token (today's "+ Add token")</td><td>the guide sets up the default token (section 4, "which token drives the guide")</td></tr>
+  <tr><td>The base warning already reports owner tokens, so the banner keeps naming them (body names token and owner, <b>Edit token</b> instead of Fix it in step 1); the default token's banner takes precedence when both apply. A notifications-only warning keeps today's "How to add it" (opens More → Notifications) instead of Fix it in step 1</td><td>dropping owner tokens from the banner</td><td>AC19a; the notifications scope is not one of the five step-1 permissions</td></tr>
+  <tr><td>Links that use <code>openOptionsPage()</code> with no hash keep landing on Features</td><td>changing content scripts to pass <code>#tokens-section</code></td><td>"nothing about how features behave on github.com changes"; listed as a follow-up</td></tr>
+  <tr><td>Feature panel: a <code>div role="dialog" aria-modal="true"</code> with <code>inert</code> on the rest of the page (as today's token sheet), Esc handled by our own keydown</td><td><code>&lt;dialog&gt;.showModal()</code></td><td>Chrome force-closes a modal dialog on a second Esc without user activation, which would break AC11a's "second Esc keeps the panel open"</td></tr>
+</table>
+
+<h2>How it works</h2>
+<div class="scroll"><svg viewBox="0 0 860 250" width="100%" role="img" aria-label="Options page components">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+  <g font-size="12" font-family="system-ui,sans-serif">
+    <rect x="10" y="10" width="170" height="60" rx="6" fill="#fff8f3" stroke="#c2410c"/><text x="20" y="32">location.hash + history.state</text><text x="20" y="52" fill="#59636e">menu addresses, legacy map</text>
+    <rect x="230" y="10" width="170" height="60" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="240" y="32">router (options.js)</text><text x="240" y="52" fill="#59636e">menu item, which panel</text>
+    <rect x="450" y="10" width="190" height="60" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="460" y="32">feature-panel.js (new)</text><text x="460" y="52" fill="#59636e">open/close, inert, focus, dirty</text>
+    <rect x="690" y="10" width="160" height="60" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="700" y="32">existing controls</text><text x="700" y="52" fill="#59636e">moved, same ids/keys</text>
+    <rect x="10" y="150" width="200" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="20" y="172">token-requirements.js</text><text x="20" y="192" fill="#59636e">FEATURES (+ optionalTypes)</text><text x="20" y="210" fill="#59636e">permissionMap()</text>
+    <rect x="260" y="150" width="200" height="70" rx="6" fill="#ddf4ff" stroke="#0969da"/><text x="270" y="172">token-guide.js (new, pure)</text><text x="270" y="192" fill="#59636e">guideView(default token, tests,</text><text x="270" y="210" fill="#59636e">switches) → state + lines</text>
+    <rect x="510" y="150" width="160" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="520" y="172">token-view.js</text><text x="520" y="192" fill="#59636e">rows, warning → banner</text><text x="520" y="210" fill="#59636e">split: default / owners</text>
+    <rect x="720" y="150" width="130" height="70" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="730" y="172">chrome.storage</text><text x="730" y="192" fill="#59636e">unchanged keys</text><text x="730" y="210" fill="#59636e">unchanged values</text>
+    <path d="M180 40H228M400 40H448M640 40H688" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M210 185H258M460 185H508" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M770 70V148" stroke="#59636e" marker-end="url(#a)" stroke-dasharray="4 3"/><text x="778" y="115" fill="#59636e">reads/writes as today</text>
+  </g></svg></div>
+<h3>Token guide state (default token only; owner tokens never change it)</h3>
+<table>
+  <tr><th>Default token / last test</th><th>Steps</th><th>Banner</th><th>Other</th></tr>
+  <tr><td>Not set</td><td>1-2-3 expanded</td><td>—</td><td>Owner tokens exist: line naming up to 3 owners ("and N more"), step 3 block "…(repositories of other owners)", More expanded</td></tr>
+  <tr><td>Saved, not tested</td><td>1 ✓ 2 ✓, 3 active with Test</td><td>—</td><td>no "works" claim</td></tr>
+  <tr><td>Works</td><td>collapsed summary "✓ Created ✓ Pasted ✓ Checked · Your token works · Last test … · n of n OK"</td><td>owner token missing → banner for it (Edit token)</td><td>"What each permission is for" collapsed, statuses from the last test</td></tr>
+  <tr><td>Missing permissions</td><td>expanded; step 1 lines Missing/Available; 2 ✓ (edit note); 3 "Check again"</td><td>features that are on, ≤3 + "and N more", permission; Fix it in step 1 · Test again · Later</td><td>"Show which permissions are missing and why" kept</td></tr>
+  <tr><td>Can't verify</td><td>3 shows today's message</td><td>—</td><td>nothing marked Missing, no "works"</td></tr>
+  <tr><td>Not working</td><td>2 is the step to redo, today's message</td><td>—</td><td>—</td></tr>
+</table>
+<p class="small">More's title gains "· N token(s) need attention" when an owner token's last test is Missing permissions or Not working. The test requests are unchanged: the guide only reads <code>tests</code>/<code>results</code> that <code>runTokenTest</code> already produces.</p>
+
+<h2>Changes by file</h2>
+<table>
+  <tr><th>File</th><th>Change</th><th>Why</th></tr>
+  <tr><td><code>options/options.html</code> (shared)</td><td>Header band; menu of two; Features as three group cards (rows moved, same switch ids); Options buttons; panel templates holding the moved Advanced, Quick-create and Quick jump controls (same ids); token page: intro, banner (today's <code>#token-warning</code> reworked), guide steps, verified summary, "Your tokens", <code>&lt;details id="tokens-more-all"&gt;</code> More with Other owners, the Notifications block (<code>#tokens-more</code> kept), classic/full guide, SSO. Advanced and Quick-create sections removed</td><td>sections 1-4</td></tr>
+  <tr><td><code>options/options.js</code> (shared)</td><td>Router (two menu items, legacy map, replaceState, history index, Back with open panel); On/Off text sync; Quick-create dirty tracking + notice + save error path; default and owner token lists; guide rendering; banner actions</td><td>1.1, 3.1, 4</td></tr>
+  <tr><td><code>options/feature-panel.js</code> (new, ES module)</td><td>Open/close one panel: title focus, inert page, highlighted row, Esc / outside click / ×, return focus, "currently On/Off", <code>canClose()</code> hook for Quick-create</td><td>section 3, AC8-AC12</td></tr>
+  <tr><td><code>options/token-guide.js</code> (new, pure)</td><td><code>guideView()</code>: state, step lines with Missing/Available, summary, owners line, More attention count, banner title/body; "What works without a token" copy</td><td>4.1-4.7; unit-testable like <code>token-view.js</code></td></tr>
+  <tr><td><code>options/token-requirements.js</code> (shared)</td><td>Add display-only <code>optionalTypes</code>/<code>note</code> entries (Actions log shortcuts, Viewed per folder, PR dependencies; Developer confirms each from <code>background/</code>), <code>permissionMap(features)</code>; <code>requiredTypes</code>/<code>warningFor</code> unchanged</td><td>"generated, never hand-written"; AC13-14</td></tr>
+  <tr><td><code>options/token-view.js</code></td><td>Banner title/body in the new wording; rows split default vs owner</td><td>4.4, 4.5</td></tr>
+  <tr><td><code>options/options.css</code></td><td>Header band, colours of section 1 (light/dark), switch On/Off text, groups, highlighted row, feature panel (520 / full width), token panel top below header, guide steps; green primary buttons, blue links</td><td>section 1, AC5, AC7</td></tr>
+  <tr><td><code>test/e2e/options-*.spec.js</code></td><td>Update anchors (Advanced/Quick-create/Configure → panels); new specs below</td><td>AGENTS.md: settings changes update the options specs</td></tr>
+  <tr><td><code>test/unit/token-guide.test.js</code> (new), <code>token-requirements.test.js</code>, <code>token-view.test.js</code>, <code>token-docs.test.js</code>, <code>agents-md.test.js</code></td><td>Guide states, permission map, requiredTypes unchanged, new wording, docs</td><td>AC13-AC19b</td></tr>
+  <tr><td><code>AGENTS.md</code> "Options / settings UX", <code>README.md</code>, <code>docs/setup.md</code>, <code>docs/troubleshooting.md</code>, the READMEs of dependency-graph, standup-mode, my-issues, github-status, image-gallery, quick-create, quick-jump</td><td>"Settings → Advanced → X" becomes "Settings → Features → X → Options"; the token guide steps; the new structure (two items, groups, panels, orange header)</td><td>docs in the same pass</td></tr>
+  <tr><td><code>manifest.json</code>, <code>background/</code>, <code>features/</code>, <code>lib/</code>, <code>PRIVACY.md</code></td><td>no change</td><td>no permission, storage or github.com change</td></tr>
+</table>
+
+<h2>Data, permissions, privacy</h2>
+<p>None. Same storage keys, values and defaults (no key added: the More/steps open state and the history index are page memory only); same token permissions, hosts and requests (same endpoints and count per Test). <code>PRIVACY.md</code> unchanged. Token permissions: none.</p>
+
+<h2>Test plan</h2>
+<table>
+  <tr><th>AC</th><th>Test</th><th>Name</th></tr>
+  <tr><td>AC1</td><td>e2e</td><td><code>options-navigation</code>: menu has exactly Features, GitHub tokens</td></tr>
+  <tr><td>AC2</td><td>e2e</td><td><code>options-groups</code> (new): group order, names, descriptions, intro; every <code>FEATURE_TOGGLES</code> main switch + Reason tags + Quick jump exactly once in its group; Exp. last</td></tr>
+  <tr><td>AC3, AC4, AC11</td><td>e2e</td><td><code>options-feature-panel</code> (new): seed non-default values on every key, each control shows them; set of control ids and keys equals the base list; change in panel → reload → still there, also with the feature off</td></tr>
+  <tr><td>AC5, AC12</td><td>e2e</td><td><code>options-responsive</code>: 1280/390/320 × light/dark × list, each panel, token panel, guide states: no horizontal scroll; panel full width below header and scrolls inside</td></tr>
+  <tr><td>AC6</td><td>e2e</td><td><code>options-a11y</code>: Tab order Options → switch per row; Space toggles, <code>aria-checked</code> and On/Off text follow</td></tr>
+  <tr><td>AC7</td><td>e2e</td><td><code>options-theme</code>: contrast of each pair from computed colours, light and dark</td></tr>
+  <tr><td>AC7a, AC7b</td><td>e2e</td><td><code>options-navigation</code>: reload on each item, Back after menu move, panel adds no history entry; every address of the route matrix</td></tr>
+  <tr><td>AC8, AC9, AC10</td><td>e2e</td><td><code>options-feature-panel</code>: for each of the 7 panels, real Esc / outside click / ×, focus on title, return to its Options button, list inert, no own-key switch, "currently On/Off" matches</td></tr>
+  <tr><td>AC11a</td><td>e2e</td><td><code>options-shortcuts</code>: unsaved notice on Esc, outside, ×, Back; Save and close (persists after reload); Discard (gone after reopen); second Esc; save failure keeps panel</td></tr>
+  <tr><td>AC13-AC16, AC18, AC19b</td><td>unit + e2e</td><td><code>token-guide.test.js</code> per state; <code>options-token-guide</code> (new) renders each state from seeded tests</td></tr>
+  <tr><td>AC14</td><td>unit</td><td><code>token-guide.test.js</code>: an extra fixture feature appears in step 1 and "What each permission is for" only</td></tr>
+  <tr><td>AC17, AC19a</td><td>unit + e2e</td><td><code>token-view.test.js</code> banner title (≤3, "and N more", off features excluded); <code>options-token-warning</code>: Fix it in step 1 focus, owner-token cases</td></tr>
+  <tr><td>AC19, AC20</td><td>e2e</td><td><code>options-tokens</code>, <code>options-token-panel</code>, <code>options-token-notifications</code>, <code>options-token-diagnostics</code> updated for More and the Add mode steps</td></tr>
+  <tr><td>AC21</td><td>unit + e2e</td><td><code>requiredTypes</code> unchanged for every switch combination; <code>options-token-test</code> counts mocked requests per Test as today</td></tr>
+  <tr><td>AC22</td><td>manual</td><td>Copy reviewed against the code; Developer checks one feature per row with the unpacked extension and no token on public pages; logged-in-only rows (Standup mode, My Issues, Notification reason tags, Quick assignment) listed as "Not verified on live github.com"</td></tr>
+  <tr><td>AC23</td><td>e2e</td><td><code>options-feature-panel</code>: <code>ghdgDefaultView=gantt</code> saved before shows Gantt in the Dependency graph panel only</td></tr>
+  <tr><td>AC24</td><td>—</td><td>not applicable: no review index feature on the base branch</td></tr>
+</table>
+<p class="small">Scope run by the Developer: all <code>test/e2e/options-*.spec.js</code> (the area), plus <code>quick-jump-states</code> and <code>notifications-coverage</code> (they reference Settings anchors), new/changed specs <code>--repeat-each=3</code>; <code>npm run test:unit</code>. Live check: the changed page is not on github.com; no github.com markup is touched, so no live DOM probe applies.</p>
+
+<h2>Risks and open questions</h2>
+<ul>
+  <li>Many existing options specs assume the old pages and the single token list (default: rewrite them to the new structure, keeping every behaviour they assert).</li>
+  <li>Undoing Back with unsaved Quick-create edits via <code>history.go</code> can race a second Back (default: ignore pops while the notice is shown; tested with real Back presses).</li>
+  <li>The 7 newer features' "without a token" lines are not in the issue's 4.7 table (default: derived from code: Collapse empty columns, Split diff, Remembered list order, Issue search tokens work with no request; PR dependencies public-only within the limit; Viewed per folder works, exact counts on large PRs need a token; Quick jump does not run).</li>
+  <li>Dark switch <code>#bd561d</code> differs from today's dark accent <code>#f0883e</code> (default: the issue's values, separate tokens for switch and focus/bar).</li>
+  <li>The PR is large (default: one PR as the issue asks; commits split by area: shell+groups, panels, tokens, docs).</li>
+</ul>
+
+<h2>Out of scope</h2>
+<ul>
+  <li>Any setting, key, default, permission, request or github.com behaviour; translations.</li>
+  <li>Passing a hash from content scripts' <code>openOptionsPage()</code> calls (follow-up).</li>
+  <li>The review index feature and its editor (its own issue); new screenshots of github.com features.</li>
+</ul>
+</main></body></html>
