@@ -3,7 +3,7 @@
 // recorded and nothing leaves the machine.
 import fs from "node:fs";
 import { test, expect, seedStorage, backgroundWorker } from "./support/extension.js";
-import { openOptions } from "./support/options.js";
+import { openOptions, openTokens } from "./support/options.js";
 import { mockApi, allGood, CLASSIC, FINE } from "./support/tokens.js";
 
 const manifest = JSON.parse(fs.readFileSync(new URL("../../manifest.json", import.meta.url), "utf8"));
@@ -26,7 +26,7 @@ const answers = {
 const withNotifications = (kind) => (call) => (call.url.includes("/notifications?") ? answers[kind]() : allGood(call));
 const block = (page) => page.locator("#tokens-more");
 const pill = (page) => block(page).locator("[data-nb-pill]");
-const row = (page, i) => page.locator("#token-list .token-item").nth(i);
+const row = (page, i) => page.locator(".token-item").nth(i);
 const testBtn = (page, i) => row(page, i).locator('.token-row [data-act="test"]');
 const codes = (over) => ({ identity: "available", contents: "available", pulls: "available", issues: "available", projects: "available", actions: "available", ...over });
 
@@ -34,7 +34,7 @@ async function start(context, page, { handler = withNotifications("available"), 
   const calls = await mockApi(context, handler);
   await seedStorage(context, data);
   if (session) await (await backgroundWorker(context)).evaluate((s) => chrome.storage.session.set({ ghrTokenTests: s }), session);
-  await openOptions(context, page, hash);
+  await openTokens(context, page, { hash });
   return calls;
 }
 

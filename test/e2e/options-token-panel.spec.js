@@ -1,7 +1,7 @@
 // E2E: the token side panel: space reserved beside the list, the sheet below
 // 1024px, the draft model, validation, and a saved token that is never shown.
 import { test, expect, seedStorage } from "./support/extension.js";
-import { openOptions } from "./support/options.js";
+import { openOptions, openTokens } from "./support/options.js";
 import { mockApi, allGood, storageOf } from "./support/tokens.js";
 
 const DEF = "ghp_defaultAAAA";
@@ -14,12 +14,12 @@ const three = {
   ],
   defaultTokenId: "d",
 };
-const rowEdit = (page, i) => page.locator('#token-list [data-act="edit"]').nth(i);
+const rowEdit = (page, i) => page.locator('.token-item [data-act="edit"]').nth(i);
 
 async function open(context, page, size = { width: 1500, height: 900 }, seed = three) {
   await page.setViewportSize(size);
   await seedStorage(context, seed);
-  await openOptions(context, page, "#tokens-section");
+  await openTokens(context, page);
 }
 
 for (const width of [1500, 1100, 1024]) {
@@ -31,14 +31,14 @@ for (const width of [1500, 1100, 1024]) {
     const panelBox = await page.locator("#token-panel").boundingBox();
     expect(Math.abs(panelBox.width - 420)).toBeLessThanOrEqual(1);
     expect(Math.abs(panelBox.x - (vw - 420))).toBeLessThanOrEqual(1);
-    const rights = await page.locator("#token-list .token-item .token-row").evaluateAll((rows) =>
+    const rights = await page.locator(".token-item .token-row").evaluateAll((rows) =>
       rows.flatMap((row) => [".tr-name", ".state-pill", '[data-act="test"]', '[data-act="edit"]'].map((s) => ({ s, right: row.querySelector(s).getBoundingClientRect().right }))));
     const limit = vw - 420 + 1;
     const worst = rights.filter((r) => r.right > limit);
     expect(worst, `viewport ${width} (layout ${vw}), panel left ${vw - 420}`).toEqual([]);
     const scroll = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     expect(scroll[0]).toBeLessThanOrEqual(scroll[1]);
-    await expect(page.locator("#token-list .token-item").nth(1)).toHaveClass(/is-editing/);
+    await expect(page.locator(".token-item").nth(1)).toHaveClass(/is-editing/);
   });
 }
 
@@ -134,19 +134,19 @@ test("draft model: unsaved tag, Discard, Remove then Discard, Remove then Save, 
   expect(await snapshot()).toEqual(before);
   await page.locator("#panel-discard").click();
   expect(await snapshot()).toEqual(before);
-  await expect(page.locator("#token-list .token-item").nth(1)).toContainText("Work – acme-demo");
+  await expect(page.locator(".token-item").nth(1)).toContainText("Work – acme-demo");
 
   await rowEdit(page, 1).click();
   await page.locator("#panel-remove").click();
   await expect(page.locator("#panel-changes")).toContainText("removed");
   await page.locator("#panel-discard").click();
-  await expect(page.locator("#token-list .token-item")).toHaveCount(3);
+  await expect(page.locator(".token-item")).toHaveCount(3);
   expect(await snapshot()).toEqual(before);
 
   await rowEdit(page, 1).click();
   await page.locator("#panel-remove").click();
   await page.locator("#panel-save").click();
-  await expect(page.locator("#token-list .token-item")).toHaveCount(2);
+  await expect(page.locator(".token-item")).toHaveCount(2);
   const after = await snapshot();
   expect(after.githubTokens.map((t) => t.id)).toEqual(["d", "t"]);
 });
@@ -154,13 +154,13 @@ test("draft model: unsaved tag, Discard, Remove then Discard, Remove then Save, 
 test("replace token on the default keeps its name and use and goes back to Not tested", async ({ context, page }) => {
   await mockApi(context, allGood);
   await open(context, page);
-  await page.locator('#token-list [data-act="test"]').first().click();
-  await expect(page.locator("#token-list .token-item").first()).toContainText(/\d of \d OK/);
+  await page.locator('.token-item [data-act="test"]').first().click();
+  await expect(page.locator(".token-item").first()).toContainText(/\d of \d OK/);
   await rowEdit(page, 0).click();
   await page.locator("#panel-replace").click();
   await page.locator("#panel-secret").fill("ghp_replacedEEEE");
   await page.locator("#panel-save").click();
-  const row = page.locator("#token-list .token-item").first();
+  const row = page.locator(".token-item").first();
   await expect(row).toContainText("Personal");
   await expect(row).toContainText("Used for: all repositories");
   await expect(row).toContainText("Not tested");
@@ -174,11 +174,11 @@ test("layout metrics: aligned to the column, buttons keep Primer size, no horizo
   await open(context, page);
   const m = await page.evaluate(() => {
     const left = (s) => document.querySelector(s).getBoundingClientRect().left;
-    const btn = getComputedStyle(document.querySelector('#token-list [data-act="edit"]'));
+    const btn = getComputedStyle(document.querySelector('.token-item [data-act="edit"]'));
     const list = document.querySelector("#token-list").getBoundingClientRect();
     const content = document.querySelector("#tokens-section").getBoundingClientRect();
     const inner = parseFloat(getComputedStyle(document.querySelector(".content")).paddingLeft);
-    return { listLeft: list.left, sectionLeft: content.left, h1: left("#tokens-title"), guide: left("#token-guide"), share: list.width / content.width, btn: [btn.height, btn.borderTopLeftRadius, btn.borderTopWidth], scroll: [document.documentElement.scrollWidth, innerWidth], inner };
+    return { listLeft: list.left, sectionLeft: content.left, h1: left("#tokens-title"), guide: left("#token-guide-host"), share: list.width / content.width, btn: [btn.height, btn.borderTopLeftRadius, btn.borderTopWidth], scroll: [document.documentElement.scrollWidth, innerWidth], inner };
   });
   expect(Math.abs(m.listLeft - m.h1)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.guide - m.h1)).toBeLessThanOrEqual(1);
@@ -225,7 +225,7 @@ test("panel Test: a new token, a replaced token and a changed owner test the dra
   const calls = await mockApi(context, allGood);
   await open(context, page);
   await spyStorage(page);
-  const rowBefore = await page.locator("#token-list .token-item").nth(1).innerText();
+  const rowBefore = await page.locator(".token-item").nth(1).innerText();
 
   // new token
   await page.locator("#add-token").click();
@@ -265,7 +265,7 @@ test("panel Test: a new token, a replaced token and a changed owner test the dra
 
   expect(await writes(page)).toEqual([]);
   expect((await storageOf(page, "session", "ghrTokenTests")).ghrTokenTests).toBeUndefined();
-  expect(await page.locator("#token-list .token-item").nth(1).innerText()).toBe(rowBefore);
+  expect(await page.locator(".token-item").nth(1).innerText()).toBe(rowBefore);
 });
 
 test("panel Test on an unchanged saved token is the row's own test", async ({ context, page }) => {
@@ -276,7 +276,7 @@ test("panel Test on an unchanged saved token is the row's own test", async ({ co
   await page.locator("#panel-test").click();
   await expect(page.locator("#panel-result")).toContainText("Test result");
   await expect(page.locator("#panel-result")).not.toContainText("not saved");
-  await expect(page.locator("#token-list .token-item").nth(1)).toContainText("5 of 5 OK");
+  await expect(page.locator(".token-item").nth(1)).toContainText("5 of 5 OK");
   expect((await storageOf(page, "session", "ghrTokenTests")).ghrTokenTests.o.codes.issues).toBe("available");
 });
 
@@ -309,7 +309,7 @@ test("Save adopts a draft result taken with exactly the saved token and owner; o
   await page.locator("#panel-test").click();
   await expect(page.locator("#panel-result")).toContainText("5 of 5 OK");
   await page.locator("#panel-save").click();
-  await expect(page.locator("#token-list .token-item").nth(1)).toContainText("5 of 5 OK");
+  await expect(page.locator(".token-item").nth(1)).toContainText("5 of 5 OK");
   expect((await storageOf(page, "session", "ghrTokenTests")).ghrTokenTests.o).toBeTruthy();
 
   // tested, then the owner changed: the result is for other values and is dropped
@@ -319,7 +319,7 @@ test("Save adopts a draft result taken with exactly the saved token and owner; o
   await expect(page.locator("#panel-result")).toContainText("not saved");
   await page.locator("#panel-owner").fill("elsewhere-2");
   await page.locator("#panel-save").click();
-  const r = page.locator("#token-list .token-item").nth(1);
+  const r = page.locator(".token-item").nth(1);
   await expect(r).toContainText("Not tested");
   expect((await storageOf(page, "session", "ghrTokenTests")).ghrTokenTests?.o).toBeUndefined();
 });
@@ -339,12 +339,12 @@ test("Esc on another section does not discard the hidden token draft", async ({ 
 test("re-rendering the list keeps an open repository check and its focus", async ({ context, page }) => {
   await mockApi(context, allGood);
   await open(context, page);
-  await page.locator('#token-list .token-item').nth(1).locator('.token-row [data-act="test"]').click();
-  const item = page.locator("#token-list .token-item").nth(1);
+  await page.locator('.token-item').nth(1).locator('.token-row [data-act="test"]').click();
+  const item = page.locator(".token-item").nth(1);
   await item.getByRole("button", { name: "Check a specific repository" }).click();
   await item.locator(".diag-repo").fill("acme-demo/ap");
-  await page.locator('#token-list .token-item').first().locator('.token-row [data-act="test"]').click();
-  await expect(page.locator("#token-list .token-item").first()).toContainText("Works");
+  await page.locator('.token-item').first().locator('.token-row [data-act="test"]').click();
+  await expect(page.locator(".token-item").first()).toContainText("Works");
   await expect(item.locator(".diag-repo")).toHaveValue("acme-demo/ap");
 });
 
@@ -370,11 +370,11 @@ test("without a default token the box does not claim one", async ({ context, pag
 test("keyboard focus comes back to Test after a row test and a panel test", async ({ context, page }) => {
   await mockApi(context, allGood);
   await open(context, page);
-  const rowTest = page.locator('#token-list [data-act="test"]').first();
+  const rowTest = page.locator('.token-item [data-act="test"]').first();
   await rowTest.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#token-list")).toContainText("5 of 5 OK");
-  await expect(page.locator('#token-list [data-act="test"][data-fk="again"]').first()).toBeVisible();
+  await expect(page.locator('.token-item [data-act="test"][data-fk="again"]').first()).toBeVisible();
   const tag = await page.evaluate(() => document.activeElement?.closest("[data-id]")?.dataset?.id || document.activeElement?.tagName);
   expect(tag).not.toBe("BODY");
   await rowEdit(page, 0).click();

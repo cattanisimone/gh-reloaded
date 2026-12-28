@@ -1,7 +1,7 @@
 // E2E: the Test button of a token row and of the side panel. api.github.com is
 // mocked: every request is recorded and nothing leaves the machine.
 import { test, expect, seedStorage } from "./support/extension.js";
-import { openOptions } from "./support/options.js";
+import { openOptions, openTokens } from "./support/options.js";
 import { mockApi, allGood, storageOf, FINE, CLASSIC } from "./support/tokens.js";
 
 const seed = (extra = {}) => ({
@@ -12,14 +12,14 @@ const seed = (extra = {}) => ({
   defaultTokenId: "d",
   ...extra,
 });
-const row = (page, i) => page.locator("#token-list .token-item").nth(i);
+const row = (page, i) => page.locator(".token-item").nth(i);
 const testBtn = (page, i) => row(page, i).locator('.token-row [data-act="test"]');
 const line = (page, i, type) => row(page, i).locator(`[data-type="${type}"]`);
 
 async function start(context, page, handler = allGood, data = seed()) {
   const calls = await mockApi(context, handler);
   await seedStorage(context, data);
-  await openOptions(context, page, "#tokens-section");
+  await openTokens(context, page);
   return calls;
 }
 
@@ -92,7 +92,7 @@ test("401 advice: the row names Edit → Replace token, the Add panel the Token 
   await expect(panelAdvice).toContainText("paste it in the Token field, then press Test");
   await expect(panelAdvice).not.toContainText("Edit");
   await page.locator("#panel-cancel, #panel-close").first().click();
-  await page.locator('#token-list [data-act="edit"]').nth(1).click();
+  await page.locator('.token-item [data-act="edit"]').nth(1).click();
   await page.locator("#panel-test").click();
   await expect(page.locator("#panel-result .tr-advice")).toContainText("use Replace token above to paste it, then press Test");
   await expect(page.locator("#panel-result .tr-advice")).not.toContainText("Edit");
@@ -129,9 +129,9 @@ test("default fine-grained token: Projects from the viewer's organizations, or N
   const second = await context.newPage();
   await context.unroute("https://api.github.com/**");
   await mockApi(context, fine({ data: { viewer: { organizations: { nodes: [] } } } }));
-  await openOptions(context, second, "#tokens-section");
+  await openTokens(context, second);
   await second.locator('.token-row [data-act="test"]').first().click();
-  const projects = second.locator('[data-type="projects"]');
+  const projects = second.locator('.tr-line[data-type="projects"]');
   await expect(projects).toContainText("Not verified");
   await expect(projects).toContainText("doesn't know which owner this token is for");
   await expect(projects).not.toContainText("classic");
@@ -150,7 +150,7 @@ test("running state: Testing…, the page stays usable", async ({ context, page 
   const gate = new Promise((r) => { release = r; });
   await mockApi(context, async (c) => { if (c.url.endsWith("/user")) await gate; return allGood(c); });
   await seedStorage(context, seed());
-  await openOptions(context, page, "#tokens-section");
+  await openTokens(context, page);
   await testBtn(page, 0).click();
   await expect(row(page, 0).locator(".state-pill")).toHaveText("Testing…");
   await expect(testBtn(page, 0)).toBeDisabled();
@@ -173,7 +173,7 @@ test("storage footprint: only codes in the session, local keys untouched, no ans
   expect(JSON.stringify(session)).not.toMatch(/ghp_|acme|sam/);
   await page.evaluate(() => chrome.storage.session.clear());
   await page.reload();
-  await expect(page.locator("#token-list .token-item").first()).toContainText("Not tested");
+  await expect(page.locator(".token-item").first()).toContainText("Not tested");
   const reloaded = await storageOf(page, "session", "ghrTokenTests");
   expect(reloaded.ghrTokenTests).toBeUndefined();
 });

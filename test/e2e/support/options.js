@@ -33,3 +33,17 @@ export async function openFeaturePanel(page, feature) {
   await expect(page.locator("#feature-panel")).toBeVisible();
   await expect(page.locator("#fp-title")).toHaveText(PANEL_FEATURES[feature]);
 }
+
+// The owner-token button lives under More: open it, then press + Add token for another owner.
+export async function addOwnerToken(page) {
+  const more = page.locator("#tokens-more-all");
+  if (!(await more.evaluate((d) => d.open))) await more.locator("> summary").click();
+  await page.locator("#add-token").click();
+}
+
+// The tokens page with More open (owner tokens, Notifications and the full guide live there).
+export async function openTokens(context, page, { more = true, hash = "#tokens-section" } = {}) {
+  const worker = await openOptions(context, page, hash);
+  if (more) await page.evaluate(() => { document.getElementById("tokens-more-all").open = true; });
+  return worker;
+}

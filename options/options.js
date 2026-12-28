@@ -500,12 +500,13 @@ function openPanel(id) {
 function closePanel({ keepFocus = false } = {}) {
   if (!panel) return;
   const id = panel.id;
+  const ownerAdd = panel.isNew && !panel.isDefault;
   panel.testCtl?.abort();
   panel = null;
   panelDiag = null;
   syncSpace();
   render();
-  if (!keepFocus) (findItem(id)?.querySelector('[data-act="edit"]') || document.getElementById("guide-add") || document.getElementById("add-token")).focus();
+  if (!keepFocus) (findItem(id)?.querySelector('[data-act="edit"]') || (ownerAdd ? document.getElementById("add-token") : document.getElementById("guide-add")) || document.getElementById("add-token")).focus();
 }
 
 // The panel sits beside the list from 1024px and is a full-page sheet below:
