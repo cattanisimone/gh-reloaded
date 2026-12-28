@@ -103,6 +103,18 @@ test("missing permissions: the line is Missing, step 3 Check again, the banner o
   assert.equal(v.summary, null);
 });
 
+test("a denied notifications scope next to a denied Projects: the banner names only what step 1 can fix and says where notifications go", () => {
+  const v = view([def], { d: { at, codes: codes({ projects: "denied", notifications: "denied" }) } });
+  assert.equal(v.banner.kind, "missing");
+  assert.doesNotMatch(v.banner.title, /Beyond this page|Notif/);
+  assert.match(v.banner.title, /need Projects: Read-only$/);
+  assert.match(v.banner.body, /these 3 can't read Projects\./);
+  assert.match(v.banner.body, /notifications permission; it is added under More\.$/);
+  // Only the notifications scope denied: no banner for step 1 at all.
+  const n = view([def], { d: { at, codes: codes({ notifications: "denied" }) } });
+  assert.equal(n.banner, null);
+});
+
 test("a feature that is off no longer counts: the banner names only features that are on, at most three and N more", () => {
   const off = { ghdgEnabled: false, ghsmEnabled: false };
   const v = view([def], { d: { at, codes: codes({ projects: "denied" }) } }, off);

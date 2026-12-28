@@ -61,12 +61,19 @@ export const STATUS_WORD = { missing: "Missing", unavailable: "Not available", a
 
 // The default token's own banner: the features that are on and the permission
 // they cannot read (or may not be able to read yet).
-function defaultBanner(w, name) {
+function defaultBanner(w, name, codes) {
   const perms = w.perms.filter((p) => p.type !== NOTIF_ID);
   if (!perms.length) return null; // the notifications scope is not a step-1 permission
   const what = listNames(perms.map((p) => `${p.name}: Read-only`));
-  const subject = listNames(w.features.map((f) => f.name));
-  const n = w.features.length;
+  // Only the features the step-1 permissions block are named: one that is held
+  // back by the notifications scope alone has nothing to fix in step 1.
+  const hit = (type) => perms.some((p) => p.type === type) && (w.maybe ? codes?.[type] === undefined : codes?.[type] === "denied");
+  const blocked = w.features.filter((f) => f.types.some((type) => type !== NOTIF_ID && hit(type)));
+  const subject = listNames(blocked.map((f) => f.name));
+  const n = blocked.length;
+  // A denied notifications scope is not one of the five permissions of step 1:
+  // say so, and point to where it is added.
+  const notif = !w.maybe && w.perms.some((p) => p.type === NOTIF_ID) ? " Reading notifications beyond the loaded page also needs a classic token with the notifications permission; it is added under More." : "";
   if (w.maybe) {
     return {
       kind: "may-need", ids: w.ids, title: `${subject} may need ${what}`,
@@ -76,7 +83,7 @@ function defaultBanner(w, name) {
   }
   return {
     kind: "missing", ids: w.ids, title: `${subject} ${n === 1 ? "needs" : "need"} ${what}`,
-    body: `Your token “${name}” doesn't have ${perms.length === 1 ? "it" : "them"}, so ${n === 1 ? "it" : `these ${n}`} can't read ${listNames(perms.map((p) => p.name))}. Everything else keeps working.`,
+    body: `Your token “${name}” doesn't have ${perms.length === 1 ? "it" : "them"}, so ${n === 1 ? "it" : `these ${n}`} can't read ${listNames(perms.map((p) => p.name))}. Everything else keeps working.${notif}`,
     notifications: false, perms: w.perms.map((p) => ({ name: p.name, tag: "Read-only", reasons: p.reasons })), uses: w.details, readOnly: "Read-only: GH Reloaded never writes to GitHub.", fix: true, edit: null,
   };
 }
@@ -92,7 +99,7 @@ export function guideView({ entries, tests = {}, switches = {}, version = "", no
   const st = tokenState({ hasToken: hasDefault, rec, required });
   const defToken = hasDefault ? [{ id: def.id, name: displayName(def), codes: rec?.codes || null, isDefault: true }] : [];
   const w = hasDefault ? warningFor({ features, tokens: defToken, version }) : null;
-  const banner = w ? defaultBanner(w, displayName(def)) : null;
+  const banner = w ? defaultBanner(w, displayName(def), rec?.codes) : null;
 
   let state = st.state;
   if (state === "not-tested") state = "saved";
