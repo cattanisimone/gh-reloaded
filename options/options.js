@@ -520,7 +520,10 @@ function syncSpace() {
   panelEl.hidden = !open;
   const modal = open && sheetQuery.matches;
   panelEl.setAttribute("aria-modal", String(modal));
-  if (!featurePanel.isOpen()) shell.toggleAttribute("inert", modal);
+  if (!featurePanel.isOpen()) {
+    shell.toggleAttribute("inert", modal);
+    document.querySelector(".topbar")?.toggleAttribute("inert", modal);
+  }
 }
 sheetQuery.addEventListener("change", syncSpace);
 
