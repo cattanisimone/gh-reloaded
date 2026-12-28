@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #202 Quick assignment is not experimental</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--bg:#fff;--soft:#f6f8fa}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px} .scroll{overflow-x:auto}
+</style></head><body><main>
+  <h1>#202 · Quick assignment: drop the Experimental label and keep it off by default</h1>
+  <p class="meta">Size: simple · Goal: stop calling Quick assignment experimental everywhere; no behaviour, default or storage change.</p>
+  <h2>What changes for users</h2>
+  <ul>
+    <li>Settings → Features: the Quick assignment row no longer shows the Experimental badge; title, description and the off-by-default switch are unchanged.</li>
+    <li>README bullet, feature page and privacy notice describe it as a normal opt-in feature and say where to switch it on.</li>
+    <li>Nothing else changes: same default, same stored key, same controls on issue pages.</li>
+  </ul>
+  <h2>Changes by file</h2>
+  <div class="scroll"><table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>options/options.html</code></td><td>Remove the badge span from the Quick assignment row only</td><td>Criterion 1, 7</td></tr>
+    <tr><td><code>README.md</code>, <code>features/quick-assign/README.md</code>, <code>PRIVACY.md</code></td><td>Drop "experimental"; state the default and where to enable</td><td>Criterion 5</td></tr>
+    <tr><td><code>features/quick-assign/content.js</code>, <code>content.css</code></td><td>Comments only</td><td>Source must not contradict the product (criterion 8: no code change)</td></tr>
+    <tr><td>Tests</td><td>Update <code>options-advanced.spec.js</code> (no badge, switch off by default, 4 remaining badges), spec header comments; add <code>readme-quick-assign.test.js</code></td><td>Criterion 1, 2, 5, 6</td></tr>
+  </table></div>
+  <h2>Test plan</h2>
+  <div class="scroll"><table>
+    <tr><th>Criterion</th><th>Test</th><th>Name</th></tr>
+    <tr><td>1, 2, 7</td><td>e2e</td><td>options-advanced: "Quick assignment switch is not experimental, defaults off…", and the badge count of 4 in the HTML preview test</td></tr>
+    <tr><td>5, 6</td><td>unit</td><td>readme-quick-assign.test.js; readme-structure.test.js keeps the badge/bullet parity</td></tr>
+    <tr><td>3, 4</td><td>existing e2e, manual</td><td>quick-assign*.spec.js are untouched in behaviour; the live action check needs an editable repository (see PR body)</td></tr>
+    <tr><td>8</td><td>diff review</td><td><code>manifest.json</code> untouched</td></tr>
+  </table></div>
+  <p><b>Live check:</b> the Assignees anchor can be read anonymously but the actions need a repository where assignees can be edited; not verifiable anonymously.</p>
+  <h2>Out of scope</h2>
+  <ul><li>Behaviour, default or permission changes; reordering Settings (#200); the CHANGELOG, which Release Please writes from the PR title; other experimental features.</li></ul>
+</main></body></html>

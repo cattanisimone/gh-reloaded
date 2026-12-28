@@ -139,11 +139,12 @@ test("PR triage switch defaults on, has no Options button, and persists", async 
   expect(await worker.evaluate(() => chrome.storage.local.get("ghprtEnabled"))).toEqual({ ghprtEnabled: false });
 });
 
-test("Quick assignment switch is experimental, defaults off, has no Options button, and persists", async ({ context, page }) => {
+test("Quick assignment switch is not experimental, defaults off, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghqa");
   const row = page.locator(".row", { has: sw });
-  await expect(row.locator(".badge")).toHaveText("Experimental");
+  await expect(row.locator(".row-title")).toHaveText("Quick assignment");
+  await expect(row.locator(".badge")).toHaveCount(0);
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghqaEnabled"))).toEqual({});
   await expect(row.locator(".opt-btn")).toHaveCount(0);
@@ -272,10 +273,10 @@ test("HTML preview switch is not experimental, defaults on, has no Options butto
   await expect(sw).toHaveAttribute("aria-label", "HTML preview");
   await expect(row.locator(".opt-btn")).toHaveCount(0);
   // The other features keep their Experimental badge.
-  for (const id of ["#feature-ghbd", "#feature-ghqa", "#feature-ghvf", "#feature-ghst"]) {
+  for (const id of ["#feature-ghbd", "#feature-ghvf", "#feature-ghst"]) {
     await expect(page.locator(".row", { has: page.locator(id) }).locator(".badge")).toHaveText("Experimental");
   }
-  await expect(page.locator(".badge", { hasText: "Experimental" })).toHaveCount(5);
+  await expect(page.locator(".badge", { hasText: "Experimental" })).toHaveCount(4);
   // The title starts where a badge-free neighbour's does.
   const standup = page.locator(".row", { has: page.locator("#feature-ghsm") }).locator(".row-title");
   const [a, b] = [await title.boundingBox(), await standup.boundingBox()];

@@ -1,4 +1,4 @@
-// E2E: Quick assignment (experimental) on an issue page. The fixture stands in
+// E2E: Quick assignment on an issue page. The fixture stands in
 // for GitHub's Assignees section and its own picker (open, filter, toggle,
 // Escape saves once). Covers: off by default and teardown, the actions per
 // situation, the ✕ per row, confirmation only after a fresh read-back, honest

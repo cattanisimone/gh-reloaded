@@ -1,4 +1,4 @@
-// E2E: Quick assignment (experimental) in the issue side panel of a Projects
+// E2E: Quick assignment in the issue side panel of a Projects
 // page. The fixture stands in for a Project with an issue open in the panel
 // (see project-issue-panel.html) and for GitHub's own Assignees picker inside
 // it. The controls are the full page's, so this spec covers what is different

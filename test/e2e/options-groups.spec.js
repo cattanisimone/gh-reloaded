@@ -9,7 +9,7 @@ const GROUPS = [
   { id: "act", name: "Act in fewer steps", desc: "Add a button or shortcut that does in one click what takes several.", features: ["quick-create", "ghals", "ghrc", "ghqa", "ghqj"] },
   { id: "see", name: "See content better", desc: "Change how a page, a file or a board is laid out or shown.", features: ["ghfw", "ghmi", "ghig", "ghhp", "ghce", "ghsoc", "ghso", "ghst"] },
 ];
-const EXPERIMENTAL = ["ghbd", "ghvf", "ghqa", "ghqj", "ghst"];
+const EXPERIMENTAL = ["ghbd", "ghvf", "ghqj", "ghst"];
 
 test("the menu has exactly Features and GitHub tokens; the page has the new frame", async ({ context, page }) => {
   await openOptions(context, page);
