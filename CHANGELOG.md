@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.17.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.16.0...v1.17.0) (2026-12-27)
+
+
+### Features
+
+* **pr-dependencies:** show a read-only Dependencies card above the merge box of open pull requests ([#191](https://github.com/cattanisimone/gh-reloaded/issues/191)) ([babd95f](https://github.com/cattanisimone/gh-reloaded/commit/babd95fac17cf228ebb48cdd85d9e5506a6bdf79))
+* **resolved-conversations:** resolve all loaded open review threads from the Files changed toolbar ([#192](https://github.com/cattanisimone/gh-reloaded/issues/192)) ([12ef00a](https://github.com/cattanisimone/gh-reloaded/commit/12ef00adc485ea1c916dba6968db75765ba1eb9f))
+
 ## [1.16.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.15.0...v1.16.0) (2026-12-22)
 
 
