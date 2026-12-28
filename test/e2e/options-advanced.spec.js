@@ -92,7 +92,10 @@ test("a late storage read does not overwrite panel fields the user already edite
     window.__releaseStorage = release;
     local.get = (...args) => get(...args).then((result) => gate.then(() => result));
   });
-  await openOptions(context, page, "#advanced-standup");
+  // The page's own loaded marker waits for the gated read, so open the page without it and the panel with a click.
+  const id = new URL(worker.url()).host;
+  await page.goto(`chrome-extension://${id}/options/options.html`);
+  await openFeaturePanel(page, "ghsm");
   const days = page.locator("#ghsm-stale-days");
   const words = page.locator("#ghsm-review-keywords");
   const min = page.locator("#ghmi-tile-min");
@@ -302,7 +305,7 @@ test("Dependency graph: the Options panel holds Default dependency graph view, G
   const select = page.locator("#feature-panel #ghdg-default-view");
   await expect(page.locator("#fp-title")).toHaveText("Dependency graph");
   await expect(page.locator('#feature-panel label[for="ghdg-default-view"]')).toHaveText("Default dependency graph view");
-  await expect(page.locator("#feature-panel .row-desc")).toContainText("The Graph | Gantt switch on the graph changes only the graph you are looking at.");
+  await expect(page.locator('#feature-panel .fp-section[data-feature="ghdg"] .row-desc')).toContainText("The Graph | Gantt switch on the graph changes only the graph you are looking at.");
   await expect(select).toHaveValue("graph");
   await expect(select.locator("option")).toHaveText(["Graph", "Gantt"]);
   expect(await storedView(worker)).toEqual({});

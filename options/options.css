@@ -751,8 +751,8 @@ code.qj-addr { user-select: all; overflow-wrap: normal; }
 .fp-title:focus { outline: none; }
 .fp-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 4px; }
 .fp-sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.fp-body { display: grid; flex: 1; align-content: start; gap: 12px; min-height: 0; padding: 16px; overflow-y: auto; }
-.fp-section { display: grid; gap: 12px; }
+.fp-body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; gap: 12px; min-height: 0; padding: 16px; overflow-y: auto; }
+.fp-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .fp-sentence { margin: 0; color: var(--muted); }
 .fp-foot { padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface); }
 .fp-note { margin: 0; color: var(--muted); font-size: 12px; }
