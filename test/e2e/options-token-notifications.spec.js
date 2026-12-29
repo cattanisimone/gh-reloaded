@@ -273,6 +273,9 @@ for (const width of WIDTHS) {
   });
 }
 
+// The summary of the classic-token guide that follows the Notifications block inside More.
+const GUIDE_SUMMARY = "Classic tokens and the full permission list";
+
 const rgbOf = (hex) => {
   const n = parseInt(hex.trim().slice(1), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
@@ -298,7 +301,7 @@ for (const scheme of ["light", "dark"]) {
           return { text: a.textContent.replace(/\s+/g, " ").trim(), style: s.outlineStyle, w: s.outlineWidth, color: s.outlineColor, focus: getComputedStyle(document.documentElement).getPropertyValue("--focus"), inView: r.left >= 0 && r.right <= innerWidth && r.width > 0, inBlock: !!a.closest("#tokens-more") };
         });
         seen.push(info);
-        if (info.text === "Full guide") break;
+        if (info.text === GUIDE_SUMMARY) break;
       }
       const inside = seen.filter((s) => s.inBlock);
       expect(inside.map((s) => s.text), JSON.stringify(seen.map((s) => s.text))).toEqual([
@@ -309,7 +312,7 @@ for (const scheme of ["light", "dark"]) {
         "How to add the notifications permission to your token",
         "Developer settings → Tokens (classic) ↗",
       ]);
-      expect(seen.at(-1).text).toBe("Full guide");
+      expect(seen.at(-1).text).toBe(GUIDE_SUMMARY);
       for (const s of inside) {
         expect([s.style, s.w, s.color], s.text).toEqual(["solid", "2px", rgbOf(s.focus)]);
         expect(s.inView, `${s.text} outside the viewport`).toBe(true);
@@ -335,10 +338,10 @@ for (const scheme of ["light", "dark"]) {
         const rect = (s) => document.querySelector(s).getBoundingClientRect();
         const textStart = (s) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(s)); return r.getBoundingClientRect().left; };
         const card = rect(".nb-card");
-        const list = rect("#token-list");
+        const list = rect("#other-owners");
         const pill = rect(".nb-check .diag-pill");
         const main = rect(".nb-main");
-        return { cardL: card.left, cardR: card.right, listL: list.left, listR: list.right, headL: textStart("#tokens-more-title"), tokensL: textStart("#tokens .list-head"), pillBelow: pill.top >= main.bottom - 1, pillBeside: pill.left >= main.right - 1, sw: document.documentElement.scrollWidth, iw: innerWidth };
+        return { cardL: card.left, cardR: card.right, listL: list.left, listR: list.right, headL: textStart("#tokens-more-title"), tokensL: textStart("#other-owners-title"), pillBelow: pill.top >= main.bottom - 1, pillBeside: pill.left >= main.right - 1, sw: document.documentElement.scrollWidth, iw: innerWidth };
       });
       const msg = JSON.stringify(m);
       expect(Math.abs(m.cardL - m.listL), msg).toBeLessThanOrEqual(1);

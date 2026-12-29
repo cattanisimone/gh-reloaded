@@ -72,7 +72,8 @@ test("the header colours are the issue's values in each theme", async ({ context
   expect(await page.locator(".topbar").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(194, 65, 12)");
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await page.locator(".topbar").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(154, 52, 18)");
-  expect(await page.locator("#feature-ghdg .switch-track").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(189, 86, 29)");
+  // The track animates its background (0.15s) after the scheme changes: wait for the settled colour.
+  await expect.poll(() => page.locator("#feature-ghdg .switch-track").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(189, 86, 29)");
 });
 
 test("switching the scheme on an open page re-themes everything", async ({ context, page }) => {

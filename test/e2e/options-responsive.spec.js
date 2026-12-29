@@ -40,7 +40,7 @@ for (const scheme of ["light", "dark"]) {
         await openFeaturePanel(page, f);
         expect(await overflow(page), `${f} at ${width}`).toEqual({ page: 0, panel: 0, off: [] });
         if (width <= 720) {
-          const g = await page.evaluate(() => { const p = document.getElementById("feature-panel"); const r = p.getBoundingClientRect(); const h = document.querySelector(".topbar").getBoundingClientRect(); return { share: r.width / window.innerWidth, top: r.top - h.bottom, footIn: document.getElementById("fp-foot").getBoundingClientRect().bottom <= window.innerHeight + 0.5 }; });
+          const g = await page.evaluate(() => { const p = document.getElementById("feature-panel"); const r = p.getBoundingClientRect(); const h = document.querySelector(".topbar").getBoundingClientRect(); return { share: r.width / document.documentElement.clientWidth, top: r.top - h.bottom, footIn: document.getElementById("fp-foot").getBoundingClientRect().bottom <= window.innerHeight + 0.5 }; });
           expect(g.share).toBeGreaterThanOrEqual(0.99);
           expect(Math.abs(g.top)).toBeLessThanOrEqual(1);
           expect(g.footIn).toBe(true);
@@ -55,7 +55,7 @@ for (const scheme of ["light", "dark"]) {
       await expect(page.locator("#token-panel")).toBeVisible();
       expect(await overflow(page), `token panel ${width}`).toEqual({ page: 0, panel: 0, off: [] });
       if (width <= 1023) {
-        const g = await page.evaluate(() => { const r = document.getElementById("token-panel").getBoundingClientRect(); const h = document.querySelector(".topbar").getBoundingClientRect(); return { share: r.width / window.innerWidth, top: r.top - h.bottom }; });
+        const g = await page.evaluate(() => { const r = document.getElementById("token-panel").getBoundingClientRect(); const h = document.querySelector(".topbar").getBoundingClientRect(); return { share: r.width / document.documentElement.clientWidth, top: r.top - h.bottom }; });
         expect(g.share).toBeGreaterThanOrEqual(0.99);
         expect(Math.abs(g.top)).toBeLessThanOrEqual(1);
       }

@@ -51,9 +51,10 @@ test("turning a feature on shows it without a reload; turning it off removes it"
 });
 
 test("a type nobody tested yet reads 'may need', and disappears once it is proven available", async ({ context, page }) => {
-  const worker = await start(context, page, { features: { ...OFF, ghlpsEnabled: true }, session: { d: { at: Date.now(), codes: { identity: "available", contents: "available" } } } });
+  // Pull requests is proven available and Issues was never tested: the row is Works, and the banner may need Issues.
+  const worker = await start(context, page, { features: { ...OFF, ghlpsEnabled: true }, session: { d: { at: Date.now(), codes: { identity: "available", contents: "available", pulls: "available" } } } });
   // "May need": nothing is proven missing, so no Fix it in step 1, no Missing line, no verified summary.
-  await expect(page.locator("#warning-title")).toHaveText("Linked PR status may need Pull requests: Read-only and Issues: Read-only");
+  await expect(page.locator("#warning-title")).toHaveText("Linked PR status may need Issues: Read-only");
   await expect(page.locator("#warning-body")).toHaveText("Your token “Work – acme-demo” was last tested before this was checked, so we can't tell yet. Press Test again to find out.");
   await expect(warning(page).getByRole("button", { name: "Fix it in step 1" })).toBeHidden();
   await expect(warning(page).getByRole("button", { name: "Test again" })).toBeVisible();
@@ -61,7 +62,8 @@ test("a type nobody tested yet reads 'may need', and disappears once it is prove
   await expect(page.locator("#token-guide-host")).not.toContainText("Your token works");
   await expect(page.locator("#token-guide-host")).not.toContainText("of 5 OK");
   await expect(page.locator("#step-3-title")).toHaveText("Check again");
-  await expect(page.locator('.perm-line[data-type="pulls"] .perm-status')).toHaveText("Not checked");
+  await expect(page.locator('.perm-line[data-type="pulls"] .perm-status')).toHaveText("Available");
+  await expect(page.locator('.perm-line[data-type="issues"] .perm-status')).toHaveText("Not checked");
   await worker.evaluate((c) => chrome.storage.session.set({ ghrTokenTests: { d: c } }), codes({}));
   await page.reload();
   await page.locator("#tokens[data-loaded]").waitFor({ state: "attached" });

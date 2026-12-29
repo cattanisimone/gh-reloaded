@@ -51,7 +51,7 @@ for (const [feature, spec] of Object.entries(PANELS)) {
     const g = await page.evaluate(() => {
       const p = document.getElementById("feature-panel").getBoundingClientRect();
       const h = document.querySelector(".topbar").getBoundingClientRect();
-      return { width: p.width, right: p.right, vw: window.innerWidth, top: p.top, headerBottom: h.bottom, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth, panelScroll: document.getElementById("feature-panel").scrollWidth - document.getElementById("feature-panel").clientWidth };
+      return { width: p.width, right: p.right, vw: document.documentElement.clientWidth, top: p.top, headerBottom: h.bottom, scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth, panelScroll: document.getElementById("feature-panel").scrollWidth - document.getElementById("feature-panel").clientWidth };
     });
     expect(Math.abs(g.width - 520)).toBeLessThanOrEqual(1);
     expect(Math.abs(g.right - g.vw)).toBeLessThanOrEqual(1);
