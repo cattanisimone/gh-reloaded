@@ -58,6 +58,8 @@ export function rowView({ hasToken, stored = {}, mac, shortcut }) {
     checked: hasToken && on,
     description: hasToken ? DESC_REMEMBERS : DESC_NO_TOKEN,
     showControls: hasToken && on,
+    // The Options panel (shortcut, clear recent) is editable whenever there is a token, on or off.
+    hasOptions: hasToken,
     choice,
     options: shortcutOptions({ mac, shortcut }),
     line: describingLine({ value: choice, mac, shortcut }),

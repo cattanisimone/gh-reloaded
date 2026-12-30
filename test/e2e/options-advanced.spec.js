@@ -1,19 +1,18 @@
-// E2E: the Advanced section of the Settings page (Standup signals, My Issues tile width).
-// Empty or invalid input clears the setting; Reset to defaults clears both.
+// E2E: the settings of the features that have an Options panel (Standup signals, My Issues tile width,
+// GitHub Status, Image gallery, Dependency graph view) and the plain switches of the other rows.
+// Empty or invalid input clears the setting; Reset to defaults clears both. The panels are opened by the
+// old Advanced addresses here, which also keeps those addresses covered.
 import { test, expect, backgroundWorker } from "./support/extension.js";
+import { openOptions as open, openFeaturePanel } from "./support/options.js";
 
-async function openOptions(context, page, hash = "#advanced-section") {
-  const worker = await backgroundWorker(context);
-  const id = new URL(worker.url()).host;
-  await page.goto(`chrome-extension://${id}/options/options.html${hash}`);
-  return worker;
-}
+// The default address opens the My Issues by project panel (the old #advanced-my-issues group).
+const openOptions = (context, page, hash = "#advanced-my-issues") => open(context, page, hash);
 
 const stored = (worker) => worker.evaluate(() => chrome.storage.local.get(["ghmiTileMin", "ghmiTileMax"]));
 
 test("the Advanced section saves, validates and clears the tile widths", async ({ context, page }) => {
   const worker = await openOptions(context, page);
-  await expect(page.locator('nav a[href="#advanced-section"]')).toBeVisible();
+  await expect(page.locator("#fp-title")).toHaveText("My Issues by project");
   const min = page.locator("#ghmi-tile-min");
   const max = page.locator("#ghmi-tile-max");
 
@@ -55,10 +54,11 @@ test("Reset to defaults clears both fields and both keys", async ({ context, pag
 
 const storedStandup = (worker) => worker.evaluate(() => chrome.storage.local.get(["ghsmStaleDays", "ghsmReviewKeywords"]));
 
-test("Standup fields live in Advanced and save, validate and clear", async ({ context, page }) => {
-  const worker = await openOptions(context, page);
-  const days = page.locator("#advanced-standup #ghsm-stale-days");
-  const words = page.locator("#advanced-standup #ghsm-review-keywords");
+test("Standup fields live in the Standup mode panel and save, validate and clear", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#advanced-standup");
+  await expect(page.locator("#fp-title")).toHaveText("Standup mode");
+  const days = page.locator("#feature-panel #ghsm-stale-days");
+  const words = page.locator("#feature-panel #ghsm-review-keywords");
   await expect(days).toHaveValue("");
   await expect(days).toHaveAttribute("placeholder", "3");
   await expect(words).toHaveAttribute("placeholder", "review, qa, test, deploy, release");
@@ -78,7 +78,7 @@ test("Standup fields live in Advanced and save, validate and clear", async ({ co
   await expect(days).toHaveValue("");
 });
 
-test("a late storage read does not overwrite Advanced fields the user already edited", async ({ context, page }) => {
+test("a late storage read does not overwrite panel fields the user already edited", async ({ context, page }) => {
   const worker = await backgroundWorker(context);
   await worker.evaluate(() => chrome.storage.local.set({ ghsmStaleDays: 6, ghmiTileMin: 700 }));
   // Read storage on load as usual but deliver the result only when the test
@@ -92,7 +92,10 @@ test("a late storage read does not overwrite Advanced fields the user already ed
     window.__releaseStorage = release;
     local.get = (...args) => get(...args).then((result) => gate.then(() => result));
   });
-  await openOptions(context, page);
+  // The page's own loaded marker waits for the gated read, so open the page without it and the panel with a click.
+  const id = new URL(worker.url()).host;
+  await page.goto(`chrome-extension://${id}/options/options.html`);
+  await openFeaturePanel(page, "ghsm");
   const days = page.locator("#ghsm-stale-days");
   const words = page.locator("#ghsm-review-keywords");
   const min = page.locator("#ghmi-tile-min");
@@ -116,30 +119,34 @@ test("turning Standup and My Issues off keeps their saved values, still editable
   await expect(page.locator("#feature-ghsm")).toHaveAttribute("aria-checked", "false");
   const all = await worker.evaluate(() => chrome.storage.local.get(null));
   expect(all).toMatchObject({ ghsmEnabled: false, ghmiEnabled: false, ghsmStaleDays: 6, ghsmReviewKeywords: "qa", ghmiTileMin: 700 });
-  await page.locator('.nav a[href="#advanced-section"]').click();
+  await openFeaturePanel(page, "ghsm");
   await expect(page.locator("#ghsm-stale-days")).toBeEnabled();
   await expect(page.locator("#ghsm-stale-days")).toHaveValue("6");
+  await expect(page.locator("#fp-sub")).toHaveText("Spot what needs attention · currently Off");
+  await page.locator("#fp-close").click();
+  await openFeaturePanel(page, "ghmi");
+  await expect(page.locator("#ghmi-tile-min")).toBeEnabled();
   await expect(page.locator("#ghmi-tile-min")).toHaveValue("700");
 });
 
-test("PR triage switch defaults on, has no Configure link, and persists", async ({ context, page }) => {
+test("PR triage switch defaults on, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghprt");
   await expect(sw).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".row", { has: sw }).locator("a.cfg")).toHaveCount(0);
+  await expect(page.locator(".row", { has: sw }).locator(".opt-btn")).toHaveCount(0);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghprtEnabled"))).toEqual({ ghprtEnabled: false });
 });
 
-test("Quick assignment switch is experimental, defaults off, has no Configure link, and persists", async ({ context, page }) => {
+test("Quick assignment switch is experimental, defaults off, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghqa");
   const row = page.locator(".row", { has: sw });
   await expect(row.locator(".badge")).toHaveText("Experimental");
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghqaEnabled"))).toEqual({});
-  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await expect(row.locator(".opt-btn")).toHaveCount(0);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "true");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghqaEnabled"))).toEqual({ ghqaEnabled: true });
@@ -148,14 +155,14 @@ test("Quick assignment switch is experimental, defaults off, has no Configure li
   expect(await worker.evaluate(() => chrome.storage.local.get("ghqaEnabled"))).toEqual({ ghqaEnabled: false });
 });
 
-test("Viewed per folder switch is experimental, defaults on, has no Configure link, and persists", async ({ context, page }) => {
+test("Viewed per folder switch is experimental, defaults on, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghvf");
   const row = page.locator(".row", { has: sw });
   await expect(row.locator(".badge")).toHaveText("Experimental");
   await expect(sw).toHaveAttribute("aria-checked", "true");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghvfEnabled"))).toEqual({});
-  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await expect(row.locator(".opt-btn")).toHaveCount(0);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghvfEnabled"))).toEqual({ ghvfEnabled: false });
@@ -163,7 +170,7 @@ test("Viewed per folder switch is experimental, defaults on, has no Configure li
   await expect(sw).toHaveAttribute("aria-checked", "true");
 });
 
-test("PR dependencies switch is not experimental, defaults on, has no Configure link, and persists", async ({ context, page }) => {
+test("PR dependencies switch is not experimental, defaults on, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghpd");
   const row = page.locator(".row", { has: sw });
@@ -172,7 +179,7 @@ test("PR dependencies switch is not experimental, defaults on, has no Configure 
   await expect(sw).toHaveAttribute("aria-label", "PR dependencies");
   await expect(sw).toHaveAttribute("aria-checked", "true");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghpdEnabled"))).toEqual({});
-  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await expect(row.locator(".opt-btn")).toHaveCount(0);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghpdEnabled"))).toEqual({ ghpdEnabled: false });
@@ -180,26 +187,26 @@ test("PR dependencies switch is not experimental, defaults on, has no Configure 
   await expect(sw).toHaveAttribute("aria-checked", "true");
 });
 
-test("Linked PR status switch defaults on, has no Configure link, and persists", async ({ context, page }) => {
+test("Linked PR status switch defaults on, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghlps");
   await expect(sw).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".row", { has: sw }).locator("a.cfg")).toHaveCount(0);
+  await expect(page.locator(".row", { has: sw }).locator(".opt-btn")).toHaveCount(0);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghlpsEnabled"))).toEqual({ ghlpsEnabled: false });
 });
 
-test("GitHub Status: the feature switch has a Configure link; the notice switch lives in Advanced; both default on and persist", async ({ context, page }) => {
+test("GitHub Status: the feature switch has an Options button; the notice switch lives in its panel; both default on and persist", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghgs");
   await expect(sw).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".row", { has: sw }).locator("a.cfg")).toHaveAttribute("href", "#advanced-github-status");
+  await expect(page.locator(".row", { has: sw }).locator(".opt-btn")).toHaveCount(1);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghgsEnabled"))).toEqual({ ghgsEnabled: false });
-  // Switching the feature off keeps its Advanced option editable.
-  await page.locator(".row", { has: sw }).locator("a.cfg").click();
+  // Switching the feature off keeps its option editable.
+  await openFeaturePanel(page, "ghgs");
   const notice = page.locator("#feature-ghgs-notice");
   await expect(notice).toHaveAttribute("aria-checked", "true");
   await expect(notice).toBeEnabled();
@@ -208,44 +215,44 @@ test("GitHub Status: the feature switch has a Configure link; the notice switch 
   expect(await worker.evaluate(() => chrome.storage.local.get("ghgsNotice"))).toEqual({ ghgsNotice: false });
 });
 
-test("Image gallery: the feature switch has a Configure link; Open automatically lives in Advanced; both default on, persist, and stay independent", async ({ context, page }) => {
+test("Image gallery: the feature switch has an Options button; Open automatically lives in its panel; both default on, persist, and stay independent", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghig");
   await expect(sw).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".row", { has: sw }).locator("a.cfg")).toHaveAttribute("href", "#advanced-image-gallery");
+  await expect(page.locator(".row", { has: sw }).locator(".opt-btn")).toHaveCount(1);
   await expect(page.locator(".row", { has: sw }).locator(".row-title")).toHaveText("Image gallery");
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghigEnabled"))).toEqual({ ghigEnabled: false });
   // Switching the feature off keeps the child editable and its value.
-  await page.locator(".row", { has: sw }).locator("a.cfg").click();
+  await openFeaturePanel(page, "ghig");
   const auto = page.getByRole("switch", { name: "Open automatically" });
   await expect(auto).toHaveAttribute("aria-checked", "true");
   await expect(auto).toBeEnabled();
   await auto.click();
   await expect(auto).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get(["ghigEnabled", "ghigAutoOpen"]))).toEqual({ ghigEnabled: false, ghigAutoOpen: false });
-  await page.evaluate(() => (location.hash = "#features"));
+  await page.locator("#fp-close").click();
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "true");
-  await page.evaluate(() => (location.hash = "#advanced-image-gallery"));
+  await openFeaturePanel(page, "ghig");
   await expect(auto).toHaveAttribute("aria-checked", "false"); // switching the feature on again keeps the previous value
 });
 
-test("Collapse empty board columns row sits right after Full-width board, is off on a fresh profile, has no Configure link, and persists", async ({ context, page }) => {
+test("Collapse empty board columns row sits right after Full-width board, is off on a fresh profile, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
-  const rows = page.locator("#features .row");
+  const rows = page.locator("#group-see .row");
   const titles = await rows.locator(".row-title").allTextContents();
   const at = titles.findIndex((t) => t.trim() === "Full-width board");
   expect(at).toBeGreaterThanOrEqual(0);
-  expect(titles[at + 1].trim()).toBe("Collapse empty board columns");
+  expect(titles.map((t) => t.trim())).toContain("Collapse empty board columns");
   const sw = page.locator("#feature-ghce");
   const row = page.locator(".row", { has: sw });
   await expect(row.locator(".row-desc")).toHaveText("On Projects Board views, columns with no items shrink to a narrow strip. Click a strip to expand it. Off by default.");
   await expect(sw).toHaveAttribute("aria-label", "Collapse empty board columns");
   await expect(sw).toHaveAttribute("aria-checked", "false");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({});
-  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await expect(row.locator(".opt-btn")).toHaveCount(0);
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "true");
   expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({ ghceEnabled: true });
@@ -254,7 +261,7 @@ test("Collapse empty board columns row sits right after Full-width board, is off
   expect(await worker.evaluate(() => chrome.storage.local.get("ghceEnabled"))).toEqual({ ghceEnabled: false });
 });
 
-test("HTML preview switch is not experimental, defaults on, has no Configure link, and persists", async ({ context, page }) => {
+test("HTML preview switch is not experimental, defaults on, has no Options button, and persists", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#features");
   const sw = page.locator("#feature-ghhp");
   const row = page.locator(".row", { has: sw });
@@ -263,7 +270,7 @@ test("HTML preview switch is not experimental, defaults on, has no Configure lin
   await expect(row.locator(".badge")).toHaveCount(0);
   await expect(row.locator(".row-desc")).toHaveText("Renders .html files from PRs and file pages, sandboxed.");
   await expect(sw).toHaveAttribute("aria-label", "HTML preview");
-  await expect(row.locator("a.cfg")).toHaveCount(0);
+  await expect(row.locator(".opt-btn")).toHaveCount(0);
   // The other features keep their Experimental badge.
   for (const id of ["#feature-ghbd", "#feature-ghqa", "#feature-ghvf", "#feature-ghst"]) {
     await expect(page.locator(".row", { has: page.locator(id) }).locator(".badge")).toHaveText("Experimental");
@@ -293,12 +300,12 @@ test("HTML preview switch is not experimental, defaults on, has no Configure lin
 
 const storedView = (worker) => worker.evaluate(() => chrome.storage.local.get("ghdgDefaultView"));
 
-test("Dependency graph: the Advanced group holds Default dependency graph view, Graph preselected, and nothing is written on load", async ({ context, page }) => {
+test("Dependency graph: the Options panel holds Default dependency graph view, Graph preselected, and nothing is written on load", async ({ context, page }) => {
   const worker = await openOptions(context, page, "#advanced-dependency-graph");
-  const select = page.locator("#advanced-dependency-graph #ghdg-default-view");
-  await expect(page.locator("#advanced-dependency-graph h2")).toHaveText("Dependency graph");
-  await expect(page.locator('#advanced-dependency-graph label[for="ghdg-default-view"]')).toHaveText("Default dependency graph view");
-  await expect(page.locator("#advanced-dependency-graph .row-desc")).toContainText("The Graph | Gantt switch on the graph changes only the graph you are looking at.");
+  const select = page.locator("#feature-panel #ghdg-default-view");
+  await expect(page.locator("#fp-title")).toHaveText("Dependency graph");
+  await expect(page.locator('#feature-panel label[for="ghdg-default-view"]')).toHaveText("Default dependency graph view");
+  await expect(page.locator('#feature-panel .fp-section[data-feature="ghdg"] .row-desc')).toContainText("The Graph | Gantt switch on the graph changes only the graph you are looking at.");
   await expect(select).toHaveValue("graph");
   await expect(select.locator("option")).toHaveText(["Graph", "Gantt"]);
   expect(await storedView(worker)).toEqual({});

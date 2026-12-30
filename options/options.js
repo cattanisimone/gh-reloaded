@@ -3,6 +3,8 @@ import { COMMAND_NAME, isMac, rowView } from "./quick-jump-model.js";
 import { parseTargets, runDiagnostics, summarize, STATUS, STATUS_LABEL } from "./token-diagnostics.js";
 import { runTokenTest, readTests, writeTest } from "./token-test.js";
 import { requiredTypes, enabledFeatures, SWITCH_KEYS } from "./token-requirements.js";
+import { guideView, guideHtml, bannerView } from "./token-guide.js";
+import { createFeaturePanel } from "./feature-panel.js";
 import { tokenView, notificationsView, notificationsHtml, rowHtml, resultView, resultHtml, warningDetailsHtml, warningStepsHtml, whichLines, testHint, displayName, escapeHtml } from "./token-view.js";
 
 const { version } = chrome.runtime.getManifest();
@@ -31,10 +33,16 @@ function genId() {
   return `tok_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-const tokensRoot = document.getElementById("tokens");
+const tokensRoot = document.getElementById("tokens-section");
+const tokensLoaded = document.getElementById("tokens");
+const guideHost = document.getElementById("token-guide-host");
+const moreAll = document.getElementById("tokens-more-all");
 const nbRoot = document.getElementById("tokens-more");
 const nbBody = document.getElementById("tokens-more-body");
-const tokenListEl = document.getElementById("token-list");
+const tokenListEl = document.getElementById("token-list"); // the default token
+const ownerListEl = document.getElementById("owner-token-list"); // owner tokens, under More
+const lists = [tokenListEl, ownerListEl];
+const findItem = (id) => lists.map((l) => l.querySelector(`.token-item[data-id="${CSS.escape(id)}"]`)).find(Boolean) || null;
 const tokensStatus = document.getElementById("tokens-status");
 const shell = document.querySelector(".shell");
 const panelEl = document.getElementById("token-panel");
@@ -48,6 +56,8 @@ const results = new Map(); // token id -> last result shown under its row
 const runs = new Map(); // token id -> AbortController of a row test in flight
 const rowDiags = new Map(); // token id -> diagnostics controller
 const ui = { laterHidden: false, stepsKey: null }; // page state the view model reads
+const guideOpen = {}; // the user's own open/closed choice of the guide's <details>, by data-d
+let guideState = null; // guideView() of the last render
 let warningView = null; // the warning of the last render
 let panel = null; // draft of the token open in the side panel
 let panelDiag = null;
@@ -95,7 +105,7 @@ function renderGhalsWarnings() {
   for (const n of document.querySelectorAll(".ghals-warn")) n.remove();
   if (!ghalsOn) return;
   const features = document.getElementById("ghals-warnings");
-  const items = entries().map((e) => ({ e, li: tokenListEl.querySelector(`.token-item[data-id="${CSS.escape(e.id)}"]`) })).filter((x) => x.li);
+  const items = entries().map((e) => ({ e, li: findItem(e.id) })).filter((x) => x.li);
   for (const [owner, o] of Object.entries(ghalsOutcomes || {})) {
     if (!o || o.state !== "not-permitted") continue;
     features.appendChild(ghalsWarningBox(owner, o.at, { onFeatures: true }));
@@ -156,37 +166,68 @@ function render() {
   let keep = active && tokensRoot.contains(active) && active.dataset?.act ? focusKey(active) : null;
   if (!keep && pendingFocus && atRest()) keep = pendingFocus;
   // An open repository check keeps its DOM (typed values, a run in flight).
-  const oldHosts = new Map([...tokenListEl.querySelectorAll("[data-diag]")].map((h) => [h.dataset.diag, h]));
+  const oldHosts = new Map(lists.flatMap((l) => [...l.querySelectorAll("[data-diag]")]).map((h) => [h.dataset.diag, h]));
   const inDiag = active && [...oldHosts.values()].some((h) => h.contains(active)) ? active : null;
   const view = tokenView({
     entries: entries(), tests, results, runs: new Set(runs.keys()), required: required(), features: enabledFeatures(switches), version,
     ui: { laterHidden: ui.laterHidden, stepsKey: ui.stepsKey, editingId: panel ? panel.id : null, diags: new Set(rowDiags.keys()) },
   });
-  tokenListEl.innerHTML = view.rows.map(rowHtml).join("");
+  tokenListEl.innerHTML = view.rows.filter((r) => r.id === defaultId).map(rowHtml).join("");
+  ownerListEl.innerHTML = view.rows.filter((r) => r.id !== defaultId).map(rowHtml).join("");
   for (const [id, diag] of rowDiags) {
-    const host = tokenListEl.querySelector(`[data-diag="${CSS.escape(id)}"]`);
+    const host = findItem(id)?.querySelector(`[data-diag="${CSS.escape(id)}"]`);
     if (!host) continue;
     if (oldHosts.has(id)) host.replaceWith(oldHosts.get(id));
     else diag.attach(host);
   }
   if (inDiag && inDiag.isConnected && document.activeElement !== inDiag) inDiag.focus();
   if (keep) {
-    const target = [...tokenListEl.querySelectorAll(`[data-act="${keep.act}"][data-id="${CSS.escape(keep.id)}"]`)].find((el) => (el.dataset.fk || "") === keep.fk);
+    const target = lists.flatMap((l) => [...l.querySelectorAll(`[data-act="${keep.act}"][data-id="${CSS.escape(keep.id)}"]`)]).find((el) => (el.dataset.fk || "") === keep.fk);
     if (target && target.disabled) pendingFocus = keep;
     else {
       pendingFocus = null;
       target?.focus();
     }
   }
-  renderWarning(view.warning);
+  renderGuide();
   renderNotifications();
-  if (!guideSet) {
-    document.getElementById("full-guide").open = !records.some((t) => t.token);
-    guideSet = true;
-  }
   if (panel) updatePanel();
   renderGhalsWarnings();
 }
+
+// The guide, the banner and the More title all follow the DEFAULT token and its
+// last test (guideView), never an owner token.
+function renderGuide() {
+  const features = enabledFeatures(switches);
+  const g = guideView({ entries: entries(), tests, switches, version });
+  guideState = g;
+  const testing = runs.has(defaultId);
+  const html = guideHtml(g, { testing, open: guideOpen });
+  if (guideHost.dataset.html !== html) {
+    const active = document.activeElement;
+    const focusId = active && guideHost.contains(active) ? active.id : "";
+    guideHost.dataset.html = html;
+    guideHost.innerHTML = html;
+    if (focusId) guideHost.querySelector(`#${CSS.escape(focusId)}`)?.focus();
+  }
+  document.getElementById("owners-line").hidden = !g.ownerLine;
+  document.getElementById("owners-line").textContent = g.ownerLine;
+  document.getElementById("more-title").textContent = g.moreTitle;
+  if (!guideSet) {
+    if (g.moreOpen) moreAll.open = true;
+    guideSet = true;
+  }
+  renderWarning(bannerView({ entries: entries(), tests, features, version, ui: { laterHidden: ui.laterHidden, stepsKey: ui.stepsKey }, guide: g }));
+}
+
+// A <details> of the guide toggled by the user keeps its state across re-renders.
+guideHost.addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.d;
+  if (k) {
+    guideOpen[k] = e.target.open;
+    delete guideHost.dataset.html;
+  }
+}, true);
 
 function renderNotifications() {
   const active = document.activeElement;
@@ -201,6 +242,7 @@ function renderNotifications() {
 }
 
 function openHowTo() {
+  moreAll.open = true;
   nbOpen.how = true;
   renderNotifications();
   const summary = nbBody.querySelector('[data-nb="how"] > summary');
@@ -225,6 +267,8 @@ nbBody.addEventListener("click", (e) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
+const HOW_LABEL = { missing: "Fix it in step 1", owner: "Edit token", notifications: "How to add it" };
+
 function renderWarning(w) {
   warningView = w;
   const box = document.getElementById("token-warning");
@@ -236,11 +280,16 @@ function renderWarning(w) {
     return;
   }
   box.dataset.ids = w.ids.join(",");
+  box.dataset.kind = w.kind;
   document.getElementById("warning-title").textContent = w.title;
   document.getElementById("warning-body").textContent = w.body;
   document.getElementById("warning-details").innerHTML = warningDetailsHtml(w);
-  ol.innerHTML = warningStepsHtml(w.steps);
-  ol.hidden = !w.steps.shown;
+  const how = document.getElementById("warning-how");
+  how.hidden = w.kind === "may-need";
+  how.textContent = HOW_LABEL[w.kind] || "How to add it";
+  const showSteps = w.steps.shown && w.steps.rest.length > 0;
+  ol.innerHTML = showSteps ? warningStepsHtml(w.steps) : "";
+  ol.hidden = !showSteps;
 }
 
 // --- Testing a saved token (a row) ---
@@ -428,7 +477,10 @@ function openPanel(id) {
   if (!e) return;
   panel = { id: e.id, isNew, isDefault: e.isDefault, saved: { name: e.name, owner: e.owner, token: e.token }, name: e.name === "Default" ? "" : e.name, owner: e.owner, secret: "", replacing: !e.token, removed: false, draftResult: null, testCtl: null };
   panelDiag = createDiag({ getToken: () => panelSecret(), getOwner: () => panelOwner() });
-  $p("title").textContent = isNew ? "Add token" : e.isDefault ? "Edit default token" : "Edit token";
+  $p("title").textContent = isNew || !e.token ? "Add token" : e.isDefault ? "Edit default token" : "Edit token";
+  // Add mode (no saved secret) starts with the same three steps as the page.
+  $p("steps").hidden = !!e.token;
+  document.getElementById("panel-steps-owner").hidden = e.isDefault;
   $p("name").value = panel.name;
   $p("owner").value = panel.owner;
   $p("secret").value = "";
@@ -448,12 +500,13 @@ function openPanel(id) {
 function closePanel({ keepFocus = false } = {}) {
   if (!panel) return;
   const id = panel.id;
+  const ownerAdd = panel.isNew && !panel.isDefault;
   panel.testCtl?.abort();
   panel = null;
   panelDiag = null;
   syncSpace();
   render();
-  if (!keepFocus) (tokenListEl.querySelector(`[data-act="edit"][data-id="${CSS.escape(id)}"]`) || document.getElementById("add-token")).focus();
+  if (!keepFocus) (findItem(id)?.querySelector('[data-act="edit"]') || (ownerAdd ? document.getElementById("add-token") : document.getElementById("guide-add")) || document.getElementById("add-token")).focus();
 }
 
 // The panel sits beside the list from 1024px and is a full-page sheet below:
@@ -467,7 +520,10 @@ function syncSpace() {
   panelEl.hidden = !open;
   const modal = open && sheetQuery.matches;
   panelEl.setAttribute("aria-modal", String(modal));
-  shell.toggleAttribute("inert", modal);
+  if (!featurePanel.isOpen()) {
+    shell.toggleAttribute("inert", modal);
+    document.querySelector(".topbar")?.toggleAttribute("inert", modal);
+  }
 }
 sheetQuery.addEventListener("change", syncSpace);
 
@@ -648,6 +704,7 @@ document.addEventListener("keydown", (e) => {
 
 function openGuide() {
   const g = document.getElementById("full-guide");
+  moreAll.open = true;
   g.open = true;
   g.scrollIntoView({ block: "start" });
   g.querySelector("summary").focus();
@@ -669,8 +726,24 @@ tokensRoot.addEventListener("click", (e) => {
 });
 
 document.getElementById("add-token").addEventListener("click", () => openPanel(null));
+guideHost.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-guide]");
+  if (!btn) return;
+  if (btn.dataset.guide === "paste") openPanel(defaultId);
+  else if (btn.dataset.guide === "test") testRow(defaultId);
+});
+
+// "Fix it in step 1": the steps are open whenever a permission is missing; this brings step 1 into view.
+function fixInStepOne() {
+  const h = document.getElementById("step-1-title");
+  h?.scrollIntoView({ block: "start" });
+  h?.focus({ preventScroll: true });
+}
+
 document.getElementById("warning-how").addEventListener("click", () => {
   if (!warningView) return;
+  if (warningView.kind === "missing") return fixInStepOne();
+  if (warningView.kind === "owner" && warningView.edit) return openPanel(warningView.edit);
   if (warningView.notifications) {
     openHowTo();
     if (warningView.perms.length === 1) return;
@@ -689,9 +762,12 @@ async function loadTokens() {
   tests = await readTests();
   switches = await chrome.storage.local.get(SWITCH_KEYS);
   render();
-  tokensRoot.dataset.loaded = "true";
+  tokensLoaded.dataset.loaded = "true";
   // The list above the block has just grown: bring the block back into view.
-  if (location.hash === "#tokens-more" && !nbRoot.closest(".panel-view").hidden) nbRoot.scrollIntoView({ block: "start" });
+  if (location.hash === "#tokens-more" && !nbRoot.closest(".panel-view").hidden) {
+    moreAll.open = true;
+    nbRoot.scrollIntoView({ block: "start" });
+  }
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -818,30 +894,144 @@ shortcutsContainer.addEventListener("click", (e) => {
   }
 });
 
+// The edits of the panel are "unsaved" from the first change until Save
+// shortcuts succeeds or they are discarded: the form is compared with a
+// snapshot of what was last saved (or loaded).
+let savedShortcuts = [];
+let savedSnapshot = "[]"; // the snapshot of an empty form
+const unsavedTag = document.getElementById("qc-unsaved");
+
+function formSnapshot() {
+  return JSON.stringify(Array.from(shortcutsContainer.querySelectorAll(".shortcut-row")).map((row) => [
+    row.querySelector(".sc-label").value,
+    row.querySelector(".sc-url").value,
+    row.querySelector(".sc-project").value,
+    row.querySelector(".sc-swatches").dataset.selected,
+    row.querySelector(".sc-icons").dataset.selected,
+  ]));
+}
+const shortcutsDirty = () => formSnapshot() !== savedSnapshot;
+function syncUnsaved() {
+  unsavedTag.hidden = !shortcutsDirty();
+}
+function markShortcutsSaved(list) {
+  savedShortcuts = list;
+  renderShortcuts(list);
+  savedSnapshot = formSnapshot();
+  syncUnsaved();
+}
+shortcutsContainer.addEventListener("input", syncUnsaved);
+shortcutsContainer.addEventListener("click", syncUnsaved);
+
 document.getElementById("add-shortcut").addEventListener("click", () => {
   shortcutsContainer.insertAdjacentHTML("beforeend", shortcutRowHtml({ color: SWATCHES[0], icon: DEFAULT_ICON }));
   shortcutsContainer.lastElementChild.querySelector(".sc-label").focus();
+  syncUnsaved();
 });
 
-document.getElementById("save-shortcuts").addEventListener("click", async () => {
+// Saves as "Save shortcuts" always did; resolves to whether it saved.
+async function saveShortcuts() {
   const list = readShortcutsFromForm();
   const invalidUrl = list.find((s) => !/^https?:\/\//i.test(s.url));
   if (invalidUrl) {
     setStatus(shortcutsStatus, `"${invalidUrl.label}" needs a full http(s) URL.`, "error");
-    return;
+    return false;
   }
-  await chrome.storage.local.set({ quickCreateShortcuts: list });
-  renderShortcuts(list);
+  try {
+    await chrome.storage.local.set({ quickCreateShortcuts: list });
+  } catch (err) {
+    setStatus(shortcutsStatus, `Couldn't save the shortcuts: ${err?.message || "storage error"}. Your changes are kept.`, "error");
+    return false;
+  }
+  markShortcutsSaved(list);
   setStatus(shortcutsStatus, `Saved ${list.length} shortcut${list.length === 1 ? "" : "s"}.`, "ok");
-});
+  return true;
+}
+document.getElementById("save-shortcuts").addEventListener("click", saveShortcuts);
 
 async function loadShortcuts() {
   const { quickCreateShortcuts } = await chrome.storage.local.get("quickCreateShortcuts");
-  renderShortcuts(quickCreateShortcuts || []);
+  // Edits made before the saved list arrived are not overwritten.
+  if (!shortcutsDirty()) markShortcutsSaved(quickCreateShortcuts || []);
+  else savedShortcuts = quickCreateShortcuts || [];
 }
+
+// The unsaved notice replaces the footer until the person chooses.
+const qcNotice = document.getElementById("qc-notice");
+function showQcNotice() {
+  document.getElementById("qc-foot-main").hidden = true;
+  document.getElementById("qc-note").hidden = true;
+  qcNotice.hidden = false;
+  qcNotice.focus();
+}
+function hideQcNotice() {
+  qcNotice.hidden = true;
+  document.getElementById("qc-foot-main").hidden = false;
+  document.getElementById("qc-note").hidden = false;
+}
+// A Back or Forward that the unsaved notice stopped is finished once the person
+// has chosen to save or discard: the step it asked for is replayed.
+function closeAndReplay() {
+  const step = replayStep;
+  replayStep = 0;
+  featurePanel.requestClose();
+  if (step) history.go(step);
+}
+document.getElementById("qc-save-close").addEventListener("click", async () => {
+  const saved = await saveShortcuts();
+  hideQcNotice();
+  // A failed save keeps the panel open with today's error message and the edits.
+  if (saved) closeAndReplay();
+  else document.getElementById("save-shortcuts").focus();
+});
+document.getElementById("qc-discard").addEventListener("click", () => {
+  renderShortcuts(savedShortcuts);
+  savedSnapshot = formSnapshot();
+  syncUnsaved();
+  setStatus(shortcutsStatus, "");
+  hideQcNotice();
+  closeAndReplay();
+});
 
 loadTokens();
 loadShortcuts();
+
+// --- Feature options panel ---
+// Every switch also shows its state as text. One observer on aria-checked keeps
+// the "On"/"Off" in step with whatever code path changes the switch.
+function syncSwitchText(sw) {
+  const t = sw.querySelector(".switch-text");
+  if (t) t.textContent = sw.getAttribute("aria-checked") === "true" ? "On" : "Off";
+}
+const switchObserver = new MutationObserver((records) => records.forEach((r) => syncSwitchText(r.target)));
+for (const sw of document.querySelectorAll('.switch[role="switch"]')) {
+  switchObserver.observe(sw, { attributes: true, attributeFilter: ["aria-checked"] });
+  syncSwitchText(sw);
+}
+
+const featurePanel = createFeaturePanel({
+  // Quick-create keeps its explicit save: closing with unsaved edits asks first.
+  canClose: (id) => {
+    if (id === "quick-create" && shortcutsDirty()) {
+      showQcNotice();
+      return false;
+    }
+    return true;
+  },
+  // A second Esc while the notice is shown dismisses the notice and keeps the panel open.
+  onEscape: (id) => {
+    if (id === "quick-create" && !qcNotice.hidden) {
+      replayStep = 0;
+      hideQcNotice();
+      document.getElementById("save-shortcuts").focus();
+      return true;
+    }
+    return false;
+  },
+  onOpened: () => hideQcNotice(),
+  onClosed: () => hideQcNotice(),
+});
+for (const btn of document.querySelectorAll(".opt-btn")) btn.addEventListener("click", () => featurePanel.open(btn.dataset.options, { opener: btn }));
 
 // --- Features ---
 // One on/off flag per feature, shared with (and toggleable from) whatever
@@ -919,6 +1109,7 @@ const qj = {
   notice: document.getElementById("qj-notice"),
   fallback: document.getElementById("qj-fallback"),
   cleared: document.getElementById("qj-cleared"),
+  options: document.getElementById("qj-options"),
   hasToken: false,
   stored: {},
   shortcut: "",
@@ -938,14 +1129,6 @@ async function readCommandShortcut() {
   }
 }
 
-function qjLink(text, cls) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = cls;
-  b.textContent = text;
-  return b;
-}
-
 function renderQuickJump() {
   const v = rowView({ hasToken: qj.hasToken, stored: qj.stored, mac: platformIsMac, shortcut: qj.shortcut });
   qjView = v;
@@ -953,7 +1136,7 @@ function renderQuickJump() {
   if (v.disabled) qj.sw.setAttribute("aria-disabled", "true");
   else qj.sw.removeAttribute("aria-disabled");
   // Description: rebuilt only when it changes, so a focused link keeps focus.
-  const descKey = `${v.description}|${v.showControls}`;
+  const descKey = v.description;
   if (qj.desc.dataset.key !== descKey) {
     qj.desc.dataset.key = descKey;
     qj.desc.textContent = "";
@@ -965,15 +1148,13 @@ function renderQuickJump() {
       qj.desc.append(a, ".");
     } else {
       qj.desc.append(v.description);
-      if (v.showControls) {
-        const clearBtn = qjLink("Clear recent items", "qj-link");
-        clearBtn.id = "qj-clear";
-        qj.desc.append(" ", clearBtn);
-      }
     }
   }
-  qj.controls.hidden = !v.showControls;
-  qj.notice.hidden = !v.showControls || !v.unassigned;
+  // Options show whenever a token exists (the panel stays editable while the feature is off).
+  qj.options.hidden = !v.hasOptions;
+  qj.controls.hidden = !v.hasOptions;
+  if (!v.hasOptions && featurePanel.current() === "ghqj") featurePanel.requestClose({ restoreFocus: false, force: true });
+  qj.notice.hidden = !v.hasOptions || !v.unassigned;
   if (!qj.notice.hidden && !qj.notice.dataset.built) {
     qj.notice.dataset.built = "1";
     qj.notice.append("Chrome left the shortcut unassigned. Set it on ");
@@ -983,7 +1164,7 @@ function renderQuickJump() {
     a.append("chrome:/", document.createElement("wbr"), "/", document.createElement("wbr"), "extensions/", document.createElement("wbr"), "shortcuts");
     qj.notice.append(a, ".");
   }
-  if (!v.showControls) qj.fallback.hidden = true;
+  if (!v.hasOptions) qj.fallback.hidden = true;
   // Options: texts are set by the fit step below; rebuild only when they change.
   const key = JSON.stringify(v.options);
   if (key !== qjOptionsKey) {
@@ -1056,8 +1237,7 @@ async function openShortcutsPage(e) {
 document.getElementById("qj-change").addEventListener("click", openShortcutsPage);
 qj.notice.addEventListener("click", (e) => { if (e.target.closest("a")) openShortcutsPage(e); });
 
-qj.desc.addEventListener("click", async (e) => {
-  if (!e.target.closest("#qj-clear")) return;
+document.getElementById("qj-clear").addEventListener("click", async () => {
   await chrome.storage.local.remove("ghqjRecent");
   qj.cleared.textContent = "Recent items cleared.";
   clearTimeout(qj.clearedTimer);
@@ -1079,7 +1259,7 @@ window.addEventListener("focus", async () => { await readCommandShortcut(); rend
 window.addEventListener("resize", fitQuickJumpLabels);
 if (typeof ResizeObserver === "function") new ResizeObserver(fitQuickJumpLabels).observe(qj.controls);
 
-loadQuickJump();
+const qjReady = loadQuickJump();
 
 // Notification reason tags live in the notifications engine's module map
 // (ghntModules: { id: boolean }), shared with later modules of that engine:
@@ -1211,34 +1391,124 @@ defaultViewSelect.addEventListener("change", () => chrome.storage.local.set({ gh
 loadDefaultView();
 
 // --- Navigation ---
-// One panel at a time, chosen by the URL hash so links, Configure shortcuts,
-// back/forward and old bookmarks all work natively. Hidden panels are only
-// hidden (never re-rendered), so unsaved token or shortcut edits survive a
-// switch. A hash naming a group inside a panel shows that panel and moves
-// focus to the group's heading.
+// Two menu items, each with its own address: #features and #tokens-section.
+// A panel never enters the address or the history. Old addresses (the removed
+// Advanced and Quick-create pages, one feature's group in Advanced, #quick-jump)
+// land on Features, with the matching panel open, and are then rewritten to
+// #features with replaceState, so a reload shows no panel. history.state keeps
+// an index, so Back or Forward pressed while the Quick-create panel holds
+// unsaved edits can be undone (history.go) until the person chooses.
 const PANELS = Array.from(document.querySelectorAll(".panel-view"));
 const NAV_LINKS = Array.from(document.querySelectorAll(".nav a[data-panel]"));
+const ADVANCED_PANELS = { "dependency-graph": "ghdg", standup: "ghsm", "my-issues": "ghmi", "github-status": "ghgs", "image-gallery": "ghig" };
 
-function route() {
-  let id = location.hash.slice(1);
+function resolveAddress(hash) {
+  let id = hash.replace(/^#/, "");
   try { id = decodeURIComponent(id); } catch { id = ""; }
-  const target = id ? document.getElementById(id) : null;
-  const panel = (target && target.closest(".panel-view")) || PANELS[0];
-  PANELS.forEach((p) => { p.hidden = p !== panel; });
-  NAV_LINKS.forEach((a) => {
-    if (a.dataset.panel === panel.id) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
-  const active = NAV_LINKS.find((a) => a.dataset.panel === panel.id);
-  if (active) active.scrollIntoView({ block: "nearest", inline: "nearest" });
-  syncSpace();
-  const focusEl = target && target !== panel ? target.querySelector("h2, h1, [data-route-focus]") || target : panel.querySelector("h1");
-  focusEl.scrollIntoView({ block: "start" });
-  focusEl.focus({ preventScroll: true });
+  const features = (extra = {}) => ({ menu: "features", focusId: "", panel: "", canonical: "", more: false, ...extra });
+  if (!id || id === "features") return features();
+  if (id === "tokens-section") return { menu: "tokens-section", focusId: "", panel: "", canonical: "", more: false };
+  if (id === "tokens-more") return { menu: "tokens-section", focusId: "tokens-more", panel: "", canonical: "", more: true };
+  if (id === "shortcuts-section" || id === "shortcuts-title") return features({ panel: "quick-create", canonical: "#features" });
+  if (id === "advanced-section" || id === "advanced-title") return features({ canonical: "#features" });
+  const adv = /^advanced-(.+?)(-title)?$/.exec(id);
+  if (adv && ADVANCED_PANELS[adv[1]]) return features({ panel: ADVANCED_PANELS[adv[1]], canonical: "#features" });
+  if (id === "quick-jump") return features({ focusId: "qj-title", panel: "ghqj", canonical: "#features" });
+  const target = document.getElementById(id);
+  const view = target && target.closest(".panel-view");
+  return view ? { menu: view.id, focusId: id, panel: "", canonical: "", more: false } : features();
 }
 
-window.addEventListener("hashchange", route);
+let navIdx = history.state && Number.isInteger(history.state.idx) ? history.state.idx : 0;
+history.replaceState({ idx: navIdx }, "");
+let undoing = false;
+let replayStep = 0;
+let current = resolveAddress(location.hash);
+
+function showMenu(addr) {
+  const view = PANELS.find((p) => p.id === addr.menu) || PANELS[0];
+  PANELS.forEach((p) => { p.hidden = p !== view; });
+  NAV_LINKS.forEach((a) => {
+    if (a.dataset.panel === view.id) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  const active = NAV_LINKS.find((a) => a.dataset.panel === view.id);
+  if (active) active.scrollIntoView({ block: "nearest", inline: "nearest" });
+  syncSpace();
+  return view;
+}
+
+function focusTarget(addr, view) {
+  const target = addr.focusId ? document.getElementById(addr.focusId) : null;
+  return target && target !== view ? target.querySelector("h2, h1, [data-route-focus]") || target : view.querySelector("h1");
+}
+
+async function route() {
+  const addr = resolveAddress(location.hash);
+  current = addr;
+  const view = showMenu(addr);
+  if (addr.more) moreAll.open = true;
+  if (addr.canonical && addr.canonical !== location.hash) history.replaceState({ idx: navIdx }, "", addr.canonical);
+  const focusEl = focusTarget(addr, view);
+  focusEl.scrollIntoView({ block: "start" });
+  focusEl.focus({ preventScroll: true });
+  if (addr.panel) {
+    if (addr.panel === "ghqj") await qjReady;
+    if (current === addr && !(addr.panel === "ghqj" && !qj.hasToken)) {
+      const opener = document.querySelector(`.row[data-feature="${addr.panel}"] .opt-btn`);
+      featurePanel.open(addr.panel, { opener });
+    }
+  }
+}
+
+// A menu item chosen with the mouse or the keyboard.
+function chooseMenu(hash) {
+  const next = resolveAddress(hash);
+  if (!featurePanel.requestClose()) { // unsaved edits: the notice is shown, nothing moves
+    replayStep = 0;
+    return;
+  }
+  if (next.menu === current.menu) return;
+  navIdx += 1;
+  history.pushState({ idx: navIdx }, "", hash);
+  route();
+}
+for (const a of NAV_LINKS) {
+  a.addEventListener("click", (e) => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    chooseMenu(a.getAttribute("href"));
+  });
+}
+
+// Back, Forward and links with a hash. A pop to an entry this page did not push
+// (an in-page link) is a new entry, so it gets the next index.
+window.addEventListener("popstate", (e) => {
+  const idx = e.state && Number.isInteger(e.state.idx) ? e.state.idx : null;
+  if (undoing) {
+    if (idx === navIdx) undoing = false;
+    else if (idx !== null) history.go(navIdx - idx);
+    return;
+  }
+  const next = idx === null ? navIdx + 1 : idx;
+  if (idx === null) history.replaceState({ idx: next }, "");
+  if (!featurePanel.requestClose()) {
+    // Unsaved Quick-create edits: undo the move; the notice is showing.
+    undoing = true;
+    replayStep = next - navIdx;
+    history.go(navIdx - next);
+    return;
+  }
+  navIdx = next;
+  route();
+});
+
 route();
 // The browser's own fragment handling can run after this module and take the
 // focus back, so claim it again once the page has finished loading.
-if (document.readyState !== "complete") window.addEventListener("load", route, { once: true });
+function claimFocus() {
+  if (featurePanel.isOpen()) return document.getElementById("fp-title").focus({ preventScroll: true });
+  const view = PANELS.find((p) => !p.hidden);
+  focusTarget(current, view).focus({ preventScroll: true });
+}
+if (document.readyState !== "complete") window.addEventListener("load", claimFocus, { once: true });

@@ -3,7 +3,7 @@
 // both themes, the panel open and closed. Failures list the constraint ID with
 // the measured values so a failing CI log is enough to see what moved.
 import { test, expect, seedStorage } from "./support/extension.js";
-import { openOptions } from "./support/options.js";
+import { openOptions, openTokens } from "./support/options.js";
 import { mockApi, allGood, CLASSIC, FINE } from "./support/tokens.js";
 
 // The one-line / stacked threshold (list width in px), one value for the CSS
@@ -50,13 +50,14 @@ async function start(context, page, { tokens = TOKENS, session = SESSION, run = 
   await seedStorage(context, { githubTokens: tokens, defaultTokenId: tokens.some((t) => t.id === "d") ? "d" : null });
   await page.emulateMedia({ colorScheme: scheme });
   await page.setViewportSize(size);
-  const worker = await openOptions(context, page, "#tokens-section");
+  const worker = await openTokens(context, page);
   await worker.evaluate((s) => chrome.storage.session.set({ ghrTokenTests: s }), session);
   await page.reload();
   await page.locator("#tokens[data-loaded]").waitFor({ state: "attached" });
+  await page.evaluate(() => { document.getElementById("tokens-more-all").open = true; }); // owner tokens live under More
   if (run) {
-    await page.locator('#token-list .token-item').nth(1).locator('[data-act="test"]').click();
-    await expect(page.locator("#token-list .tr-result")).toBeVisible();
+    await page.locator('.token-item').nth(1).locator('[data-act="test"]').click();
+    await expect(page.locator(".token-item .tr-result")).toBeVisible();
   }
 }
 
@@ -111,7 +112,7 @@ function probe() {
     scrollW: document.documentElement.scrollWidth,
     section: R(section),
     title: first(q("#tokens-title")),
-    blocks: Object.fromEntries([["lead", ".lead"], ["privacy", ".privacy"], ["warning", "#token-warning"], ["head", ".list-head"], ["list", "#token-list"], ["add", "#add-token"], ["guide", "#token-guide"], ["callout", ".callout"]].map(([k, s]) => [k, vis(q(s, section)) ? R(q(s, section)) : null])),
+    blocks: Object.fromEntries([["lead", ".lead"], ["privacy", ".privacy"], ["warning", "#token-warning"], ["head", ".list-head"], ["list", "#token-list"], ["add", "#add-token"], ["guide", "#token-guide-host"]].map(([k, s]) => [k, vis(q(s, section)) ? R(q(s, section)) : null])),
     listW: R(list).w,
     listBorder: cs(list, "borderTopWidth"),
     rows,
@@ -183,7 +184,7 @@ function sectionRules(p, tag, fails) {
     if (i && !near(r.li.t, p.rows[i - 1].li.b, 1)) f("L5", `gap between rows ${i - 1}/${i}: ${(r.li.t - p.rows[i - 1].li.b).toFixed(1)}`);
     if (r.result && (r.result.l < p.blocks.list.l || r.result.r > p.blocks.list.r)) f("L5", `result outside the card`);
   });
-  const order = ["lead", "privacy", "warning", "head", "list", "add", "guide", "callout"].filter((k) => p.blocks[k]);
+  const order = ["lead", "privacy", "warning", "guide", "head", "list", "add"].filter((k) => p.blocks[k]);
   order.forEach((k, i) => {
     if (!i) return;
     const prev = p.blocks[order[i - 1]];
@@ -228,7 +229,7 @@ for (const scheme of ["light", "dark"]) {
     const fails = [];
     for (const [width, open] of TABLE) {
       await page.setViewportSize({ width, height: 900 });
-      if (open && !(await page.locator("#token-panel").isVisible())) await page.locator('#token-list .token-item').nth(1).locator('.token-row [data-act="edit"]').click();
+      if (open && !(await page.locator("#token-panel").isVisible())) await page.locator('.token-item').nth(1).locator('.token-row [data-act="edit"]').click();
       if (!open && (await page.locator("#token-panel").isVisible())) { await page.keyboard.press("Escape"); }
       await expect(page.locator("#token-panel")).toBeVisible({ visible: open });
       const p = await page.evaluate(probe);
@@ -254,7 +255,7 @@ test("sweep every 20px from 320 to 1600, panel open and closed, both themes: no 
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
     for (const open of [false, true]) {
-      if (open) await page.locator('#token-list .token-item').nth(1).locator('.token-row [data-act="edit"]').click();
+      if (open) await page.locator('.token-item').nth(1).locator('.token-row [data-act="edit"]').click();
       else if (await page.locator("#token-panel").isVisible()) await page.keyboard.press("Escape");
       for (let width = 320; width <= 1600; width += 20) {
         await page.setViewportSize({ width, height: 900 });
@@ -277,7 +278,7 @@ for (const scheme of ["light", "dark"]) {
     const fails = [];
     let seen = 0;
     for (const open of [false, true]) {
-      if (open) await page.locator("#token-list .token-item").first().locator('.token-row [data-act="edit"]').click();
+      if (open) await page.locator(".token-item").first().locator('.token-row [data-act="edit"]').click();
       const [from, to] = open ? [1220, 1320] : [800, 900];
       for (let width = from; width <= to; width += 4) {
         await page.setViewportSize({ width, height: 900 });
@@ -321,13 +322,13 @@ test("200% text (750 CSS px): stacked rows, full-page sheet, nothing clipped, co
     let layout = universal(p, `[z1 ${scheme} closed]`, fails);
     rowRules(p, layout, `[z1 ${scheme} closed]`, fails);
     if (layout !== "stacked") fails.push(`[z1 ${scheme}] rows must be stacked, list ${p.listW}`);
-    for (const row of await page.locator("#token-list .token-item").all()) {
+    for (const row of await page.locator(".token-item").all()) {
       for (const act of ["test", "edit"]) {
         const b = row.locator(`.token-row [data-act="${act}"]`);
         if (await b.count()) { await b.scrollIntoViewIfNeeded(); await b.click({ trial: true }); }
       }
     }
-    await page.locator("#token-list .token-item").first().locator('.token-row [data-act="edit"]').click();
+    await page.locator(".token-item").first().locator('.token-row [data-act="edit"]').click();
     p = await page.evaluate(probe);
     layout = universal(p, `[z1 ${scheme} open]`, fails);
     panelRules(p, `[z1 ${scheme} open]`, fails);
@@ -350,10 +351,10 @@ async function activeInPanel(page) {
 for (const [width, scale] of [[800, 1], [721, 1], [390, 1], [320, 1], [750, 2]]) {
   test(`B6: at ${width}${scale > 1 ? " (200% text)" : ""} Tab and Shift+Tab stay inside the sheet; Esc and X restore the page`, async ({ context, page }) => {
     await start(context, page, { size: { width, height: 800 }, run: false });
-    const opener = page.locator("#token-list .token-item").nth(1).locator('.token-row [data-act="edit"]');
+    const opener = page.locator(".token-item").nth(1).locator('.token-row [data-act="edit"]');
     await opener.click();
     await expect(page.locator("#token-panel")).toHaveAttribute("aria-modal", "true");
-    const outside = await page.evaluate(() => [...document.body.children].filter((e) => e.tagName !== "SCRIPT" && e.id !== "token-panel" && !e.contains(document.getElementById("token-panel")) && !e.hasAttribute("inert")).map((e) => e.tagName + "." + e.className));
+    const outside = await page.evaluate(() => [...document.body.children].filter((e) => e.tagName !== "SCRIPT" && !e.hidden && e.id !== "token-panel" && !e.contains(document.getElementById("token-panel")) && !e.hasAttribute("inert")).map((e) => e.tagName + "." + e.className));
     expect(outside, "top-level parts of the page not inert").toEqual([]);
     const stray = [];
     for (let i = 0; i < 25; i++) { await page.keyboard.press("Tab"); if (!(await activeInPanel(page))) stray.push(`Tab ${i}`); }
@@ -373,7 +374,7 @@ for (const [width, scale] of [[800, 1], [721, 1], [390, 1], [320, 1], [750, 2]])
 for (const width of [1500, 1024]) {
   test(`B6: at ${width} the side panel is not modal: nothing inert, focus never lands under it`, async ({ context, page }) => {
     await start(context, page, { size: { width, height: 800 }, run: false });
-    await page.locator("#token-list .token-item").nth(1).locator('.token-row [data-act="edit"]').click();
+    await page.locator(".token-item").nth(1).locator('.token-row [data-act="edit"]').click();
     await expect(page.locator("#token-panel")).toHaveAttribute("aria-modal", "false");
     expect(await page.evaluate(() => document.querySelectorAll("[inert]").length)).toBe(0);
     const under = [];
@@ -394,7 +395,7 @@ for (const width of [1500, 1024]) {
 
 test("B6: crossing 1023/1024 with the panel open re-applies aria-modal and inert", async ({ context, page }) => {
   await start(context, page, { size: { width: 1500, height: 800 }, run: false });
-  await page.locator("#token-list .token-item").nth(1).locator('.token-row [data-act="edit"]').click();
+  await page.locator(".token-item").nth(1).locator('.token-row [data-act="edit"]').click();
   const state = () => page.evaluate(() => [document.getElementById("token-panel").getAttribute("aria-modal"), document.querySelectorAll("[inert]").length > 0]);
   expect(await state()).toEqual(["false", false]);
   await page.setViewportSize({ width: 800, height: 800 });
@@ -412,18 +413,18 @@ for (const scheme of ["light", "dark"]) {
       const st = (el, p) => (el ? getComputedStyle(el)[p] : null);
       const R = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       const def = q(".token-item .tag");
-      const res = q(".tr-result");
+      const res = q(".token-item .tr-result");
       const lines = [...res.querySelectorAll(".tr-line")];
       const adv = q(".tr-advice li");
       const warn = q("#token-warning");
-      const miss = q(".token-item:nth-child(2) .state-pill");
+      const miss = q("#owner-token-list .token-item:nth-child(1) .state-pill");
       return {
         tagBorder: st(def, "borderTopColor"), tagColor: st(def, "color"), tagText: def?.textContent,
         missColor: st(miss, "color"),
         resEdge: (() => { const li = res.closest(".token-item"); const id = R(li.querySelector(".tr-id")), act = R(li.querySelector(".tr-actions")), box = R(res); return { left: box.l - id.l, right: box.r - act.r }; })(),
         warnBg: st(warn, "backgroundColor"), warnBorder: st(warn, "borderTopColor"),
         headTitle: q(".tr-head h3", res)?.textContent, headWhen: q(".tr-head .tr-when", res)?.textContent,
-        headRow: q(".token-item:nth-child(2) .tr-last")?.textContent,
+        headRow: q("#owner-token-list .token-item:nth-child(1) .tr-last")?.textContent,
         headSame: q(".tr-head .tr-when", res) && R(q(".tr-head .tr-when", res)).t - R(q(".tr-head h3", res)).t,
         intro: q(".tr-intro", res)?.textContent, introSize: st(q(".tr-intro", res), "fontSize"), introColor: st(q(".tr-intro", res), "color"),
         introAbove: q(".tr-intro", res) && lines[0] ? R(q(".tr-intro", res)).b <= R(lines[0]).t + 1 : null,
@@ -434,7 +435,7 @@ for (const scheme of ["light", "dark"]) {
         adviceStyle: adv && { list: st(adv, "listStyleType"), size: st(adv, "fontSize"), color: st(adv, "color"), lead: st(q("strong", adv), "fontWeight") },
         detailsSummary: { color: st(q(".warning-details summary"), "color"), weight: st(q(".warning-details summary"), "fontWeight") },
         guideSummary: { color: st(q("#full-guide summary"), "color"), weight: st(q("#full-guide summary"), "fontWeight") },
-        guide: { h: q("#token-guide h3")?.textContent, li: [...document.querySelectorAll("#token-guide .guide-steps > li")].length },
+        guide: { h: q("#token-guide-host .verified-title")?.textContent, li: [...document.querySelectorAll("#token-guide-host .verified-steps span")].length },
         steps: q("#warning-steps") && !q("#warning-steps").hidden,
         version: chrome.runtime.getManifest().version,
         save: null,
@@ -471,7 +472,7 @@ for (const scheme of ["light", "dark"]) {
       eq(`${k} colour`, v.color, rgb(A.link));
       eq(`${k} weight`, v.weight, "600");
     }
-    eq("S1 heading", d.guide.h, "New token? Three steps");
+    eq("S1 heading", d.guide.h, "Your token works");
     eq("S1 steps", d.guide.li, 3);
     expect(f.join("\n")).toBe("");
   });
@@ -483,10 +484,10 @@ test("S4/S5: the warning details name the installed version; steps follow the bu
   const version = await page.evaluate(() => chrome.runtime.getManifest().version);
   await expect(page.locator("#warning-details")).toContainText(`GH Reloaded ${version} uses`);
   await expect(page.locator("#warning-details")).toContainText("Read-only: GH Reloaded never writes to GitHub.");
-  await page.getByRole("button", { name: "How to add it" }).click();
-  await expect(page.locator("#warning-steps li")).toHaveCount(4);
-  const ys = await page.evaluate(() => [document.querySelector(".warning-actions").getBoundingClientRect().bottom, document.querySelector("#warning-steps").getBoundingClientRect().top]);
-  expect(ys[1]).toBeGreaterThanOrEqual(ys[0]);
+  await page.getByRole("button", { name: "Edit token" }).click();
+  await expect(page.locator("#token-panel")).toBeVisible();
+  await expect(page.locator("#warning-steps")).toBeHidden();
+  await page.keyboard.press("Escape");
   await page.evaluate(() => chrome.storage.local.set({ ghdgEnabled: false, ghsmEnabled: false, ghmiEnabled: false, ghlpsEnabled: false, ghprtEnabled: false, ghqjEnabled: false, ghhpEnabled: false, ghigEnabled: false, ghntModules: { reasonTags: false } }));
   await expect(page.locator("#token-warning")).toBeHidden();
   await page.evaluate(() => chrome.storage.local.set({ ghprtEnabled: true }));
@@ -497,7 +498,7 @@ test("S4/S5: the warning details name the installed version; steps follow the bu
 for (const [width, scheme] of [[1500, "light"], [1500, "dark"], [390, "light"], [390, "dark"]]) {
   test(`${scheme} ${width}: the edit panel follows image 2 (P1–P7, N1)`, async ({ context, page }) => {
     await start(context, page, { scheme, size: { width, height: 900 }, run: false });
-    await page.locator("#token-list .token-item").nth(1).locator('.token-row [data-act="edit"]').click();
+    await page.locator(".token-item").nth(1).locator('.token-row [data-act="edit"]').click();
     await page.locator("#panel-name").fill("Work – acme");
     await page.locator("#panel-test").click();
     await expect(page.locator("#panel-result .tr-line").first()).toBeVisible();
@@ -590,7 +591,7 @@ test("pill and last test stay adjacent whatever the name does; the warning icon 
     await start(context, page, { tokens: [...TOKENS, long], size: { width, height: 900 } });
     const m = await page.evaluate(() => {
       const base = (el) => { const r = document.createRange(); r.selectNodeContents(el); const c = r.getClientRects(); return c[0].bottom; };
-      const rows = [...document.querySelectorAll("#token-list .token-item")].map((li) => base(li.querySelector(".tr-last")) - base(li.querySelector(".state-pill")));
+      const rows = [...document.querySelectorAll(".token-item")].map((li) => base(li.querySelector(".tr-last")) - base(li.querySelector(".state-pill")));
       const svg = document.querySelector("#token-warning .warning-head svg").getBoundingClientRect();
       const t = document.querySelector("#warning-title"); const rg = document.createRange(); rg.selectNodeContents(t);
       const f = rg.getClientRects()[0];
@@ -606,7 +607,7 @@ test("the could-not-verify note follows the last-test line whatever the name len
   const tokens = TOKENS.map((t) => ({ ...t, name: t.id === "d" ? t.name : `${longName} (${t.id})` }));
   for (const width of [1500, 1100, 900]) {
     await start(context, page, { tokens, size: { width, height: 900 } });
-    const m = await page.evaluate(() => [...document.querySelectorAll("#token-list .token-item")].map((li) => {
+    const m = await page.evaluate(() => [...document.querySelectorAll(".token-item")].map((li) => {
       const n = li.querySelector(".tr-note-line");
       if (!n) return null;
       const st = li.querySelector(".tr-state");
@@ -623,7 +624,7 @@ test("the could-not-verify note follows the last-test line whatever the name len
 test("Used for sits directly under a one-line name and on the last-test line", async ({ context, page }) => {
   for (const width of [1500, 1100]) {
     await start(context, page, { tokens: TOKENS, size: { width, height: 900 } });
-    const m = await page.evaluate(() => [...document.querySelectorAll("#token-list .token-item")].map((li) => {
+    const m = await page.evaluate(() => [...document.querySelectorAll(".token-item")].map((li) => {
       const r = (s) => li.querySelector(s).getBoundingClientRect();
       return { gap: r(".tr-use").top - r(".tr-name").bottom, lastDelta: r(".tr-use").top - r(".tr-last").top, oneLine: r(".tr-name").height <= 21 };
     }));
@@ -634,20 +635,20 @@ test("Used for sits directly under a one-line name and on the last-test line", a
   }
 });
 
-test("card text insets: warning, guide and callout text start together, row text 2px further in (light and dark, edited row too)", async ({ context, page }) => {
+test("card text insets: the guide lines up with the default row, the warning text sits 2px before it, owner rows are nested under More (light and dark, edited row too)", async ({ context, page }) => {
   for (const scheme of ["light", "dark"]) {
     await start(context, page, { tokens: TOKENS, scheme, size: { width: 1500, height: 900 } });
     const measure = () => page.evaluate(() => {
       const textLeft = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() && !n.parentElement.closest("[hidden]") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) }); const n = w.nextNode(); const rg = document.createRange(); rg.selectNodeContents(n); return rg.getClientRects()[0].left; };
-      const rows = [...document.querySelectorAll("#token-list .token-item")].map((li) => textLeft(li.querySelector(".tr-name")));
-      return { rows, warning: textLeft(document.getElementById("warning-body")), guide: textLeft(document.querySelector(".guide-title")), callout: textLeft(document.querySelector(".callout")) };
+      const rows = [...document.querySelectorAll(".token-item")].map((li) => textLeft(li.querySelector(".tr-name")));
+      return { rows, warning: textLeft(document.getElementById("warning-body")), guide: textLeft(document.querySelector("#token-guide-host .verified-title, #token-guide-host .step-title")) };
     });
     const m = await measure();
     const ctx = `${scheme} ${JSON.stringify(m)}`;
-    expect(Math.abs(m.warning - m.guide), ctx).toBeLessThanOrEqual(1);
-    expect(Math.abs(m.warning - m.callout), ctx).toBeLessThanOrEqual(1);
-    for (const r of m.rows) expect(Math.abs(r - m.warning - 2), ctx).toBeLessThanOrEqual(1);
-    await page.locator("#token-list .token-item").nth(1).locator('.token-row [data-act="edit"]').click();
+    expect(Math.abs(m.guide - m.rows[0]), ctx).toBeLessThanOrEqual(1); // the guide starts where the default row's text starts
+    expect(Math.abs(m.rows[0] - m.warning - 2), ctx).toBeLessThanOrEqual(1); // the warning card's text sits 2px before it
+    for (const r of m.rows.slice(1)) expect(r, ctx).toBeGreaterThan(m.rows[0]); // owner rows are nested under More
+    await page.locator(".token-item").nth(1).locator('.token-row [data-act="edit"]').click();
     await expect(page.locator("#token-panel")).toBeVisible();
     const e = await measure();
     expect(Math.abs(e.rows[1] - m.rows[1]), `edited row moved: ${JSON.stringify(e)}`).toBeLessThanOrEqual(1);

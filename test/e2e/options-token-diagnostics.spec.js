@@ -2,7 +2,7 @@
 // panel and from a test result. api.github.com is mocked per test; nothing
 // leaves the machine.
 import { test, expect, seedStorage } from "./support/extension.js";
-import { openOptions } from "./support/options.js";
+import { openOptions, openTokens } from "./support/options.js";
 import { mockApi, FINE, CLASSIC } from "./support/tokens.js";
 
 const ok = (call) => {
@@ -13,8 +13,8 @@ const ok = (call) => {
 
 // Opens the default token's panel (no token saved) and the repository check in it.
 async function openDefault(context, page) {
-  await openOptions(context, page, "#tokens-section");
-  await page.locator('#token-list [data-act="edit"]').first().click();
+  await openTokens(context, page);
+  await page.locator('.token-item [data-act="edit"]').first().click();
   await page.locator("#panel-check").click();
   return page.locator("#panel-diag");
 }
@@ -23,8 +23,8 @@ const secret = (page) => page.locator("#panel-secret");
 test("no api request on page load or when opening the check", async ({ context, page }) => {
   const calls = await mockApi(context, ok);
   await seedStorage(context, { githubTokens: [{ id: "d", name: "Default", owner: "", token: FINE }], defaultTokenId: "d" });
-  await openOptions(context, page, "#tokens-section");
-  await page.locator('#token-list [data-act="edit"]').first().click();
+  await openTokens(context, page);
+  await page.locator('.token-item [data-act="edit"]').first().click();
   await page.locator("#panel-check").click();
   await expect(page.locator("#panel-diag .diag")).toBeVisible();
   await expect(page.locator("#panel-check")).toHaveAttribute("aria-expanded", "true");
@@ -35,9 +35,9 @@ test("no api request on page load or when opening the check", async ({ context, 
 test("the check is reachable from a test result too, with the saved token", async ({ context, page }) => {
   const calls = await mockApi(context, (c) => (c.url.includes("/user/repos") ? { body: [] } : ok(c)));
   await seedStorage(context, { githubTokens: [{ id: "o", name: "Work", owner: "acme", token: CLASSIC }], defaultTokenId: null });
-  await openOptions(context, page, "#tokens-section");
-  await page.locator('#token-list .token-item').nth(1).locator('.token-row [data-act="test"]').click();
-  const item = page.locator("#token-list .token-item").nth(1);
+  await openTokens(context, page);
+  await page.locator('.token-item').nth(1).locator('.token-row [data-act="test"]').click();
+  const item = page.locator(".token-item").nth(1);
   await item.getByRole("button", { name: "Check a specific repository" }).click();
   await expect(item.locator(".diag-repo")).toHaveValue("acme/");
   await item.locator(".diag-repo").fill("acme/app");
@@ -94,8 +94,8 @@ test("success: requests only the named targets, results name target, time and st
 test("the panel check uses the token as typed in the panel, and the saved one is untouched", async ({ context, page }) => {
   const calls = await mockApi(context, ok);
   await seedStorage(context, { githubTokens: [{ id: "d", name: "Default", owner: "", token: "ghp_SAVED9999" }], defaultTokenId: "d" });
-  await openOptions(context, page, "#tokens-section");
-  await page.locator('#token-list [data-act="edit"]').first().click();
+  await openTokens(context, page);
+  await page.locator('.token-item [data-act="edit"]').first().click();
   await page.locator("#panel-check").click();
   const card = page.locator("#panel-diag");
   await card.locator(".diag-repo").fill("acme/app");
@@ -115,9 +115,9 @@ test("the panel check uses the token as typed in the panel, and the saved one is
 test("two owner tokens send their own tokens", async ({ context, page }) => {
   const calls = await mockApi(context, ok);
   await seedStorage(context, { githubTokens: [{ id: "a", name: "", owner: "one", token: "ghp_ONEONE11" }, { id: "b", name: "", owner: "two", token: "ghp_TWOTWO22" }], defaultTokenId: null });
-  await openOptions(context, page, "#tokens-section");
+  await openTokens(context, page);
   for (const [i, owner] of [[1, "one"], [2, "two"]]) {
-    await page.locator('#token-list [data-act="edit"]').nth(i).click();
+    await page.locator('.token-item [data-act="edit"]').nth(i).click();
     await page.locator("#panel-check").click();
     await expect(page.locator("#panel-diag .diag-repo")).toHaveValue(`${owner}/`);
     await page.locator("#panel-diag .diag-repo").fill(`${owner}/app`);
@@ -247,8 +247,8 @@ test("a double click starts one run", async ({ context, page }) => {
 test("keyboard, ARIA, responsive and dark", async ({ context, page }) => {
   await mockApi(context, ok);
   await page.setViewportSize({ width: 400, height: 900 });
-  await openOptions(context, page, "#tokens-section");
-  await page.locator('#token-list [data-act="edit"]').first().click();
+  await openTokens(context, page);
+  await page.locator('.token-item [data-act="edit"]').first().click();
   const check = page.locator("#panel-check");
   await check.focus();
   await expect(check).toHaveAttribute("aria-expanded", "false");

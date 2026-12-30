@@ -1,56 +1,74 @@
 // E2E: labels, switch semantics, focus order and focus rings.
 import { test, expect } from "./support/extension.js";
-import { openOptions, PANELS } from "./support/options.js";
+import { openOptions, openFeaturePanel } from "./support/options.js";
+import { CLASSIC } from "./support/tokens.js";
 
-test("every input and button has an accessible name", async ({ context, page }) => {
-  await openOptions(context, page, "#tokens-section");
+const TOKENS = { githubTokens: [{ id: "d", name: "Work", owner: "", token: CLASSIC }], defaultTokenId: "d" };
+
+const unnamed = (page, scope) => page.locator(`${scope} :is(input, button, select)`).evaluateAll((els) =>
+  els.map((e) => ({ id: e.id || e.className, name: (e.labels && e.labels.length ? e.labels[0].textContent : "") || e.getAttribute("aria-label") || e.textContent.trim() || e.getAttribute("title") })).filter((n) => !n.name));
+
+test("every input and button has an accessible name, on both items and in every panel", async ({ context, page }) => {
+  const worker = await openOptions(context, page, "#tokens-section");
+  await worker.evaluate((t) => chrome.storage.local.set(t), TOKENS);
+  await page.reload();
+  await page.locator("#tokens[data-loaded]").waitFor({ state: "attached" });
+  await page.locator("#tokens-more-all > summary").click();
   await page.locator("#add-token").click();
-  await page.evaluate(() => { location.hash = "shortcuts-section"; });
-  await page.locator("#add-shortcut").click();
-  const unnamed = [];
-  for (const id of PANELS) {
-    await page.evaluate((h) => { location.hash = h; }, id);
-    const names = await page.locator(`#${id} :is(input, button, select)`).evaluateAll((els) =>
-      els.map((e) => ({ id: e.id || e.className, name: (e.labels && e.labels.length ? e.labels[0].textContent : "") || e.getAttribute("aria-label") || e.textContent.trim() || e.getAttribute("title") })));
-    unnamed.push(...names.filter((n) => !n.name));
+  expect(await unnamed(page, "#tokens-section")).toEqual([]);
+  await page.locator('.nav a[href="#features"]').click();
+  expect(await unnamed(page, "#features")).toEqual([]);
+  for (const f of ["ghdg", "ghsm", "ghgs", "quick-create", "ghqj", "ghmi", "ghig"]) {
+    await openFeaturePanel(page, f);
+    expect(await unnamed(page, "#feature-panel"), f).toEqual([]);
+    await page.keyboard.press("Escape");
   }
-  expect(unnamed).toEqual([]);
 });
 
-test("Space toggles a switch and updates aria-checked", async ({ context, page }) => {
+test("Space toggles a switch and updates aria-checked and its text", async ({ context, page }) => {
   const worker = await openOptions(context, page);
   const sw = page.locator("#feature-ghfw");
   await expect(sw).toHaveAttribute("aria-checked", "true");
+  await expect(sw).toHaveText("On");
   await sw.focus();
   await page.keyboard.press("Space");
   await expect(sw).toHaveAttribute("aria-checked", "false");
+  await expect(sw).toHaveText("Off");
   await expect.poll(() => worker.evaluate(() => chrome.storage.local.get("ghfwEnabled"))).toEqual({ ghfwEnabled: false });
 });
 
-test("Tab order goes sidebar then panel", async ({ context, page }) => {
-  await openOptions(context, page);
+test("Tab order follows the visual order: menu, then the content; within a row Options comes before the switch", async ({ context, page }) => {
+  const worker = await openOptions(context, page);
+  await worker.evaluate((t) => chrome.storage.local.set(t), TOKENS);
+  await page.reload();
+  await page.locator("#tokens[data-loaded]").waitFor({ state: "attached" });
   await page.locator("body").click({ position: { x: 1, y: 1 } });
   const seen = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 8; i++) {
     await page.keyboard.press("Tab");
-    seen.push(await page.evaluate(() => (document.activeElement.closest(".sidebar") ? "side" : document.activeElement.closest(".content") ? "content" : "other")));
+    seen.push(await page.evaluate(() => {
+      const a = document.activeElement;
+      return a.closest(".sidebar") ? "side" : a.closest(".content") ? (a.classList.contains("opt-btn") ? "options" : a.getAttribute("role") === "switch" ? "switch" : "content") : "other";
+    }));
   }
-  const firstContent = seen.indexOf("content");
+  const firstContent = seen.findIndex((s) => s !== "side");
   expect(firstContent).toBeGreaterThan(0);
   expect(seen.slice(0, firstContent).every((s) => s === "side")).toBe(true);
-  expect(seen.slice(firstContent).every((s) => s === "content")).toBe(true);
+  // Dependency graph: Options, switch; Standup mode: Options, switch.
+  expect(seen.slice(firstContent, firstContent + 4)).toEqual(["options", "switch", "options", "switch"]);
 });
 
-test("keyboard focus shows a ring on links, buttons, switches and inputs", async ({ context, page }) => {
+test("keyboard focus shows an orange ring on links, buttons, switches and inputs", async ({ context, page }) => {
   await openOptions(context, page);
-  const ring = (sel) => page.locator(sel).first().evaluate((e) => { e.focus({ focusVisible: true }); const c = getComputedStyle(e); return [c.outlineStyle, c.outlineWidth, c.boxShadow]; });
-  for (const sel of ['.nav a', "#features a.cfg", "#feature-ghdg"]) {
-    const [style, width] = await ring(sel);
+  const ring = (sel) => page.locator(sel).first().evaluate((e) => { e.focus({ focusVisible: true }); const c = getComputedStyle(e); return [c.outlineStyle, c.outlineWidth, c.outlineColor]; });
+  for (const sel of [".nav a", ".opt-btn", "#feature-ghdg"]) {
+    const [style, width, color] = await ring(sel);
     expect(style, sel).not.toBe("none");
     expect(parseFloat(width), sel).toBeGreaterThan(0);
+    expect(color, sel).toBe("rgb(194, 65, 12)");
   }
-  await page.evaluate(() => { location.hash = "advanced-section"; });
-  for (const sel of ["#ghsm-stale-days", "#ghmi-tile-reset"]) {
+  await openFeaturePanel(page, "ghsm");
+  for (const sel of ["#ghsm-stale-days", "#fp-close"]) {
     const [style, width] = await ring(sel);
     expect(style, sel).not.toBe("none");
     expect(parseFloat(width), sel).toBeGreaterThan(0);

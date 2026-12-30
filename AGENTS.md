@@ -14,7 +14,7 @@ background.js            Service worker entry point: opens Settings, routes mess
 background/<feature>.js  One feature's server-side logic (GitHub calls, computation) + its MESSAGE_TYPE
 features/<feature>/      One feature's content-script side: DOM injection, rendering, styling
 lib/github-api.js        Shared GitHub REST/GraphQL client (auth, caching) used by every feature
-options/                 Settings page (GitHub tokens, quick-create shortcuts, feature toggles)
+options/                 Settings page (feature switches and their Options panels, GitHub tokens guide)
 icons/                   Toolbar/extensions-page icons
 screenshots/             released screenshots in light and dark themes and labeled illustrations
 ```
@@ -66,9 +66,9 @@ The Chrome Web Store caps the manifest `description` at 132 characters and the `
 
 The Settings page (`options/`) is an application settings UI: a compact app shell, not the product's marketing website and not a clone of GitHub's own settings.
 
-- **Structure**: a sidebar (tabs below 720px) with Features, GitHub tokens, Quick-create and Advanced, one panel shown at a time and chosen by the URL hash. Features hosts one on/off switch per feature, with a **Configure** link only where the feature has tunable settings; the switch exists once, there. Advanced groups tuning by feature (Standup mode, My Issues by project); add a group only when another feature gets advanced settings. Tokens and Quick-create stay top-level tasks.
-- **Storage**: keep every existing storage key, default and automatic-persistence behaviour unless a separate, explicit migration is planned. Switching a feature off never clears its saved preferences, and its Advanced fields stay editable.
-- **Look**: light and dark each use one family of surfaces (sidebar, header and panels all light or all dark), following `prefers-color-scheme`. A restrained orange accent for the active item, switches and focus only; no hero, glow or gradient; system UI font for controls. Compact density, no horizontal scroll, visible focus rings, accessible labels and native keyboard operation.
+- **Structure**: an orange header and a menu (tabs below 720px) with two items, Features and GitHub tokens, one page shown at a time and chosen by the URL hash. Features lists every feature once, in three groups (Spot what needs attention, Act in fewer steps, See content better), each with one On/Off switch (the switch exists once, there). A feature that has tunable settings has an **Options** button that opens them in a modal panel on the right (Quick-create keeps its **Save shortcuts** and asks before dropping unsaved edits); a new feature goes in the group its purpose fits and gets an Options panel only when it has settings. A panel never enters the address or the history. GitHub tokens is a guide in three steps (Create, Paste, Check), generated from `options/token-requirements.js`: a feature that needs a permission appears in step 1 without hand-editing; owner tokens, Notifications, classic tokens and SSO live under More.
+- **Storage**: keep every existing storage key, default and automatic-persistence behaviour unless a separate, explicit migration is planned. Switching a feature off never clears its saved preferences, and its Options panel stays editable.
+- **Look**: light and dark each use one family of surfaces (header band, menu and panels all light or all dark), following `prefers-color-scheme`. A restrained orange accent for the header band, the active menu item, switches and focus only; no hero, glow or gradient; system UI font for controls. Compact density, no horizontal scroll, visible focus rings, accessible labels and native keyboard operation.
 - **Tests**: when a settings control changes, update the `test/e2e/options-*.spec.js` specs, and make the source of defaults and help text clear.
 - **Public text**: issues and pull requests are self-contained. Do not reference or link to private planning tools, private discussions, unpublished design attachments or confidential screenshots; mockups use fictional data.
 

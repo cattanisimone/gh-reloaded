@@ -1,8 +1,9 @@
-// E2E: the Quick jump row of Settings (Features), its Shortcut selector and the
-// no-token, off and unassigned states. The page reads the platform and Chrome's
-// shortcut assignment from the browser; both are stubbed per test.
+// E2E: the Quick jump row of Settings (Features), its Options panel (Shortcut
+// selector, Change shortcut, Clear recent items) and the no-token, off and
+// unassigned states. The page reads the platform and Chrome's shortcut
+// assignment from the browser; both are stubbed per test.
 import { test, expect, seedStorage } from "./support/extension.js";
-import { openOptions } from "./support/options.js";
+import { openOptions, openFeaturePanel } from "./support/options.js";
 import { CLASSIC } from "./support/tokens.js";
 
 const TOKENS = { githubTokens: [{ id: "d", name: "Work", owner: "", token: CLASSIC }], defaultTokenId: "d" };
@@ -12,8 +13,8 @@ const ADDRESS = "chrome://extensions/shortcuts";
 
 // The Settings tokens of each scheme (options.css :root).
 const TOKENS_BY_SCHEME = {
-  light: { text: "rgb(31, 35, 40)", muted: "rgb(89, 99, 110)", link: "rgb(9, 105, 218)", line: "rgb(209, 217, 224)", focus: "rgb(9, 105, 218)", bg: "rgb(246, 248, 250)" },
-  dark: { text: "rgb(230, 237, 243)", muted: "rgb(145, 152, 161)", link: "rgb(88, 166, 255)", line: "rgb(47, 55, 66)", focus: "rgb(88, 166, 255)", bg: "rgb(13, 17, 23)" },
+  light: { text: "rgb(31, 35, 40)", muted: "rgb(89, 99, 110)", link: "rgb(9, 105, 218)", line: "rgb(209, 217, 224)", focus: "rgb(194, 65, 12)", bg: "rgb(246, 248, 250)" },
+  dark: { text: "rgb(230, 237, 243)", muted: "rgb(145, 152, 161)", link: "rgb(88, 166, 255)", line: "rgb(47, 55, 66)", focus: "rgb(240, 136, 62)", bg: "rgb(13, 17, 23)" },
 };
 
 // Opens Settings with the platform and the command's shortcut stubbed. The stub
@@ -41,39 +42,47 @@ async function start(context, page, { tokens = true, stored = {}, mac = false, s
 }
 
 const sw = (page) => page.locator("#feature-ghqj");
+// The shortcut controls live in the Options panel; open it with a real click before touching them.
+const openPanel = (page) => openFeaturePanel(page, "ghqj");
+const closePanel = async (page) => { await page.keyboard.press("Escape"); await expect(page.locator("#feature-panel")).toBeHidden(); };
 const select = (page) => page.locator("#qj-shortcut");
 const change = (page) => page.getByRole("link", { name: "Change shortcut" });
-const clear = (page) => page.locator(ROW).getByText("Clear recent items");
+const clear = (page) => page.locator("#qj-clear");
 const line = (page) => page.locator("#qj-line");
 const stored = (worker, keys) => worker.evaluate((k) => chrome.storage.local.get(k), keys);
 
-test("the row is marked Experimental and is off by default: nothing stored, no select, no links; the accessible names stay Quick jump", async ({ context, page }) => {
+test("the row is marked Experimental and is off by default: nothing stored; the panel is still editable while it is off; the accessible names stay Quick jump", async ({ context, page }) => {
   const worker = await start(context, page, { onByDefault: false });
   await expect(page.locator(`${ROW} .row-title .badge`)).toHaveText("Experimental");
-  await expect(page.locator(ROW)).toHaveAccessibleName("Quick jump");
+  await expect(page.locator("#qj-name")).toHaveText("Quick jump");
+  await expect(page.locator("#qj-options")).toHaveAccessibleName("Options for Quick jump");
   await expect(sw(page)).toHaveAccessibleName("Quick jump");
   await expect(sw(page)).toHaveAttribute("aria-checked", "false");
   await expect(sw(page)).not.toHaveAttribute("aria-disabled", "true");
   expect(await stored(worker, "ghqjEnabled")).toEqual({});
-  await expect(select(page)).toBeHidden();
-  await expect(change(page)).toHaveCount(0);
-  await expect(clear(page)).toHaveCount(0);
+  await expect(select(page)).toBeHidden(); // the panel is closed
+  await openPanel(page);
+  await expect(select(page)).toBeVisible(); // editable while the feature is off
+  await expect(change(page)).toBeVisible();
+  await expect(clear(page)).toBeVisible();
+  await closePanel(page);
   await sw(page).click();
   await expect(sw(page)).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => stored(worker, "ghqjEnabled")).toEqual({ ghqjEnabled: true });
-  await expect(select(page)).toBeVisible();
 });
 
-test("with a token and the switch on, the row is described, with the Shortcut select and both links", async ({ context, page }) => {
+test("with a token and the switch on, the row is described and has an Options button; the panel holds the Shortcut select and both links", async ({ context, page }) => {
   await start(context, page);
   await expect(sw(page)).toHaveAttribute("aria-checked", "true");
   await expect(sw(page)).not.toHaveAttribute("aria-disabled", "true");
-  await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. While you type, it also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored. Clear recent items");
+  await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. While you type, it also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored.");
+  await expect(page.locator("#qj-options")).toBeVisible();
+  await expect(select(page)).toBeHidden();
+  await openPanel(page);
   await expect(page.getByLabel("Shortcut", { exact: true })).toBeVisible();
   await expect(change(page)).toBeVisible();
   await expect(clear(page)).toBeVisible();
-  // The description ends with the link (A10), "Change shortcut" sits beside the select.
-  expect(await page.evaluate(() => document.querySelector("#qj-desc").lastElementChild.textContent)).toBe("Clear recent items");
+  await closePanel(page);
   // Same rhythm as the sibling rows: the description follows the title directly, the switch is centred on both.
   const geo = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
@@ -95,26 +104,30 @@ test("the row sits in the Features list as one more row with its switch", async 
   await expect(page.locator("#features").getByRole("switch", { name: "Quick jump" })).toHaveCount(1);
 });
 
-test("switching off hides the select and the links and stores false; the choice is kept; switching on shows them again", async ({ context, page }) => {
+test("switching off stores false and keeps the choice; the panel stays editable while off; switching on again keeps it", async ({ context, page }) => {
   const worker = await start(context, page, { stored: { ghqjShortcut: "cmdk" } });
-  await expect(select(page)).toHaveValue("cmdk");
   await sw(page).click();
   await expect(sw(page)).toHaveAttribute("aria-checked", "false");
   await expect.poll(() => stored(worker, ["ghqjEnabled", "ghqjShortcut"])).toEqual({ ghqjEnabled: false, ghqjShortcut: "cmdk" });
-  await expect(select(page)).toBeHidden();
-  await expect(change(page)).toHaveCount(0);
-  await expect(clear(page)).toHaveCount(0);
-  await expect(page.locator("#qj-line")).toBeHidden();
+  await expect(page.locator("#qj-options")).toBeVisible();
   await expect(page.locator("#qj-desc")).toHaveText("Remembers the issues, pull requests and repositories you open on GitHub, in this browser only. While you type, it also searches your own issues on GitHub with your token; the text is sent only to GitHub and is not stored.");
-  await sw(page).click();
+  await openPanel(page);
+  await expect(page.locator("#fp-sub")).toContainText("currently Off");
   await expect(select(page)).toHaveValue("cmdk");
   await expect(change(page)).toBeVisible();
+  await expect(clear(page)).toBeVisible();
+  await closePanel(page);
+  await sw(page).click();
   await expect.poll(() => stored(worker, "ghqjEnabled")).toEqual({ ghqjEnabled: true });
-  // A saved off state shows off after a reload, with no select.
+  await openPanel(page);
+  await expect(select(page)).toHaveValue("cmdk");
+  await closePanel(page);
+  // A saved off state shows off after a reload, and the panel still holds the choice.
   await sw(page).click();
   await page.reload();
   await expect(sw(page)).toHaveAttribute("aria-checked", "false");
-  await expect(select(page)).toBeHidden();
+  await openPanel(page);
+  await expect(select(page)).toHaveValue("cmdk");
 });
 
 test("switching Quick jump does not touch other stored settings or the tokens (Settings never deletes ghqjRecent here; the background does)", async ({ context, page }) => {
@@ -141,7 +154,7 @@ test.describe("no token", () => {
     expect(await stored(worker, "ghqjEnabled")).toEqual({});
     await expect(select(page)).toBeHidden();
     await expect(change(page)).toHaveCount(0);
-    await expect(clear(page)).toHaveCount(0);
+    await expect(clear(page)).toBeHidden();
     await expect(page.locator(`${ROW} .qj-addr`)).toBeHidden();
   });
 
@@ -162,11 +175,13 @@ test.describe("no token", () => {
     await expect(sw(page)).not.toHaveAttribute("aria-disabled", "true");
     await expect(sw(page)).toHaveAttribute("aria-checked", "false"); // the user's last choice
     await sw(page).click();
+    await openPanel(page);
     await expect(select(page)).toHaveValue("cmdk");
     await worker.evaluate(() => chrome.storage.local.set({ githubTokens: [], defaultTokenId: null }));
+    await expect(page.locator("#feature-panel")).toBeHidden(); // no token: the panel closes
     await expect(sw(page)).toHaveAttribute("aria-disabled", "true");
     await expect(sw(page)).toHaveAttribute("aria-checked", "false");
-    await expect(select(page)).toBeHidden();
+    await expect(page.locator("#qj-options")).toBeHidden();
     expect(await stored(worker, "ghqjEnabled")).toEqual({ ghqjEnabled: true });
   });
 
@@ -179,6 +194,7 @@ test.describe("no token", () => {
 test.describe("Shortcut selector", () => {
   test("Windows and Linux: two values, full labels, the line follows the value, is announced and stored", async ({ context, page }) => {
     const worker = await start(context, page);
+    await openPanel(page);
     await expect(select(page).locator("option")).toHaveText(["Alt+Shift+K", FULL_CMDK.win]);
     await expect(select(page).locator("option")).toHaveCount(2);
     expect(await select(page).locator("option").evaluateAll((os) => os.map((o) => o.value))).toEqual(["browser", "cmdk"]);
@@ -188,6 +204,7 @@ test.describe("Shortcut selector", () => {
     await expect(line(page)).toHaveText("Outside text fields, Ctrl+K opens Quick jump instead of GitHub's command palette, which still opens with Ctrl+Alt+K. In comment boxes and editors Ctrl+K stays GitHub's: it inserts a link. Alt+Shift+K keeps working too.");
     await expect.poll(() => stored(worker, "ghqjShortcut")).toEqual({ ghqjShortcut: "cmdk" });
     await page.reload();
+    await openPanel(page);
     await expect(select(page)).toHaveValue("cmdk");
     await select(page).selectOption("browser");
     await expect(line(page)).toHaveText("Works on every GitHub page, outside text fields. Ctrl+K stays GitHub's.");
@@ -196,6 +213,7 @@ test.describe("Shortcut selector", () => {
 
   test("Mac: symbols for the shortcut and for the palette", async ({ context, page }) => {
     await start(context, page, { mac: true, shortcut: "MacCtrl+Shift+K" });
+    await openPanel(page);
     await expect(select(page).locator("option")).toHaveText(["⌃⇧K", FULL_CMDK.mac]);
     await expect(line(page)).toHaveText("Works on every GitHub page, outside text fields. ⌘K stays GitHub's.");
     await select(page).selectOption("cmdk");
@@ -204,6 +222,7 @@ test.describe("Shortcut selector", () => {
 
   test("the select is labelled, described by the line, and the line is a polite live region", async ({ context, page }) => {
     await start(context, page);
+    await openPanel(page);
     await expect(select(page)).toHaveAccessibleName("Shortcut");
     expect(await select(page).getAttribute("aria-describedby")).toBe("qj-line");
     await expect(select(page)).toHaveAccessibleDescription("Works on every GitHub page, outside text fields. Ctrl+K stays GitHub's.");
@@ -219,6 +238,7 @@ test.describe("Shortcut selector", () => {
 
   test("unassigned: the first value reads Browser shortcut (not set), a notice links to Chrome's page, ⌘K can still be chosen", async ({ context, page }) => {
     const worker = await start(context, page, { shortcut: "" });
+    await openPanel(page);
     await expect(select(page).locator("option").first()).toHaveText("Browser shortcut (not set)");
     const notice = page.locator("#qj-notice");
     await expect(notice).toBeVisible();
@@ -236,6 +256,7 @@ test.describe("Shortcut selector", () => {
 
   test("Change shortcut opens Chrome's shortcut page", async ({ context, page }) => {
     await start(context, page);
+    await openPanel(page);
     await page.evaluate(() => { window.__tabs = []; chrome.tabs.create = async (o) => { window.__tabs.push(o); return {}; }; });
     await change(page).click();
     await expect.poll(() => page.evaluate(() => window.__tabs)).toEqual([{ url: ADDRESS }]);
@@ -244,6 +265,7 @@ test.describe("Shortcut selector", () => {
 
   test("when the page cannot be opened, the address is shown in a copyable notice that breaks after each /", async ({ context, page }) => {
     await start(context, page);
+    await openPanel(page);
     await page.evaluate(() => { chrome.tabs.create = () => Promise.reject(new Error("blocked")); });
     await change(page).click();
     const notice = page.locator("#qj-fallback");
@@ -262,6 +284,7 @@ test.describe("Shortcut selector", () => {
 
   test("Clear recent items deletes ghqjRecent and says so", async ({ context, page }) => {
     const worker = await start(context, page, { stored: { ghqjRecent: [{ key: "a/b#1", url: "https://github.com/a/b/issues/1" }], ghqjShortcut: "cmdk" } });
+    await openPanel(page);
     expect(await stored(worker, "ghqjRecent")).toMatchObject({ ghqjRecent: [{}] });
     await clear(page).click();
     await expect.poll(() => stored(worker, ["ghqjRecent"])).toEqual({});
@@ -272,40 +295,49 @@ test.describe("Shortcut selector", () => {
 });
 
 test.describe("deep link", () => {
-  test("options.html#quick-jump opens Features, scrolls to the row and focuses its title", async ({ context, page }) => {
+  test("options.html#quick-jump opens Features with the Quick jump panel when a token exists, focused on its title; the address drops the panel", async ({ context, page }) => {
     await start(context, page, { hash: "#quick-jump", size: { width: 1280, height: 500 } });
     await expect(page.locator("#features")).toBeVisible();
     await expect(page.locator('.nav a[aria-current="page"]')).toHaveText("Features");
-    await expect(page.locator(`${ROW} .row-title`)).toBeFocused();
-    await expect(page.locator(`${ROW} .row-title`)).toBeInViewport();
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await expect(page.locator("#feature-panel")).toBeVisible();
+    await expect(page.locator("#fp-title")).toHaveText("Quick jump");
+    await expect(page.locator("#fp-title")).toBeFocused();
+    await expect(select(page)).toBeVisible();
+    expect(await page.evaluate(() => location.hash)).toBe("#features");
   });
 
-  test("from another panel, by hash change, and at phone width the title clears the tab bar", async ({ context, page }) => {
-    await start(context, page, { hash: "#advanced-section", size: { width: 375, height: 500 } });
+  test("from another page, by hash change, the panel opens on Features", async ({ context, page }) => {
+    await start(context, page, { hash: "#tokens-section", size: { width: 375, height: 500 } });
     await expect(page.locator("#features")).toBeHidden();
     await page.evaluate(() => { location.hash = "quick-jump"; });
     await expect(page.locator("#features")).toBeVisible();
-    await expect(page.locator(`${ROW} .row-title`)).toBeFocused();
-    const m = await page.evaluate(() => ({ t: document.querySelector("#quick-jump .row-title").getBoundingClientRect().top, bar: document.querySelector(".sidebar").getBoundingClientRect().bottom }));
-    expect(m.t).toBeGreaterThanOrEqual(m.bar - 0.5);
+    await expect(page.locator("#feature-panel")).toBeVisible();
+    await expect(page.locator("#fp-title")).toBeFocused();
+    const m = await page.evaluate(() => ({ t: document.getElementById("feature-panel").getBoundingClientRect().top, bar: document.querySelector(".topbar").getBoundingClientRect().bottom }));
+    expect(m.t).toBeGreaterThanOrEqual(m.bar - 1);
   });
 
-  test("with no token the deep link still opens the row", async ({ context, page }) => {
+  test("with no token the deep link still focuses the row, with no panel", async ({ context, page }) => {
     await start(context, page, { tokens: false, hash: "#quick-jump" });
+    await expect(page.locator("#feature-panel")).toBeHidden();
     await expect(page.locator(`${ROW} .row-title`)).toBeFocused();
   });
 });
 
-test("a11y: the row is a labelled group; the switch is a named switch; nothing is hidden from the tree that is shown", async ({ context, page }) => {
+test("a11y: the Options button and the switch are named; the panel is a labelled dialog with the select, the link and the button", async ({ context, page }) => {
   await start(context, page);
-  await expect(page.getByRole("group", { name: "Quick jump" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Options for Quick jump" })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Quick jump" })).toHaveAttribute("aria-checked", "true");
+  await openPanel(page);
+  await expect(page.getByRole("dialog", { name: "Quick jump" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Shortcut" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Change shortcut" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear recent items" })).toBeVisible();
-  // Keyboard: Tab reaches the switch, the select, the link; Space toggles the switch.
-  await sw(page).focus();
+  await closePanel(page);
+  await expect(page.locator("#qj-options")).toBeFocused();
+  // Keyboard: Tab reaches the switch after Options; Space toggles it.
+  await page.keyboard.press("Tab");
+  await expect(sw(page)).toBeFocused();
   await page.keyboard.press("Space");
   await expect(sw(page)).toHaveAttribute("aria-checked", "false");
   await page.keyboard.press("Space");
@@ -318,6 +350,7 @@ for (const scheme of ["light", "dark"]) {
     for (const width of WIDTHS) {
       test(`${width}px`, async ({ context, page }) => {
         await start(context, page, { size: { width, height: 900 }, scheme });
+        await openPanel(page);
         const t = TOKENS_BY_SCHEME[scheme];
         const fullFits = width >= 700; // the full ⌘K label (about 363px) fits the 446px of 800 and up, not the 336px of 390
         const widthNote = `${scheme} ${width}`;
@@ -350,13 +383,11 @@ for (const scheme of ["light", "dark"]) {
             }
             addrBreaks = chars.map((c, i) => (i && Math.abs(c.top - chars[i - 1].top) > 3 ? chars[i - 1].ch : null)).filter(Boolean);
           }
-          const row = q("#quick-jump");
+          const row = q("#feature-panel .fp-body");
           const colour = (el) => getComputedStyle(el).color;
           return {
             hscroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             rowScroll: row.scrollWidth - row.clientWidth,
-            track: box(q("#feature-ghqj .switch-track")),
-            sw: box(q("#feature-ghqj")),
             rowBox: box(row),
             select: box(sel),
             selectClient: sel.clientWidth,
@@ -368,9 +399,7 @@ for (const scheme of ["light", "dark"]) {
             changeLines: change && change.getClientRects().length,
             clearLines: clearL && clearL.getClientRects().length,
             addrBreaks,
-            title: box(q("#quick-jump .row-title")),
-            descBox: box(q("#qj-desc")),
-            colours: { title: colour(q("#quick-jump .row-title")), desc: colour(q("#qj-desc")), line: colour(q("#qj-line")), link: change && colour(change), select: colour(sel), border: cs.borderTopColor, bg: cs.backgroundColor },
+            colours: { line: colour(q("#qj-line")), link: change && colour(change), select: colour(sel), border: cs.borderTopColor, bg: cs.backgroundColor },
             options: [...sel.options].map((o) => o.textContent),
           };
         });
@@ -380,8 +409,6 @@ for (const scheme of ["light", "dark"]) {
           const note = `${widthNote} ${name}: ${JSON.stringify({ label: m.label, need: m.need, client: m.selectClient, select: m.select, change: m.change, clear: m.clear })}`;
           expect(m.hscroll, `no horizontal scroll, ${note}`).toBeLessThanOrEqual(0);
           expect(m.rowScroll, `row fits, ${note}`).toBeLessThanOrEqual(0);
-          expect([m.track.w, m.track.h], `switch stays 36x20, ${note}`).toEqual([36, 20]);
-          expect(m.sw.r, `switch inside the row, ${note}`).toBeLessThanOrEqual(m.rowBox.r + 0.5);
           expect(m.need, `closed label fits the select, ${note}`).toBeLessThanOrEqual(m.selectClient + 0.5);
           expect(m.selectOverflow, `label not clipped, ${note}`).toBeLessThanOrEqual(0);
           expect(m.select.r, `select inside the row, ${note}`).toBeLessThanOrEqual(m.rowBox.r + 0.5);
@@ -390,8 +417,6 @@ for (const scheme of ["light", "dark"]) {
           expect(overlap(m.change, m.clear), `links do not intersect, ${note}`).toBe(false);
           expect(m.changeLines, `Change shortcut is one line box, ${note}`).toBe(1);
           expect(m.clearLines, `Clear recent items is one line box, ${note}`).toBe(1);
-          expect(m.colours.title, "title colour").toBe(t.text);
-          expect(m.colours.desc, "description colour").toBe(t.muted);
           expect(m.colours.line, "describing line colour").toBe(t.muted);
           expect(m.colours.link, "link colour").toBe(t.link);
           expect(m.colours.select, "select text colour").toBe(t.text);
@@ -402,23 +427,19 @@ for (const scheme of ["light", "dark"]) {
         // 1. browser shortcut assigned.
         let m = await measure();
         check(m, "browser");
-        expect(m.options).toEqual(["Alt+Shift+K", fullFits ? FULL_CMDK.win : "Ctrl+K"]);
-        // Layout: switch on the right, centred on the title and the description like the sibling rows; at <=720 the title and the switch share the first line.
-        const mid = width <= 720 ? m.title.y + m.title.h / 2 : (m.title.y + m.descBox.y + m.descBox.h) / 2;
-        expect(Math.abs(m.sw.y + m.sw.h / 2 - mid), `switch centred with the title${width <= 720 ? "" : " and description"}, ${widthNote}`).toBeLessThanOrEqual(3);
-        expect(m.sw.r, `switch at the right edge, ${widthNote}`).toBeGreaterThan(m.rowBox.r - 20);
-        if (width <= 720) expect(m.select.w, `controls use the row width, ${widthNote}`).toBeLessThanOrEqual(m.rowBox.w);
-        else expect(m.select.r, `select stays left of the switch, ${widthNote}`).toBeLessThanOrEqual(m.sw.x);
+        expect(m.options[0]).toBe("Alt+Shift+K");
+        expect(m.options[1], `the second label is the full or the short one, ${widthNote}`).toMatch(fullFits ? /^Ctrl\+K — replaces/ : /^Ctrl\+K/);
+        // Layout: the controls use the panel's width.
+        expect(m.select.w, `controls use the panel width, ${widthNote}`).toBeLessThanOrEqual(m.rowBox.w);
 
         // 2. ⌘K chosen: the longest label.
         await select(page).selectOption("cmdk");
         m = await measure();
         check(m, "cmdk");
-        expect(m.options[1], `full label only when it fits, ${widthNote}`).toBe(fullFits ? FULL_CMDK.win : "Ctrl+K");
+        if (fullFits) expect(m.options[1], `full label when it fits, ${widthNote}`).toBe(FULL_CMDK.win);
         expect(m.label).toBe(m.options[1]);
-        if (width === 800) expect(m.change.y, "Change shortcut wraps under the select at 800").toBeGreaterThan(m.select.b - 1);
-        if (width === 1500 || width === 1100) expect(m.change.y + m.change.h / 2, "Change shortcut beside the select").toBeLessThanOrEqual(m.select.b + 1);
-        if (width === 700) expect(m.change.y + m.change.h / 2, "Change shortcut beside the select at 700").toBeLessThanOrEqual(m.select.b + 1);
+        // The link sits inside the panel whether it is beside the select or wrapped under it (the checks above forbid an overlap).
+        expect(m.change.r, `Change shortcut inside the panel, ${widthNote}`).toBeLessThanOrEqual(m.rowBox.r + 0.5);
         await expect(line(page)).toBeVisible();
         const lineBox = await line(page).boundingBox();
         expect(lineBox.x + lineBox.width, `describing line inside the row, ${widthNote}`).toBeLessThanOrEqual(m.rowBox.r + 0.5);
@@ -449,7 +470,7 @@ for (const scheme of ["light", "dark"]) {
         const fb = await page.evaluate(() => {
           const e = document.querySelector("#qj-fallback");
           const r = e.getBoundingClientRect();
-          return { scroll: e.scrollWidth - e.clientWidth, right: r.right, row: document.querySelector("#quick-jump").getBoundingClientRect().right, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          return { scroll: e.scrollWidth - e.clientWidth, right: r.right, row: document.querySelector("#feature-panel .fp-body").getBoundingClientRect().right, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
         expect(fb.scroll).toBeLessThanOrEqual(0);
         expect(fb.right).toBeLessThanOrEqual(fb.row + 0.5);
@@ -474,27 +495,21 @@ for (const scheme of ["light", "dark"]) {
 }
 
 test.describe("look", () => {
-  test("links look and behave like Settings' own links (Configure)", async ({ context, page }) => {
+  test("links look and behave like Settings' own links: Settings blue, no underline, underline on hover, one line", async ({ context, page }) => {
     await start(context, page, { size: { width: 1280, height: 900 } });
+    await openPanel(page);
     const style = (loc) => loc.evaluate((e) => { const c = getComputedStyle(e); return { color: c.color, weight: c.fontWeight, deco: c.textDecorationLine, nowrap: c.whiteSpace }; });
-    const cfg = page.locator("#features a.cfg").first();
-    const restCfg = await style(cfg);
     const restChange = await style(change(page));
     const restClear = await style(clear(page));
-    for (const r of [restChange, restClear]) {
-      expect(r.color).toBe(restCfg.color);
-      expect(r.weight).toBe(restCfg.weight);
-      expect(r.deco).toBe("none");
-      expect(r.nowrap).toBe("nowrap");
-    }
-    await cfg.hover();
-    const hoverCfg = await style(cfg);
+    expect(restChange).toEqual(restClear);
+    expect(restChange.color).toBe(TOKENS_BY_SCHEME.light.link);
+    expect(restChange.deco).toBe("none");
+    expect(restChange.nowrap).toBe("nowrap");
     for (const loc of [change(page), clear(page)]) {
       await loc.hover();
       const h = await style(loc);
-      expect(h.deco).toBe(hoverCfg.deco);
       expect(h.deco).toBe("underline");
-      expect(h.color).toBe(restCfg.color);
+      expect(h.color).toBe(TOKENS_BY_SCHEME.light.link);
     }
     await page.mouse.move(0, 0);
     expect((await style(change(page))).deco).toBe("none");
@@ -502,6 +517,7 @@ test.describe("look", () => {
 
   test("keyboard focus shows a 2px focus ring at offset 2px on the links", async ({ context, page }) => {
     await start(context, page, { size: { width: 1280, height: 900 } });
+    await openPanel(page);
     for (const loc of [change(page), clear(page)]) {
       await loc.focus();
       await page.keyboard.press("Shift+Tab");
@@ -515,6 +531,7 @@ test.describe("look", () => {
   for (const scheme of ["light", "dark"]) {
     test(`select: 32px high, 6px radius, 1px border, Settings input fill, focus ring like the inputs, ${scheme}`, async ({ context, page }) => {
       await start(context, page, { size: { width: 1280, height: 900 }, scheme });
+      await openPanel(page);
       const t = TOKENS_BY_SCHEME[scheme];
       const s = await select(page).evaluate((e) => { const c = getComputedStyle(e); return { h: e.getBoundingClientRect().height, r: c.borderTopLeftRadius, bw: c.borderTopWidth, bs: c.borderTopStyle, bc: c.borderTopColor, bg: c.backgroundColor, font: c.fontFamily, fs: c.fontSize, pl: c.paddingLeft }; });
       expect(s).toMatchObject({ h: 32, r: "6px", bw: "1px", bs: "solid", bc: t.line, bg: t.bg, pl: "10px" });

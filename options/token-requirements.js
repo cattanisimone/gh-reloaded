@@ -43,8 +43,19 @@ export const FEATURES = [
   { id: "ghnt-beyond", name: "Beyond this page", switch: { anyOf: ["triage", "reasonTags"] }, defaultOn: true, types: [NOTIF_ID], reason: "to count notifications outside the loaded page" },
 ];
 
+// Features that read a permission only optionally (a token widens what they can
+// show, or enables one extra control) and are therefore not in FEATURES: they
+// never make a token "Missing permissions" and never feed the warning. They
+// exist so the token guide can say, for every permission, which features use
+// it. optionalTypes is display-only: requiredTypes() and warningFor() ignore it.
+export const OPTIONAL_FEATURES = [
+  { id: "ghals", name: "Actions log shortcuts", switch: { key: "ghalsEnabled" }, defaultOn: true, optionalTypes: ["actions"], note: "Open raw log" },
+  { id: "ghvf", name: "Viewed per folder", switch: { key: "ghvfEnabled" }, defaultOn: true, optionalTypes: ["pulls"], note: "exact counts on large pull requests" },
+  { id: "ghpd", name: "PR dependencies", switch: { key: "ghpdEnabled" }, defaultOn: true, optionalTypes: ["pulls", "issues"], note: "private repositories and blockers" },
+];
+
 // The chrome.storage.local keys the feature switches live in.
-export const SWITCH_KEYS = [...new Set(FEATURES.map((f) => f.switch.key || "ghntModules"))];
+export const SWITCH_KEYS = [...new Set([...FEATURES, ...OPTIONAL_FEATURES].map((f) => f.switch.key || "ghntModules"))];
 
 export function isFeatureOn(feature, stored = {}) {
   const sw = feature.switch;
@@ -63,6 +74,18 @@ export function enabledFeatures(stored = {}) {
 // Types some enabled feature reads. Everything else is optional.
 export function requiredTypes(features) {
   return new Set(features.flatMap((f) => f.types));
+}
+
+// For one permission type, every feature that uses it: [{id, name, on, offByDefault, optional, note}].
+// Generated from FEATURES and OPTIONAL_FEATURES, never written by hand, so a
+// feature added to either list appears in the token guide with no other change.
+// The notifications type has no line of its own in the guide.
+export function permissionMap(type, stored = {}, { features = FEATURES, optionalFeatures = OPTIONAL_FEATURES } = {}) {
+  const row = (f, optional) => ({ id: f.id, name: f.name, on: isFeatureOn(f, stored), offByDefault: !f.defaultOn, optional, note: optional ? f.note || "" : "" });
+  return [
+    ...features.filter((f) => f.types.includes(type) && f.id !== "ghnt-beyond").map((f) => row(f, false)),
+    ...optionalFeatures.filter((f) => f.optionalTypes.includes(type)).map((f) => row(f, true)),
+  ];
 }
 
 const typeName = (id) => (id === NOTIF_ID ? NOTIF.name : TYPES.find((t) => t.id === id)?.name || id);
@@ -129,5 +152,5 @@ export function warningFor({ features, tokens, version }) {
   // The per-permission reasons are listed once, in perms; details only names the version.
   const details = [`GH Reloaded ${version} uses ${[...perms.values()].map((p) => p.name).join(", ")}.`];
   const release = perms.has(NOTIF_ID) ? releaseSentence(version) : "";
-  return { title, tokens: [...shownTokens.values()], ids: [...shownTokens.keys()], details, perms: [...perms.values()], maybe, release };
+  return { title, tokens: [...shownTokens.values()], ids: [...shownTokens.keys()], details, perms: [...perms.values()], features: list, maybe, release };
 }

@@ -12,7 +12,7 @@ A small floating button (or stack of buttons) on a GitHub Projects board view, e
 
 ## Configuring it
 
-Settings → **Quick-create shortcuts**. Each shortcut is:
+Settings → Features → Quick-create button → **Options** (a panel on the right with the list of shortcuts, **+ Add shortcut** and **Save shortcuts**; closing it with unsaved changes asks whether to save or discard them). Each shortcut is:
 
 - **Label** — the button text (e.g. "New Request")
 - **URL** — where it opens, in a new tab (e.g. `https://github.com/owner/repo/issues/new/choose`, or a specific issue template's URL)
