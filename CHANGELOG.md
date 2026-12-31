@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.18.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.17.0...v1.18.0) (2026-12-31)
+
+
+### Features
+
+* **options:** grouped features, side options panels and a guided token page ([#201](https://github.com/cattanisimone/gh-reloaded/issues/201)) ([d82aff9](https://github.com/cattanisimone/gh-reloaded/commit/d82aff91173dca363854849b922d40c9874848a0))
+
+
+### Bug Fixes
+
+* **quick-assign:** stop calling Quick assignment experimental ([#203](https://github.com/cattanisimone/gh-reloaded/issues/203)) ([0f749db](https://github.com/cattanisimone/gh-reloaded/commit/0f749db0b94bd8e01c07dd72561460ea8080043e))
+
 ## [1.17.0](https://github.com/cattanisimone/gh-reloaded/compare/v1.16.0...v1.17.0) (2026-12-27)
 
 
