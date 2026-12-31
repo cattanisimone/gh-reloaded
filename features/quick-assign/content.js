@@ -1,4 +1,4 @@
-// features/quick-assign/content.js — Quick assignment (experimental), on a
+// features/quick-assign/content.js — Quick assignment, on a
 // repository issue page and in the issue side panel of a Projects page. Under GitHub's own Assignees list it adds
 // "Assign me" / "Unassign me" and a small ✕ on each assignee row.
 //
@@ -524,7 +524,7 @@
     } catch {
       return;
     }
-    if (enabled !== true) return teardown(); // experimental: off unless switched on
+    if (enabled !== true) return teardown(); // off unless switched on
     const section = findSection(page.root);
     const editButton = section && findEditButton(section);
     const list = section && findList(section);

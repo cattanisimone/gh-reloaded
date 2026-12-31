@@ -118,7 +118,7 @@ test("a bullet says (experimental) exactly when Settings shows the Experimental 
   assert.ok(badge.length >= 4, "found the Experimental rows of options.html");
   const bullets = sections().find((s) => s.title === "All features").groups.flatMap((g) => g.bullets);
   const marked = bullets.filter((b) => /\) \(experimental\):/.test(b)).map((b) => b.match(/^- \[([^\]]+)\]/)[1]);
-  // Settings names the row "Board dependency arrows", "Quick assignment", "Quick jump", "Viewed per folder" and "Issue search tokens".
+  // Settings names the row "Board dependency arrows", "Quick jump", "Viewed per folder" and "Issue search tokens".
   assert.deepEqual([...marked].sort(), [...badge].sort());
   assert.equal(bullets.filter((b) => /experimental/i.test(b)).length, marked.length, "no other bullet mentions experimental");
 });

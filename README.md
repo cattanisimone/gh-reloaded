@@ -83,7 +83,7 @@ Each entry links to its own page with the details, settings and permissions.
 - [Collapse empty board columns](features/collapse-empty-columns): shrinks columns with no items to narrow strips that open on click; off by default.
 - [Full-width board](features/full-width-board): uses the full window width with flexible columns, so more of the board stays visible.
 - [Quick-create button](features/quick-create): floating buttons on a Projects board linking to "new issue" for repositories you configure.
-- [Quick assignment](features/quick-assign) (experimental): Assign me / Unassign me under the Assignees list, plus a ✕ per assignee; off by default.
+- [Quick assignment](features/quick-assign): Assign me / Unassign me under the Assignees list, plus a ✕ per assignee; off by default, switch it on in Settings → Features.
 
 ### Pull requests and inbox
 

@@ -1,6 +1,6 @@
-# Quick assignment (experimental)
+# Quick assignment
 
-On a repository **issue** page, and in the **issue side panel** of a Projects table or board (user and organization Projects), under GitHub's own Assignees list, **Assign me** adds you without removing anyone, or **Unassign me** removes only you; each assignee row also gets a small **✕** (*Remove @user from assignees*) at its right end, visible on hover and keyboard focus, while the name and avatar still open the profile. The native gear picker stays as it is. **Off by default**: switch it on in Settings → Features (it is marked *Experimental*); switching it off removes everything it added.
+On a repository **issue** page, and in the **issue side panel** of a Projects table or board (user and organization Projects), under GitHub's own Assignees list, **Assign me** adds you without removing anyone, or **Unassign me** removes only you; each assignee row also gets a small **✕** (*Remove @user from assignees*) at its right end, visible on hover and keyboard focus, while the name and avatar still open the profile. The native gear picker stays as it is. **Off by default**: switch it on in Settings → Features; switching it off removes everything it added.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/quick-assign-dark.png"><img src="../../screenshots/quick-assign-light.png" alt="Unassign me button in the Assignees section"></picture>
 
