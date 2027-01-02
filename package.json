@@ -2,7 +2,7 @@
   "name": "gh-reloaded-tests",
   "version": "0.0.0",
   "private": true,
-  "description": "Dev-only test harness for the GH Reloaded extension. Not part of the published extension \u2014 the release workflow zips an explicit path list (manifest.json, background.js, background, features, icons, lib, options) that excludes this file and everything under test/.",
+  "description": "Dev-only test harness for the GH Reloaded extension. Not part of the published extension — the release workflow zips an explicit path list (manifest.json, background.js, background, features, icons, lib, options) that excludes this file and everything under test/.",
   "type": "module",
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",
@@ -16,6 +16,7 @@
     "d3-dag": "^1.2.2",
     "dagre": "^0.8.5",
     "elkjs": "^0.12.0",
+    "parse5": "8.1.1",
     "release-please": "~17.6.0"
   }
 }

@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Moved</title>
+<style>body{margin:0;font:16px sans-serif}#dest{margin:24px;padding:16px;border:1px solid #888}</style>
+</head>
+<body>
+<div id="origin">
+<p id="mover">I was written inside #origin on line 10.</p>
+</div>
+<div id="dest"><span id="here">Destination</span></div>
+<script>
+document.getElementById("dest").appendChild(document.getElementById("mover"));
+</script>
+</body>
+</html>

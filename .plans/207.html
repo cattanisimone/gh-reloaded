@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan · #207 Comment on an element's diff line from the HTML Preview</title>
+<style>
+  :root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#d1242f;--bg:#fff;--soft:#f6f8fa;--warn:#bf8700;--warnbg:#fff8c5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:900px;margin:0 auto} h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:15px;margin:16px 0 6px}
+  .meta{color:var(--muted)} table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{background:var(--soft)} code{background:var(--soft);padding:1px 4px;border-radius:4px;font-size:12.5px} .box{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--soft)}
+  .scroll{overflow-x:auto} .cap{font-size:12px;color:var(--muted);margin:4px 0 14px}
+  .new{outline:2px dashed var(--accent);outline-offset:2px}
+  /* mockup: preview tab */
+  .pv{border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px;min-width:560px}
+  .pvbar{display:flex;align-items:center;gap:10px;background:#f6f8fa;border-bottom:1px solid #d0d7de;padding:8px 12px}
+  .pvbar b{font-size:12.5px} .pvbar .path{font-family:ui-monospace,monospace;color:#57606a} .pvbar .src{margin-left:auto;color:var(--accent)}
+  .choose{border:1px solid #d1d9e0;background:#f6f8fa;border-radius:6px;padding:0 12px;font-size:12px;line-height:22px;font-weight:500;box-shadow:0 1px 0 rgba(31,35,40,.04)}
+  .choose[aria-pressed=true]{background:#ddf4ff;border-color:#54aeff}
+  .pvbar .choose{margin-left:auto;margin-right:6px} .pvbar .choose + .src{margin-left:0}
+  .dk{background:#0d1117;color:#e6edf3;border-color:#30363d}
+  .dk .pvbar{background:#161b22;border-color:#30363d} .dk .pvbar .path{color:#8b949e} .dk .pvbar .src{color:#4493f8}
+  .dk .choose{background:#21262d;border-color:#30363d;color:#e6edf3;box-shadow:none}
+  .dk .page{background:#0d1117} .dk .pill{background:#1f6feb;border:1px solid rgba(240,246,252,.1)} .dk .outline{outline-color:#4493f8}
+  .dk .hint{background:#161b22;border-color:#30363d;color:#8b949e}
+  .dk .banner{background:rgba(187,128,9,.15);border-color:rgba(187,128,9,.4);color:#e6edf3} .dk .banner a{color:#4493f8}
+  .bridge{position:absolute;left:0;right:0;top:100%;height:6px;background:repeating-linear-gradient(45deg,rgba(9,105,218,.25) 0 3px,transparent 3px 6px)}
+  .page{position:relative;background:#fff;padding:14px 24px 20px}
+  .hero{background:#0f172a;color:#fff;font-weight:700;font-size:16px;padding:10px 24px}
+  .cards{display:flex;gap:10px;margin-top:10px} .card{flex:1;border:1px solid #d0d7de;border-radius:6px;padding:10px;position:relative}
+  .btn{display:inline-block;background:#1f6feb;color:#fff;border-radius:4px;padding:3px 9px;margin-top:6px}
+  .offer{background:#ddf4ff;border:1px solid #54aeff;border-radius:4px;padding:4px 8px;position:relative}
+  .outline{outline:2px solid #0969da;outline-offset:1px}
+  .pill{position:absolute;display:inline-flex;align-items:center;gap:6px;background:#0969da;color:#fff;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:600;line-height:16px;box-shadow:0 1px 3px rgba(31,35,40,.25);white-space:nowrap;z-index:2}
+  .pill code{background:none;color:#cfe6ff;font-weight:400;padding:0;font-size:11px}
+  .hint{position:absolute;background:#fff;border:1px solid #d1d9e0;border-radius:6px;padding:2px 8px;font-size:11px;color:#59636e;box-shadow:0 1px 3px rgba(31,35,40,.12);white-space:nowrap;z-index:2}
+  .banner{display:flex;gap:8px;align-items:center;background:#fff8c5;border-bottom:1px solid rgba(212,167,44,.4);padding:6px 12px;font-size:11.5px}
+  .banner a{margin-left:auto;color:var(--accent);font-weight:600}
+  /* mockup: files changed */
+  .fc{border:1px solid var(--line);border-radius:6px;overflow:hidden;font:11.5px/18px ui-monospace,SFMono-Regular,Menlo,monospace;min-width:560px}
+  .fch{font:600 12px -apple-system,Segoe UI,sans-serif;background:#f6f8fa;border-bottom:1px solid var(--line);padding:6px 10px;display:flex;gap:8px}
+  .fch .r{margin-left:auto;font-weight:400;color:#59636e}
+  .row{display:grid;grid-template-columns:40px 1fr 40px 1fr;position:relative}
+  .row>span{padding:0 6px;white-space:nowrap;overflow:hidden}
+  .n{color:#59636e;text-align:right}
+  .hunk{background:#ddf4ff;color:#59636e;grid-column:1/-1;padding:0 6px}
+  .add .h{background:#dafbe1} .add .hn{background:#aceebb} .del .b{background:#ffebe9} .del .bn{background:#ffcecb}
+  .hl{position:absolute;top:0;bottom:0;right:0;width:50%;border:2px solid #bf8700;background:rgba(255,248,197,.55);pointer-events:none}
+  .uni .hl{width:100%}
+  .lbl{position:absolute;right:0;top:-18px;background:#bf8700;color:#fff;font:600 10.5px/18px -apple-system,Segoe UI,sans-serif;padding:0 7px;border-radius:4px 4px 0 0;white-space:nowrap;z-index:2}
+  .note{display:grid;grid-template-columns:1fr 1fr}
+  .note>div:last-child{background:#fff8c5;border:2px solid #bf8700;border-top:0;font:11.5px/16px -apple-system,Segoe UI,sans-serif;padding:5px 8px}
+  .narrow{width:320px;min-width:320px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:700px){.grid2{grid-template-columns:1fr}}
+  ol.steps li{margin-bottom:3px}
+</style></head><body><main>
+  <h1>#207 · Comment on an element's diff line from the HTML Preview</h1>
+  <p class="meta">Issue: <a href="https://github.com/cattanisimone/gh-reloaded/issues/207">cattanisimone/gh-reloaded#207</a> · Size: normal · PR type: <code>feat</code> (new visible behaviour, no new permission) · Goal: from a visible element in the HTML Preview, land on the diff line where it is written, ready for a comment with GitHub's own composer.</p>
+
+  <div class="box" style="font-size:13.5px"><b>Revision 2</b> (after the plan review of <code>b9a3f26</code>): the pointer path (6 px bridge, 300 ms grace, flipped action) with e2e; measured light and dark values for every new preview control; the pending landing in <code>chrome.storage.session</code> with a worker-restart test and a PRIVACY.md line; source-tab detection through <code>tabs.sendMessage</code> (no <code>tab.url</code>, permissions unchanged); disabled-state tests; the composer probe recorded by the Developer in the implementation PR.</div>
+
+  <h2>What changes for users</h2>
+  <ul>
+    <li>In the preview tab opened by the globe on <b>Files changed</b>, hovering or focusing a rendered element outlines it and shows <b>"Comment on line N &lt;tag&gt;"</b>; N is the start line of its start tag in the head file as written.</li>
+    <li>Script-created or injected content goes to its closest written container (<b>"Dynamic content: the comment goes to its container"</b>), or to the file (<b>"Comment on line 1 (file)"</b>). Nothing is ever refused, nothing is guessed.</li>
+    <li>Activating the action brings the reviewer back to the Files changed tab they came from (or opens one), expands collapsed context with GitHub's own controls, scrolls line N of the head side into view and highlights it with <b>"Opened from preview: line N &lt;tag&gt;"</b>. The reviewer comments with GitHub's own button.</li>
+    <li>When the preview and the diff are not verifiably the same commit, a banner <b>"The preview does not match the diff"</b> replaces every line action and offers <b>"Open file in diff"</b>.</li>
+    <li>Keyboard: focusing an element shows its action; a <b>Choose element</b> button in the preview bar walks every written element with the arrow keys and activates with Enter. The extension sends nothing to GitHub.</li>
+  </ul>
+
+  <h2>Mockup</h2>
+  <p class="cap">Fictional page and data (a made-up pricing page in <code>acme/web</code>), drawn after the issue's boards. Dashed outline = new. Light theme; dark and narrow follow the rules under the visual contract.</p>
+  <div class="scroll"><div class="pv">
+    <div class="pvbar"><b>acme/web</b><span class="path">/ site/pricing.html</span><span class="choose new" aria-pressed="false">Choose element</span><span class="src">View source on GitHub</span></div>
+    <div class="hero">Fictional Co</div>
+    <div class="page">
+      <div style="font-weight:600;font-size:14px">Choose a plan</div>
+      <div class="cards">
+        <div class="card"><b>Starter</b><br>$0<br><span class="btn">Start for free</span></div>
+        <div class="card"><b>Team</b><br>$12<br><span style="position:relative;display:inline-block"><span class="pill new" style="left:0;bottom:calc(100% + 6px)">💬 Comment on line 42 <code>&lt;button&gt;</code><span class="bridge"></span></span><span class="btn outline">Buy Team</span></span></div>
+        <div class="card"><b>Business</b><br>$39<br><span class="btn">Contact sales</span></div>
+      </div>
+    </div>
+  </div></div>
+  <p class="cap">1 · Hover or focus an element written in the file: blue outline on its border box, the action just above its top-left corner. Hatched (drawn only here): the transparent 6 px bridge that belongs to the action, so the pointer can travel from the element to the action without losing it (see "Pointer path").</p>
+
+  <div class="scroll"><div class="pv">
+    <div class="pvbar"><b>acme/web</b><span class="path">/ site/pricing.html</span><span class="choose">Choose element</span><span class="src">View source on GitHub</span></div>
+    <div class="page" style="padding-top:34px">
+      <div class="offer outline">Spring offer: 2 months free on yearly plans.
+        <span class="pill new" style="left:-2px;top:-30px">💬 Comment on line 24 <code>&lt;div&gt;</code></span>
+        <span class="hint new" style="left:-2px;top:calc(100% + 6px)">Dynamic content: the comment goes to its container</span>
+      </div>
+      <div class="cards" style="margin-top:34px"><div class="card"><b>Starter</b></div><div class="card"><b>Team</b></div><div class="card"><b>Business</b></div></div>
+    </div>
+  </div></div>
+  <p class="cap">2 · A banner created by a script: the outline and the action go to its closest written container (<code>&lt;div id="banner-slot"&gt;</code>, line 24), with the hint below it. An <code>&lt;iframe&gt;</code> looks the same with its own line.</p>
+
+  <div class="scroll"><div class="pv">
+    <div class="pvbar"><b>acme/web</b><span class="path">/ site/pricing.html</span><span class="src">View source on GitHub</span></div>
+    <div class="banner new"><b>The preview does not match the diff</b><span>· The preview shows commit b7e19c2, the diff is at commit 644256e.</span><a>Open file in diff ↗</a></div>
+    <div class="hero">Fictional Co</div>
+    <div class="page">No outline, no action, no Choose element.</div>
+  </div></div>
+  <p class="cap">3 · Revision mismatch (or a commit that cannot be verified: the banner then names only the known commit).</p>
+
+  <div class="scroll"><div class="fc">
+    <div class="fch">site/pricing.html<span class="r">+14 −3 · Viewed · ⋯</span></div>
+    <div class="row"><span class="hunk">@@ -38,7 +39,16 @@ &lt;h3&gt;Team&lt;/h3&gt;</span></div>
+    <div class="row"><span class="n">40</span><span>        &lt;/ul&gt;</span><span class="n">41</span><span>        &lt;/ul&gt;</span></div>
+    <div class="row del add"><span class="n bn">41</span><span class="b">-  &lt;button id="buy-team"&gt;Buy&lt;/button&gt;</span><span class="n hn">42</span><span class="h">+  &lt;button id="buy-team"&gt;Buy Team&lt;/button&gt;</span><div class="hl"><span class="lbl new">Opened from preview: line 42 &lt;button&gt;</span></div></div>
+    <div class="row add"><span class="n"></span><span></span><span class="n hn">43</span><span class="h">+  &lt;/article&gt;</span></div>
+  </div></div>
+  <p class="cap">4 · Landing (split view): head side of line 42 outlined and tinted, label right-aligned on its top edge. Unified view: the whole row of head line 42.</p>
+
+  <div class="scroll"><div class="fc">
+    <div class="fch">site/pricing.html<span class="r">+14 −3</span></div>
+    <div class="row"><span class="n">23</span><span>  &lt;div id="banner-slot"&gt;&lt;/div&gt;</span><span class="n">24</span><span>  &lt;div id="banner-slot"&gt;&lt;/div&gt;</span><div class="hl"><span class="lbl new">Opened from preview: line 24 &lt;div&gt;</span></div></div>
+    <div class="note new"><div></div><div>Note: this comment may refer to dynamic content generated inside this element.</div></div>
+    <div class="row"><span class="n">24</span><span>  &lt;div class="cards"&gt;</span><span class="n">25</span><span>  &lt;div class="cards"&gt;</span></div>
+  </div></div>
+  <p class="cap">5 · Landing from dynamic content: the note sits in a row under the line (it never covers code). When the reviewer opens GitHub's composer on that line and it is empty, the note is typed into it instead (editable, nothing sent) and the row goes away.</p>
+
+  <div class="grid2">
+    <div class="scroll"><div class="pv narrow" style="min-width:320px">
+      <div class="pvbar" style="flex-wrap:wrap"><b>acme/web</b><span class="choose">Choose element</span></div>
+      <div class="page" style="padding:40px 12px 14px"><span style="position:relative;display:inline-block;margin-left:220px"><span class="pill new" style="left:-96px;bottom:calc(100% + 6px);white-space:normal;max-width:296px">💬 Comment on line 42 <code>&lt;button&gt;</code></span><span class="btn outline">Buy Team</span></span></div>
+    </div></div>
+    <div class="box" style="font-size:13px">6 · 320 px: the action keeps 8 px from both viewport edges (shifted left here, never off screen) and wraps if it is longer than <code>100vw − 16px</code>. On Files changed the label wraps inside the head side and the note row wraps; no horizontal scroll is added.</div>
+  </div>
+
+  <div class="scroll" style="margin-top:12px"><div class="pv dk">
+    <div class="pvbar"><b>acme/web</b><span class="path">/ site/pricing.html</span><span class="choose new" aria-pressed="false">Choose element</span><span class="src">View source on GitHub</span></div>
+    <div class="banner new"><b>The preview does not match the diff</b><span>· The preview shows commit b7e19c2, the diff is at commit 644256e.</span><a>Open file in diff ↗</a></div>
+    <div class="page" style="padding-top:6px">
+      <span style="position:relative;display:inline-block"><span class="btn outline">Fictional Co</span><span class="pill new" style="left:0;top:calc(100% + 6px)">💬 Comment on line 9 <code>&lt;a&gt;</code></span><span class="hint new" style="left:0;top:calc(100% + 40px)">Dynamic content: the comment goes to its container</span></span>
+      <div style="height:64px"></div>
+    </div>
+  </div></div>
+  <p class="cap">7 · Dark theme (<code>prefers-color-scheme: dark</code>), every new control on one board for comparison (they never appear together: the banner removes the actions). An element at the top edge of the frame: the action flips 6 px below it and the hint goes 6 px below the action.</p>
+
+  <h2>Visual contract</h2>
+  <table id="visual-contract">
+    <tr><th>Reference</th><td>The issue's approved mockups (hover action, dynamic-content hint, mismatch banner, the two Files changed landing boards), and on Files changed the native head-side diff cells measured live: the cell of column "Diff line number" (<code>td#diff-&lt;sha256&gt;R&lt;N&gt;</code>) and the code cell after it.</td></tr>
+    <tr><th>Anchor</th><td>Preview: the border box of the hovered (or container) element, from the sandbox's <code>getBoundingClientRect()</code> plus the frame offset; the action's left edge on its left border edge, its bottom 6 px above its top border edge; the hint's left edge on the action's left edge, 6 px below the element (flipped: 6 px below the action). "Choose element": its border box sits in the preview bar's flex row, 16 px (the bar's <code>gap</code>) before the border edge of "View source on GitHub", vertically centred on the bar like the 32 px GitHub mark. Banner: its text start on the bar's 20 px content edge (the first glyph of the brand row). Files changed: the highlight's left edge on the border box of the head line-number cell, its right edge on the border box of the head code cell (unified: the row's border box); the label's right edge and bottom on the highlight's right and top edges; the note row's head cell spans the same border edges. Rejected: the file container box and the whole split row, which include the base side.</td></tr>
+    <tr><th>Width</th><td>The action and the hint hug their content (about 200 px / 300 px at 12 px) up to <code>100vw − 16px</code>, then wrap. The highlight and the note match the head side: widthShare 1.0 of (head number cell left → head code cell right), e.g. 561 px of the 1122 px split row at 1500 px (head cell 906–950, code 950–1467). The label hugs its text and never exceeds the head side.</td></tr>
+    <tr><th>Responsive</th><td>1500 / 1100: action on one line above the element. 800: same; the label may cover the right end of the line above (it has <code>pointer-events: none</code>). 390 / 320: the action shifts left to keep 8 px from the right viewport edge and wraps past <code>100vw − 16px</code>; if there is no room above the element (less than the action height + 6 px from the frame top) it goes 6 px below it; the banner wraps to two lines with "Open file in diff" on the second; the Files changed label and note wrap inside the head side (head side at 320 px split: 160–303, unified row 17–303); page scrollWidth stays equal to innerWidth.</td></tr>
+    <tr><th>Native controls</th><td>Kept: every diff row and its code stay visible and clickable (the note is its own row, never an overlay on code); GitHub's line comment button keeps working under the highlight and the label (<code>pointer-events: none</code>); the file header (Viewed, ⋯, Expand all) is untouched; the preview's header bar keeps its brand, path and "View source on GitHub" and its height (65 px: 16 px padding + the 32 px mark + 1 px border) at 800 px and wider; below 560 px the bar wraps, Choose element and View source move to a second line (row gap 8 px) before any of them is clipped. The new controls copy Primer's medium default button, small primary button, Flash warning and the bar's own link: values in "Preview controls" below. Unacceptable: a clipped or hidden code line, a comment button that cannot be clicked, a horizontal scrollbar.</td></tr>
+    <tr><th>Evidence</th><td>Live anonymous probe of public cattanisimone/gh-reloaded#203 (<code>options/options.html</code>, classic Files changed, unified and split) at 1500 / 1100 / 800 / 390 / 320 px, before and after the change at the same state (line 159 in a hunk, Expand all not pressed) and the same viewport; the React Files changed view needs a signed-in session: Not verified on live github.com by the factory, checked by the Reviewer's signed-in live check. Fixture tests (e2e) are separate evidence: layout assertions against a fixture that mirrors the measured geometry.</td></tr>
+    <tr><th>Expected</th><td>Preview: action.left − element.left = 0 ±1px (unless clamped, then action.right ≤ innerWidth − 8 ±1px and action.left ≥ 8 ±1px); element.top − action.bottom = 6 ±1px (or action.top − element.bottom = 6 ±1px when flipped); hint.left − action.left = 0 ±1px; every control's height, radius, border width and padding equal the "Preview controls" table 0 ±1px in light and dark; choose.right + 16 = link.left ±1px; bar height 65 ±1px at 800 px and wider. Files changed: highlight.left − headNumCell.left = 0 ±1px, highlight.right − headCodeCell.right = 0 ±1px, widthShare ≥ 0.99 of the head side; label.right − highlight.right = 0 ±1px, highlight.top − label.bottom = 0 ±1px; note cell left/right = highlight left/right 0 ±1px; the row of line N keeps its height (0 ±1px); scrollWidth − innerWidth = 0 px at every width.</td></tr>
+  </table>
+
+  <h3>Behaviour by width and page variant (Files changed)</h3>
+  <table>
+    <tr><th>Variant</th><th>Head cell of line N</th><th>Highlight</th><th>Label / note</th></tr>
+    <tr><td>Classic, unified (anonymous, probed)</td><td>2nd cell, column "Diff line number", <code>id=diff-&lt;sha&gt;R&lt;N&gt;</code></td><td>whole row (one code cell)</td><td>label on the row's top-right; note row with one cell spanning 3 columns</td></tr>
+    <tr><td>Classic, split (probed)</td><td>3rd cell, same column header</td><td>head number cell + head code cell</td><td>label on the head side; note row: empty base cells + head cell</td></tr>
+    <tr><td>React (signed in; markup from the 2026-11-24 capture in <code>test/e2e/support/split.js</code>)</td><td>cell <code>[data-diff-cell="line-number"]</code> in the "Diff line number" column, <code>data-line-number="N"</code> (<code>data-diff-side="right"</code> when present)</td><td>as split / unified</td><td>same; re-applied by the scan if React re-renders the rows</td></tr>
+    <tr><td>Large-diff placeholder, or no head cell after expansion</td><td>none</td><td>none</td><td>note "Line N is not visible in this diff" at the top of the file body</td></tr>
+  </table>
+
+  <h3>Preview controls (measured values, light / dark)</h3>
+  <p class="cap">The preview bar has no button today (only the "View source on GitHub" link), so each control copies the named Primer control (values measured on github.com, conventions §5) with the preview's own palette: dark values follow <code>preview.css</code>'s existing <code>prefers-color-scheme: dark</code> block. Every control uses <code>font-family: inherit</code> and no margin (the bar's <code>gap</code> spaces it; the overlay is absolutely positioned).</p>
+  <div class="scroll"><table>
+    <tr><th>Control (reference)</th><th>Box</th><th>Light: rest / hover / pressed</th><th>Dark: rest / hover / pressed</th><th>Keyboard focus</th></tr>
+    <tr><td><b>Choose element</b> (Primer medium default button; <code>aria-pressed</code> while walking)</td><td>height 32, radius 6, border 1px, padding 0 12px; 14px / 500 / 20px</td><td><code>#f6f8fa</code>, border <code>#d1d9e0</code>, shadow <code>0 1px 0 rgba(31,35,40,.04)</code> / <code>#eff2f5</code> / <code>#e6eaef</code>, no shadow; pressed-on <code>#ddf4ff</code>, border <code>#54aeff</code></td><td><code>#21262d</code>, border <code>#30363d</code>, text <code>#e6edf3</code>, no shadow / <code>#30363d</code>, border <code>#8b949e</code> / <code>#282e33</code>; pressed-on <code>rgba(56,139,253,.15)</code>, border <code>#1f6feb</code></td><td>2px solid <code>#0969da</code> at offset −2px (dark <code>#1f6feb</code>)</td></tr>
+    <tr><td><b>Action</b> "Comment on line N &lt;tag&gt;" (the mockup's blue pill = Primer small button in the accent colour; a <code>button</code>)</td><td>height 28 (one line), radius 6, border 1px, padding 4px 8px, gap 4px to the 16px icon; 12px / 600 / 18px, each wrapped line +18; tag in <code>ui-monospace</code> 11px</td><td><code>#0969da</code>, text <code>#fff</code>, border <code>rgba(31,35,40,.15)</code>, shadow <code>0 1px 1px rgba(31,35,40,.04), 0 1px 2px rgba(31,35,40,.03)</code> / <code>brightness(.95)</code> / <code>brightness(.89)</code>, no shadow</td><td><code>#1f6feb</code>, text <code>#fff</code>, border <code>rgba(240,246,252,.1)</code> / <code>brightness(.95)</code> / <code>brightness(.89)</code></td><td>2px solid <code>#0969da</code> at offset −2px plus <code>inset 0 0 0 3px #fff</code> (Primer primary); dark <code>#1f6feb</code></td></tr>
+    <tr><td><b>Hint</b> (issue mockup: white tag; the action's <code>aria-describedby</code>, not focusable)</td><td>height 24, radius 6, border 1px, padding 2px 8px; 12px / 400 / 18px</td><td><code>#fff</code>, border <code>#d1d9e0</code>, text <code>#59636e</code>, shadow <code>0 1px 3px rgba(31,35,40,.12)</code>; no hover state</td><td><code>#161b22</code>, border <code>#30363d</code>, text <code>#8b949e</code>, shadow <code>0 1px 3px rgba(1,4,9,.5)</code></td><td>—</td></tr>
+    <tr><td><b>Banner</b> (issue mockup = Primer Flash warning, full width under the bar)</td><td>no radius, border-bottom 1px, padding 8px 20px (min height 37); 14px / 20px, title 600</td><td><code>#fff8c5</code>, border <code>rgba(212,167,44,.4)</code>, text <code>#1f2328</code>; "Open file in diff" = the bar's <code>.ghhp-link</code> (<code>#0969da</code>, underline on hover)</td><td><code>rgba(187,128,9,.15)</code>, border <code>rgba(187,128,9,.4)</code>, text <code>#e6edf3</code>; link <code>#4493f8</code></td><td>link: 2px solid <code>#0969da</code> at offset 2px, radius 6 (dark <code>#1f6feb</code>)</td></tr>
+    <tr><td><b>Outline</b> of the target element</td><td>2px solid, offset 1px, no fill, <code>pointer-events: none</code></td><td><code>#0969da</code></td><td><code>#4493f8</code></td><td>same outline while the action has focus</td></tr>
+  </table></div>
+
+  <h3>Pointer path (hover grace)</h3>
+  <p>The action and the hint live in the preview page, above the sandbox frame: when the pointer leaves the element for the action, the sandbox reports a leave. Rules, in <code>lines-model.js</code> and unit-tested:</p>
+  <ul>
+    <li>The action's hit box includes a transparent <b>6 px bridge</b> over the gap between it and the element (below it, or above it when flipped), so the path element → gap → action never crosses empty space.</li>
+    <li>On a sandbox <b>leave</b>, the overlay waits <b>300 ms</b> before hiding. If the pointer enters the action, its bridge or the hint in that time, the overlay stays for as long as the pointer is over any of them, and the 300 ms grace starts again when it leaves them.</li>
+    <li>A sandbox <b>pick</b> of another element replaces the target at once (no grace), and a keyboard-focused action stays until focus leaves it.</li>
+    <li>Placement: above the element when its top is at least 28 + 6 px below the frame's top; otherwise <b>flipped</b> 6 px below it; when the element is taller than the visible frame, the action pins 6 px inside the frame's top edge over the element. Horizontal clamp: 8 px from both viewport edges.</li>
+  </ul>
+
+  <h2>Route matrix</h2>
+  <table>
+    <tr><th>Route / view</th><th>What the feature does</th><th>Way back</th></tr>
+    <tr><td>Files changed (<code>/files</code>, <code>/changes</code>, commit ranges)</td><td>The globe opens the preview tab with the PR, the file, the diff's head commit and the source tab. Landing target.</td><td>—</td></tr>
+    <tr><td>Preview tab (standalone, opened by the globe)</td><td>Outline, action, hint, Choose element, banner.</td><td>The action switches to the source tab; browser tab switch returns.</td></tr>
+    <tr><td>Preview tab opened by URL without PR context</td><td>Renders as today, no line action, no banner (there is no diff to compare with).</td><td>—</td></tr>
+    <tr><td>Blob page Preview tab (embedded) and Blame</td><td>Unchanged: no line action (no diff), no markers in the rendered HTML.</td><td>Preview | Code | Blame unchanged.</td></tr>
+    <tr><td>Conversation, Commits, Checks tabs</td><td>Nothing. A landing for a tab that moved here opens a new Files changed tab instead.</td><td>—</td></tr>
+    <tr><td>Files changed after landing → another tab → Back</td><td>The highlight belongs to that landing: leaving Files changed removes it; Back / Forward does not replay it.</td><td>A → B → A and Back / Forward are tested.</td></tr>
+  </table>
+
+  <h2>How it works</h2>
+  <div class="scroll"><svg viewBox="0 0 880 300" width="100%" role="img" aria-label="Data flow between the Files changed tab, the background worker, the preview tab and the sandbox" font-family="-apple-system,Segoe UI,sans-serif" font-size="12">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+    <rect x="10" y="20" width="230" height="110" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="22" y="40" font-weight="600">Files changed tab (content scripts)</text><text x="22" y="60">content.js: globe, reads diff commit</text><text x="22" y="78">landing.js: find file + head line,</text><text x="22" y="94">expand, highlight, label, note,</text><text x="22" y="110">composer prefill</text>
+    <rect x="325" y="20" width="230" height="150" rx="6" fill="#ddf4ff" stroke="#54aeff"/><text x="337" y="40" font-weight="600">background/html-preview.js</text><text x="337" y="60">OPEN_PREVIEW → tabs.create(src)</text><text x="337" y="78">FETCH_FILE + lines: parse5 → lines,</text><text x="337" y="94">markers, then inline assets</text><text x="337" y="112">LAND → tabs.sendMessage(src tab);</text><text x="337" y="128">no answer → new tab + pending</text><text x="337" y="144">in chrome.storage.session</text><text x="337" y="162">DIFF_COMMIT → asks the src tab</text>
+    <rect x="640" y="20" width="230" height="110" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/><text x="652" y="40" font-weight="600">Preview tab (preview.js)</text><text x="652" y="60">source table {id → line, tag}</text><text x="652" y="78">validates picks, draws outline,</text><text x="652" y="94">action, hint, banner, keyboard</text><text x="652" y="112">revision check</text>
+    <rect x="640" y="180" width="230" height="100" rx="6" fill="#fff8c5" stroke="#d4a72c"/><text x="652" y="200" font-weight="600">Sandbox (sandbox.js, opaque origin)</text><text x="652" y="220">page HTML with data-ghhp-n="id"</text><text x="652" y="238">pointer/focus → nearest marker</text><text x="652" y="256">postMessage {id, line, tag, kind, rect}</text>
+    <rect x="325" y="190" width="230" height="70" rx="6" fill="#fff" stroke="#d1d9e0"/><text x="337" y="210" font-weight="600">GitHub REST (existing read)</text><text x="337" y="230">contents/&lt;path&gt;?ref=&lt;commit&gt;</text><text x="337" y="248">+ relative assets (unchanged)</text>
+    <path d="M240 50H323" stroke="#59636e" marker-end="url(#a)"/><text x="250" y="45" font-size="11">1 open</text>
+    <path d="M555 50H638" stroke="#59636e" marker-end="url(#a)"/><text x="568" y="45" font-size="11">2 tab</text>
+    <path d="M640 90H557" stroke="#59636e" marker-end="url(#a)"/><text x="570" y="86" font-size="11">3 fetch</text>
+    <path d="M440 170V188" stroke="#59636e" marker-end="url(#a)"/>
+    <path d="M755 130V178" stroke="#59636e" marker-end="url(#a)"/><text x="762" y="158" font-size="11">4 html</text>
+    <path d="M730 180V132" stroke="#59636e" marker-end="url(#a)"/><text x="660" y="158" font-size="11">5 pick</text>
+    <path d="M640 118H557" stroke="#59636e" marker-end="url(#a)"/><text x="570" y="132" font-size="11">6 land</text>
+    <path d="M325 110H242" stroke="#59636e" marker-end="url(#a)"/><text x="252" y="126" font-size="11">7 landing</text>
+  </svg></div>
+
+  <h3>Which line (rules)</h3>
+  <table>
+    <tr><th>Rendered target</th><th>Action</th><th>Hint / note</th></tr>
+    <tr><td>Element created from a start tag in the head file (also: moved by a script, carries <code>::before</code>/<code>::after</code>, minified file → line 1)</td><td>"Comment on line N &lt;tag&gt;", its own line</td><td>none</td></tr>
+    <tr><td>Script-created element, implied element (<code>tbody</code>, an omitted <code>body</code>), shadow content</td><td>closest ancestor that carries a marker: "Comment on line N &lt;tag&gt;" of that ancestor</td><td>container hint + container note</td></tr>
+    <tr><td><code>&lt;iframe&gt;</code>, <code>&lt;object&gt;</code>, <code>&lt;embed&gt;</code> (their content is another document)</td><td>their own line and tag</td><td>container hint + container note (assumption A3)</td></tr>
+    <tr><td>No marked ancestor (a fragment filled by a script)</td><td>"Comment on line 1 (file)"</td><td>"Dynamic content: the comment goes to the file" + file note</td></tr>
+  </table>
+  <p>The background parses the <b>raw head source</b> with a vendored <b>parse5</b> (HTML5 tokenizer and tree builder with source locations), before any inlining. Every element with a start tag gets an id in document order; the table entry is <code>{line, tag}</code>, where line counts <code>\n</code> up to the start tag's offset (GitHub's line numbering, CRLF-safe) and tag is the element's tag name. The attribute <code>data-ghhp-n="id"</code> is inserted right after the tag name (same line, so no line moves), then the existing asset inlining runs on the annotated text. The browser's own parser puts each marker on the element built from that start tag, so scripts that move elements keep the written line. The marker name must not contain <code>src</code>, <code>href</code>, <code>style</code> or <code>rel</code>: the inliner's regexes would read it (unit test).</p>
+
+  <h3>Revision check</h3>
+  <table>
+    <tr><th>Moment</th><th>Compared</th><th>Result</th></tr>
+    <tr><td>Globe click</td><td>content.js reads the diff's head commit C: (1) a commit range in the URL (<code>/files/&lt;a&gt;..&lt;b&gt;</code>, <code>/commits/&lt;sha&gt;</code>); (2) classic markup: <code>end_commit_oid=</code> / <code>sha2=</code> in the progressive-diff URLs (probed live); (3) React: the embedded payload's head oid (key not verifiable anonymously). The preview loads <code>contents?ref=C</code> instead of the branch.</td><td>C found → preview is C by construction. Not found → the preview loads the branch as today and shows the banner with the known commit only ("the commit of the diff could not be read").</td></tr>
+    <tr><td>Preview tab becomes visible again, and just before a landing</td><td>C against the source tab's current commit (DIFF_COMMIT asks its content script)</td><td>Equal → actions stay. Different (the tab was reloaded onto a newer head) → banner naming both, no action. Source tab gone → checked by the new tab at landing.</td></tr>
+    <tr><td>Landing in a new tab</td><td>landing.js compares its own diff commit with C before highlighting</td><td>Different or unreadable → no highlight, the file only; the preview is told and shows the banner.</td></tr>
+  </table>
+
+  <h3>Landing on Files changed (landing.js)</h3>
+  <ol class="steps">
+    <li><b>Where to land (background, no new permission).</b> <code>host_permissions</code> holds only <code>api.github.com</code>, so the background cannot read a github.com tab's <code>url</code>. It sends <code>tabs.sendMessage(sourceTabId, WHERE)</code> to the source tab's <code>landing.js</code>, which answers with its location (owner, repo, PR number, whether it is on Files changed) and its diff commit. An answer for the same PR on Files changed → <code>tabs.update(active)</code> + <code>windows.update(focused)</code> and the landing is delivered by message. No answer (tab closed, navigated off github.com, extension reloaded), another PR or another PR tab → <code>tabs.create</code> on <code>…/pull/&lt;n&gt;/files#diff-&lt;sha256(path)&gt;</code>, and the landing waits as <b>pending</b> in <code>chrome.storage.session</code> under <code>ghhpLanding</code>, keyed by the new tab's id, with an expiry 2 minutes ahead. The new tab's <code>landing.js</code> asks <code>takeLanding</code>; the background matches <code>sender.tab.id</code>, deletes the entry (one shot: a reload or Back/Forward does not replay it) and drops expired entries on every read. Because it is in session storage, a service worker stopped while the new tab loads still finds the landing.</li>
+    <li>Accept a landing only from the extension (the background), only on Files changed of the same PR, only with the same commit, only with a line from the preview's table (or line 1 for the file case), and only while HTML Preview is on (<code>ghhpEnabled !== false</code>, read at delivery; the background also refuses LAND when it is off, so no tab is opened or focused).</li>
+    <li>File: <code>#diff-&lt;sha256(path)&gt;</code>. Collapsed file: open it with its own chevron.</li>
+    <li>Head cell of N: the column whose header reads "Diff line number" (visible text of the sr-only <code>thead</code>, in classic and React), cell with <code>data-line-number="N"</code>; classic also <code>#diff-&lt;sha&gt;R&lt;N&gt;</code>.</li>
+    <li>Not rendered → press the file's own "Expand all" / "Expand all lines: &lt;path&gt;" control once and wait up to 5 s (live: one press loaded all 524 lines of the probe file, one GET). Still missing → press the hunk expander whose right range contains N (classic <code>data-right-range</code>; React "Expand file up/down" next to N), up to 10 presses, each waiting up to 3 s for new rows, stopping when a press adds none.</li>
+    <li>Found → scroll it to the middle, highlight + label (absolute layer in the page, re-measured on resize and on the 800 ms scan), note row for dynamic landings. Not found, or a large-diff placeholder ("Load diff" is never pressed) → "Line N is not visible in this diff", no highlight.</li>
+    <li>Dynamic landing: when an empty comment textarea appears in the inline-comment row right after line N within 10 minutes, the note is inserted with <code>execCommand("insertText")</code> (editable, undoable, nothing sent) and the note row is removed. Otherwise the note row stays (the issue's fallback). The extension never opens the composer itself (A5).</li>
+  </ol>
+
+  <h3>Keyboard model and security</h3>
+  <ul>
+    <li>Focusing a natively focusable element in the preview shows its action (the page's tab order is untouched). <b>Choose element</b> (preview bar, only while line actions are available) moves focus to the action, selecting the first written element in view; ↓ / ↑ next / previous written element with a box, in document order (scrolled into view); Enter or Space activates; Esc or Tab leaves and focus returns to the button. The action's name is its text; the hint is its description.</li>
+    <li>Picks come from the sandbox as one-way messages; preview.js accepts one only if its source is the frame's window, the origin is opaque (<code>"null"</code>), and <code>id</code>, <code>line</code> and <code>tag</code> match its own table (file case: line 1 only). A forged message with a wrong line is ignored; a forged marker can only name a line where markup is written. Sandbox attributes, its CSP and its origin are unchanged.</li>
+    <li>LAND and DIFF_COMMIT are accepted by the background only from the extension's preview page; landing.js accepts messages only from the extension itself.</li>
+    <li><b>Switched off</b> (Settings → HTML Preview off, <code>ghhpEnabled === false</code>): an open preview tab removes the outline, action, hint, Choose element and banner at once (<code>storage.onChanged</code>) and offers no line action while off, the page itself still renders; the background refuses LAND and <code>takeLanding</code>; <code>landing.js</code> ignores a LAND or pending landing and removes any highlight, label and note row. Switching it back on restores the actions in the open preview; a landing refused while off is not replayed.</li>
+  </ul>
+
+  <h2>Changes by file</h2>
+  <table>
+    <tr><th>File</th><th>Change</th><th>Why</th></tr>
+    <tr><td><code>features/html-preview/content.js</code></td><td>Globe: reads the PR number and the diff commit, asks the background to open the preview (instead of <code>window.open</code>).</td><td>The preview needs the source tab and the commit.</td></tr>
+    <tr><td><code>features/html-preview/landing.js</code> (new content script) + <code>landing.css</code></td><td>Landing steps above, the WHERE and DIFF_COMMIT answers, removal on navigation and when the feature is switched off.</td><td>Keeps content.js focused.</td></tr>
+    <tr><td><code>features/html-preview/lines-model.js</code> (new, shared like <code>quick-jump/model.js</code>)</td><td>Pure rules: commit readers, pick validation, action / hint / note / banner strings, head-column lookup, action placement (clamp, flip).</td><td>Unit-testable without a DOM.</td></tr>
+    <tr><td><code>features/html-preview/preview.js</code>, <code>preview.html</code>, <code>preview.css</code></td><td>Source table, overlay layer (outline, action, hint, bridge, 300 ms grace, flip), Choose element, banner, revision re-check, LAND, off state; the control styles of the "Preview controls" table in light and dark.</td><td>The UI lives outside the previewed document, so its CSS and scripts cannot restyle it.</td></tr>
+    <tr><td><code>features/html-preview/sandbox.js</code></td><td>Pointer and focus listeners (re-armed after <code>document.open</code> like the existing <code>pagehide</code>), nearest-marker lookup, rect updates on scroll, step commands.</td><td>Only the sandbox can see the rendered elements.</td></tr>
+    <tr><td><code>background/html-preview.js</code></td><td><code>lines: true</code> → parse, table, markers before inlining; new handlers <code>openPreview</code>, <code>land</code>, <code>takeLanding</code>, <code>diffCommit</code> (tabs API only: source tab found by <code>tabs.sendMessage</code>, pending landings in <code>chrome.storage.session</code> for at most 2 minutes, all refused while the feature is off).</td><td>Parsing the raw source before inlining keeps the lines exact.</td></tr>
+    <tr><td><code>lib/vendor/parse5/</code> (new, MIT, with LICENSE) + <code>scripts/vendor-parse5.mjs</code></td><td>parse5's ESM build and its <code>entities</code> decoder, bare imports rewritten to relative paths; pinned as a devDependency; a unit test checks the copy matches it.</td><td>An HTML5 parser with source locations, bundled (no remote code). <b>Shared folder</b>.</td></tr>
+    <tr><td><code>background.js</code></td><td>Registers the four new handlers in <code>FEATURES</code>. <b>Shared</b>.</td><td>Router.</td></tr>
+    <tr><td><code>manifest.json</code></td><td>Adds <code>landing.js</code> / <code>landing.css</code> to the existing github.com entry and <code>lines-model.js</code> where needed, web-accessible entries for new preview files. No permission. <b>Shared, sensitive path.</b></td><td>Wiring.</td></tr>
+    <tr><td><code>README.md</code>, <code>features/html-preview/README.md</code></td><td>Features section and guide: the line action, dynamic content, landing, mismatch banner, keyboard, how to reproduce with fictional data.</td><td>Docs rule.</td></tr>
+    <tr><td><code>PRIVACY.md</code></td><td>One sentence on <code>ghhpLanding</code> (below). <b>Sensitive path.</b></td><td>A new stored key, even in memory only.</td></tr>
+    <tr><td><code>test/…</code>, <code>package.json</code></td><td>Specs and fixtures below; devDependency <code>parse5</code>.</td><td>Tests.</td></tr>
+  </table>
+
+  <h2>Data, permissions, privacy</h2>
+  <p><b>Token permissions: none.</b> No new extension permission and no new token scope: <code>chrome.tabs.create / update / sendMessage</code> and <code>chrome.windows.update</code> need none, the background never reads a tab's <code>url</code> (that would need a github.com host permission or <code>tabs</code>; the source tab's own content script reports its location instead), and <code>storage</code> is already granted. GitHub reads: the same Contents read of the head file and its relative assets, at the diff's commit instead of the branch name. No writes to GitHub.</p>
+  <p><b>One new key, memory only:</b> <code>ghhpLanding</code> in <code>chrome.storage.session</code> (never on disk, never synced, not readable by content scripts at the default access level), holding for each landing waiting for a new tab: that tab's id, owner, repository, PR number, file path, the diff commit, line, tag and kind. Deleted when the tab takes it, after 2 minutes, or when the browser closes; nothing from it is sent anywhere. Why session storage: a Manifest V3 service worker stops when idle, and a landing kept in its memory would be lost when a new tab loads slowly. <code>PRIVACY.md</code> gets one sentence saying this (next to the other <code>chrome.storage.session</code> entries).</p>
+
+  <h2>Test plan</h2>
+  <table>
+    <tr><th>Acceptance criterion</th><th>Test</th><th>Name</th></tr>
+    <tr><td>Hover / focus shows "Comment on line N &lt;tag&gt;" with N = start line, for every element of a sample page, before and after stylesheet inlining</td><td>unit (every table entry: the source line at that offset holds <code>&lt;tag</code>; parse5 cross-check; same table with and without an inlined <code>&lt;link&gt;</code>) + e2e (hover each element of <code>sample-pricing.html</code>)</td><td><code>html-preview-lines.test.js</code> · <code>html-preview-lines.spec.js</code></td></tr>
+    <tr><td>Minified file → line 1</td><td>unit + e2e</td><td>same files, "minified"</td></tr>
+    <tr><td>Element moved by a script keeps its written line</td><td>e2e</td><td><code>html-preview-lines.spec.js</code> "moved element"</td></tr>
+    <tr><td><code>::before</code> text → the carrying element's action</td><td>e2e (hover the badge area)</td><td>"generated content"</td></tr>
+    <tr><td>Hover path: the action can be reached and clicked with the pointer</td><td>unit (grace and bridge rules, flip and pin placement) + e2e: <code>page.mouse.move</code> in 10 steps from the element's centre up through the gap onto the action, then click → landing; the same for an element at the frame's top edge (action flipped below, pointer moves down); leaving the action for empty page hides the overlay after 300 ms ±100</td><td><code>html-preview-lines-pointer.spec.js</code></td></tr>
+    <tr><td>Keyboard reachable and activatable</td><td>e2e: Tab to a button in the preview; Choose element, ↓ ↑, Enter lands, Esc returns focus</td><td><code>html-preview-lines-keyboard.spec.js</code></td></tr>
+    <tr><td>Script-created element → container line + hint; fragment → line 1 (file) + hint; iframe state</td><td>unit (kind rules) + e2e</td><td><code>html-preview-lines.spec.js</code> "dynamic", "fragment", "iframe"</td></tr>
+    <tr><td>Landing lands on N (or 1), expands collapsed context, label text</td><td>e2e on the classic fixture (unified, split) and the React variant; collapsed context needing Expand all, then a directional expander</td><td><code>html-preview-landing.spec.js</code></td></tr>
+    <tr><td>Landing tab: source tab reused, or a new tab when it is gone or elsewhere</td><td>unit (WHERE answer → reuse or create) + e2e: source tab on Files changed → focused, no new tab; source tab closed, and source tab navigated to Conversation → one new Files changed tab that lands; the background never reads <code>tab.url</code> (unit on the handler with a stub <code>tabs</code> whose <code>url</code> is undefined)</td><td><code>html-preview-landing-tabs.spec.js</code> · <code>html-preview-landing.test.js</code></td></tr>
+    <tr><td>Pending landing survives a service-worker restart</td><td>e2e: source tab closed, activate; hold the new tab's fixture response, stop the worker through CDP (<code>ServiceWorker.stopAllWorkers</code> from the preview page's session, or closing the worker's target), assert a new worker started, release the response → line N highlighted; a second reload of that tab does not land again; an entry older than 2 minutes is dropped (unit, fake clock)</td><td><code>html-preview-landing-tabs.spec.js</code> "worker restart" · <code>html-preview-landing.test.js</code></td></tr>
+    <tr><td>Line not on the page after expansion → note, no highlight</td><td>e2e (expander adds nothing; large-diff placeholder)</td><td>same, "not visible"</td></tr>
+    <tr><td>Dynamic note in the composer / next to the line; none for own-line landings</td><td>e2e (stub composer textarea appears after line N → note typed, row removed; no textarea → note row stays)</td><td>same, "note"</td></tr>
+    <tr><td>Composer probe (a) in a hunk (b) behind Expand (c) large-diff placeholder, and (d) the note typed into a composer the reviewer opened, recorded in the implementation PR</td><td>The Developer writes a <code>## Composer probe</code> section in the implementation PR, one line per case: the observed result of a signed-in run, or <code>Not verified on live github.com: needs an account that can comment</code> plus the exact steps to run it (PR, file, line, what to press, what to watch in DevTools: no non-GET request). The shipped behaviour does not depend on the outcome: A5 (the extension never opens the composer) and the note fallback, both covered by the fixture e2e above. A signed-in result that contradicts A5 is ordinary feedback for a later change, not a blocker.</td><td>implementation PR body, written by the Developer; the Reviewer's signed-in live check may fill in the results</td></tr>
+    <tr><td>Revision mismatch → banner, "Open file in diff", no action</td><td>e2e: source tab reports a newer commit on return → banner with both commits; commit unreadable → banner with the known one; new-tab landing on another commit → no highlight + banner</td><td><code>html-preview-revision.spec.js</code></td></tr>
+    <tr><td>No writing request in any flow</td><td>e2e: every spec above records requests; none is non-GET</td><td>shared helper in the specs</td></tr>
+    <tr><td>Sandbox unchanged; forged message ignored</td><td>unit (manifest sandbox CSP string and pages unchanged) + e2e (the page posts <code>{id, line: wrong}</code> → no action)</td><td><code>manifest.test.js</code> · <code>html-preview-lines.spec.js</code> "forged"</td></tr>
+    <tr><td>No new permission or scope</td><td>unit: manifest <code>permissions</code> stays <code>["storage"]</code> and <code>host_permissions</code> stays <code>["https://api.github.com/*"]</code> (kept as the check that source-tab detection needed nothing new)</td><td><code>manifest.test.js</code></td></tr>
+    <tr><td>Only written lines (or file line 1) ever offered or highlighted</td><td>unit (validation) + e2e (forged marker to an unknown id)</td><td>as above</td></tr>
+    <tr><td>Anchors on real class names, old and new naming, primary asserted</td><td>e2e: head column found by header text on classic and React markup (hashed <code>Name__hash</code> and prefixed naming); landing asserts the primary lookup, not the <code>#diff-…R&lt;N&gt;</code> id, on current markup</td><td><code>html-preview-landing.spec.js</code> "anchors"</td></tr>
+    <tr><td>Layout (visual contract) and narrow widths, light and dark, in the preview and on Files changed</td><td>e2e at 1500 / 800 / 390 / 320, each in <code>colorScheme: 'light'</code> and <code>'dark'</code> (<code>page.emulateMedia</code>): offsets, widthShare, no horizontal scroll; the preview's Choose element, action, hint and banner: height, radius, border width, padding and colours equal the "Preview controls" table 0 ±1px, choose-to-link gap 16 ±1px, bar height 65 ±1px (wraps below 560); hover darker than rest, pressed darker than hover, keyboard focus shows the 2px ring; Files changed dark fixture uses GitHub tokens</td><td><code>html-preview-lines-layout.spec.js</code></td></tr>
+    <tr><td>Disabled state (HTML Preview off)</td><td>e2e: (1) open preview, switch off → hover and Tab show no outline, action, hint or Choose element, the page still renders; switch on → actions back; (2) switch off, then a LAND (from the preview's activation and sent directly to the background) → no tab focused or created, no highlight, no label, no note row; (3) pending landing present, switch off, new tab loads → nothing drawn</td><td><code>html-preview-lines-disabled.spec.js</code></td></tr>
+    <tr><td>Existing behaviour kept (globe, blob Preview, fallback, focus mode)</td><td>e2e, existing</td><td><code>html-preview*.spec.js</code>, <code>regression-16.spec.js</code></td></tr>
+  </table>
+  <p>Fixtures: <code>pr-files-lines.html</code> (new; classic Files changed from the live probe of #203: <code>div.file#diff-&lt;sha&gt;</code>, <code>table.diff-table</code>, sr-only thead, <code>td.js-blob-rnum#diff-&lt;sha&gt;R&lt;N&gt;</code>, <code>a.js-expand</code> with <code>data-right-range</code>, "Expand all", <code>end_commit_oid</code>; stubs that add rows like GitHub; <code>?split</code> <code>?react</code> <code>?legacy</code> <code>?large</code> <code>?collapsed</code> <code>?commit=</code> <code>?dark</code>), sample pages under <code>test/e2e/fixtures/html-lines/</code> (pricing, minified, fragment, moved, iframe), all fictional.</p>
+  <p><b>Live check:</b> probed anonymously on 2027-01-02 cattanisimone/gh-reloaded#203 Files changed (classic, unified and split): the anchors above exist, <code>#diff-&lt;sha256&gt;</code> lands, "Expand all" loads every line with one GET, the head commit is in <code>end_commit_oid=</code>. <code>/changes</code> redirects anonymous users to <code>/files</code>: the React view, its head-commit source and the composer are <b>Not verified on live github.com</b>; the implementation PR lists them under "Not verified on live github.com" and in its <code>## Composer probe</code> section with the steps to check signed in (globe → actions on, landing highlight, composer cases a–d). The preview page itself is an extension page: its controls are measured in the e2e layout spec against the values above, in light and dark.</p>
+
+  <h2>Assumptions</h2>
+  <ul>
+    <li>A1 · Landing reuses the Files changed tab the globe was pressed in (focused and scrolled), found by asking its content script (<code>tabs.sendMessage</code>); a new tab only when it does not answer or answers from elsewhere - rejected: always a new tab, because tabs pile up and the reviewer is already there; and reading <code>tab.url</code>, because it needs a new permission.</li>
+    <li>A2 · The preview loads the diff's head commit read from the page; unreadable → branch as today + banner - rejected: a new API read of the PR head, because it needs Pull requests: read on private repos.</li>
+    <li>A3 · <code>iframe</code> / <code>object</code> / <code>embed</code> use their own line with the container hint and note - rejected: no hint, because the comment most likely concerns what they show (the issue's recommendation).</li>
+    <li>A4 · Keyboard: natively focusable elements plus a Choose element walk from the preview bar - rejected: making every element focusable, because it changes the tab order of the page under review.</li>
+    <li>A5 · The extension never opens GitHub's composer itself; it only types the note into a composer the reviewer opened - rejected: pressing GitHub's comment button, because the factory cannot show it writes nothing (needs a signed-in account).</li>
+    <li>A6 · Highlight = head side (unified: the whole row); the label on its top-right; the note as its own row - rejected: tinting the base side, because the contract is the head line.</li>
+    <li>A7 · When the diff's commit cannot be read the banner keeps its exact title and names only the known commit - rejected: a second banner title, because the issue fixes the strings.</li>
+    <li>A8 · The action keeps a 6 px bridge and a 300 ms grace after the pointer leaves the element - rejected: putting the action inside the sandbox page, because the page's own CSS and scripts could restyle or forge it; and no grace, because the overlay would vanish on the way to the click.</li>
+    <li>A9 · A landing waiting for a new tab is kept in <code>chrome.storage.session</code> for at most 2 minutes - rejected: the worker's memory, because an idle Manifest V3 worker stops and loses it; and <code>chrome.storage.local</code>, because a one-shot navigation hint should never reach disk.</li>
+    <li>A10 · The new preview controls copy Primer (medium default button, small button in the accent colour, Flash warning) with <code>preview.css</code>'s dark palette - rejected: new sizes of our own, because the preview bar has no button to match and Primer is what GitHub users know.</li>
+  </ul>
+
+  <h2>Risks and open questions</h2>
+  <ul>
+    <li>React Files changed may not expose the head commit where the reader looks, so signed-in previews would show the banner everywhere (default: readers 1–3, and the Reviewer's signed-in check decides; if it fails, the implementation PR says so before release, as the issue asks).</li>
+    <li>React may virtualise or re-render rows, dropping the note row or the layer (default: the 800 ms scan re-applies them while the landing is active; test with a re-render stub).</li>
+    <li>Expansion may not be drivable on React (default: Expand all, then directional expanders, then the "not visible" note; reported in the PR if most lines fall there).</li>
+    <li>Markers are visible to the previewed page's own scripts and CSS (<code>data-ghhp-n</code>) (default: accept; only the standalone preview carries them, the blob preview renders the file unchanged).</li>
+    <li>Vendored parse5 adds about 200 KB to the package (default: accept; ESM build only, no CommonJS or types).</li>
+  </ul>
+
+  <h2>Out of scope</h2>
+  <ul>
+    <li>Writing comments, or any overlay composer (would need Pull requests: write).</li>
+    <li>Base/head visual comparison; existing review threads in the preview; a free position or a text selection as the comment unit.</li>
+    <li>Any change to the sandbox, the full-area preview, the preview's label, the blob-page Preview tab.</li>
+    <li>Nearby-line guesses and refusal messages; pressing "Load diff" on large diffs.</li>
+    <li>The same pattern for rendered Markdown (separate story).</li>
+  </ul>
+</main></body></html>
