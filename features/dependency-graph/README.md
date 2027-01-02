@@ -12,7 +12,7 @@ _GH Reloaded v1.16.0 · Without Effort values, each task counts as one step._
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/dependency-graph-milestones-dark.png"><img src="../../screenshots/dependency-graph-milestones-light.png" alt="Dotted Storefront and Checkout boxes around six tasks, with arrows crossing between them"></picture>
 
-_GH Reloaded v1.16.0 · Milestone boxes group tasks without hiding links between milestones._
+_GH Reloaded v1.18.0 · Milestone boxes group tasks without hiding links between milestones._
 
 ## What users see
 

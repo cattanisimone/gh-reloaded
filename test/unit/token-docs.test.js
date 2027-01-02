@@ -52,9 +52,11 @@ test("README and PRIVACY document Test, the session-only codes and Check a speci
     assert.doesNotMatch(text, /\*\*Verify access\*\*/, `${name} no longer documents the old Verify access button`);
   }
   assert.match(readme, /at most 7 read-only requests/);
-  // The old capture showed the page this guide replaced: no stale picture until a released one exists.
-  assert.ok(!readme.includes("token-settings-light.png") && !readme.includes("token-settings-dark.png"));
-  assert.ok(!existsSync(new URL("../../screenshots/token-settings-light.png", import.meta.url)) && !existsSync(new URL("../../screenshots/token-settings-dark.png", import.meta.url)));
+  for (const theme of ["light", "dark"]) {
+    const path = `screenshots/token-settings-${theme}.png`;
+    assert.ok(readme.includes(path) && existsSync(new URL("../../" + path, import.meta.url)));
+  }
+  assert.match(readme, /token-settings-light\.png[^\n]*\n\n_GH Reloaded v1\.18\.0 ·/);
 });
 
 test("Settings has the list, the panel, the Full guide and no Verify access button", () => {
