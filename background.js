@@ -12,6 +12,7 @@ import * as dependencyGraph from "./background/dependency-graph.js";
 import * as boardDependencies from "./background/board-dependencies.js";
 import * as standupMode from "./background/standup-mode.js";
 import * as htmlPreview from "./background/html-preview.js";
+import * as htmlPreviewLanding from "./background/html-preview-landing.js";
 import * as myIssues from "./background/my-issues.js";
 import * as prTriage from "./background/pr-triage.js";
 import * as githubStatus from "./background/github-status.js";
@@ -24,7 +25,7 @@ import * as quickJump from "./background/quick-jump.js";
 import * as viewedFolders from "./background/viewed-folders.js";
 import * as prDependencies from "./background/pr-dependencies.js";
 
-const FEATURES = [dependencyGraph, boardDependencies, standupMode, htmlPreview, myIssues, prTriage, githubStatus, githubStatus.recentIncidents, notifications, notifications.settings, notifications.fillPage, linkedPrStatus, linkedPrStatus.detail, linkedPrStatus.settings, quickAssign, imageGallery, imageGallery.probeFile, imageGallery.suppression, imageGallery.consumption, actionsLogShortcuts, actionsLogShortcuts.open, quickJump, quickJump.state, quickJump.search, quickJump.visit, quickJump.openSettings, viewedFolders, prDependencies];
+const FEATURES = [dependencyGraph, boardDependencies, standupMode, htmlPreview, ...htmlPreviewLanding.HANDLERS, myIssues, prTriage, githubStatus, githubStatus.recentIncidents, notifications, notifications.settings, notifications.fillPage, linkedPrStatus, linkedPrStatus.detail, linkedPrStatus.settings, quickAssign, imageGallery, imageGallery.probeFile, imageGallery.suppression, imageGallery.consumption, actionsLogShortcuts, actionsLogShortcuts.open, quickJump, quickJump.state, quickJump.search, quickJump.visit, quickJump.openSettings, viewedFolders, prDependencies];
 
 chrome.action.onClicked.addListener(() => {
   chrome.runtime.openOptionsPage();

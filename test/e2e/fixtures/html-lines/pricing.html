@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fictional Co pricing</title>
+<style>body{margin:0;font:16px/1.5 sans-serif}header{padding:16px 24px;background:#f6f8fa}.cards{display:flex;gap:24px;padding:24px}article{border:1px solid #d0d7de;padding:16px;width:220px}.badge::before{content:"NEW ";font-weight:700}#banner-slot{min-height:40px;margin:0 24px}.banner{padding:8px;background:#ddf4ff}.tall{height:1800px}</style>
+</head>
+<body>
+<header><a href="#top" id="brand">Fictional Co</a></header>
+<main>
+<h1>Choose a plan</h1>
+<p>Every plan includes the same
+dashboard.</p>
+<nav aria-label="Sections">
+<a href="#plans">Plans</a>
+<a href="#faq">FAQ</a>
+</nav>
+<section id="plans">
+<h2>Plans</h2>
+<p class="lead">Fictional data for a made-up page.</p>
+<!-- The banner below is filled by a script at the end of the file.
+     It has no start tag of its own in this source, so a comment on it
+     goes to this container. -->
+<div id="banner-slot"></div>
+<div class="cards">
+<article id="starter">
+<h3>Starter</h3>
+<p class="price">$0</p>
+<ul>
+<li>1 project</li>
+</ul>
+<a href="#start" class="cta">Start for free</a>
+</article>
+<article id="team">
+<h3>Team</h3>
+<p class="price">$12 <span class="badge">popular</span></p>
+<ul>
+<li>10 projects</li>
+<li>Priority support</li>
+</ul>
+<!-- Buy -->
+<button id="buy-team">Buy Team</button>
+</article>
+<article id="business">
+<h3>Business</h3>
+<p class="price">$39</p>
+<ul>
+<li>Unlimited projects</li>
+</ul>
+<button id="contact" type="button">Contact sales</button>
+</article>
+</div>
+</section>
+<section id="faq" class="tall">
+<h2>FAQ</h2>
+<p>Can I cancel at any time? Yes.</p>
+</section>
+</main>
+<script>
+var slot = document.getElementById("banner-slot");
+var banner = document.createElement("div");
+banner.className = "banner";
+banner.id = "spring";
+banner.textContent = "Spring offer: 2 months free on yearly plans.";
+slot.appendChild(banner);
+</script>
+</body>
+</html>

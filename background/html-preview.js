@@ -16,6 +16,7 @@
 // `@import`, a script's own runtime fetches).
 
 import { ghFetch } from "../lib/github-api.js";
+import { parse } from "../lib/vendor/parse5/index.js";
 
 export const MESSAGE_TYPE = "GHHP_FETCH_FILE";
 
@@ -204,9 +205,74 @@ async function inlineHtmlAssets(html, owner, repo, ref, dir) {
   return out;
 }
 
-async function fetchAndInline(owner, repo, path, ref) {
-  const html = decodeBase64Utf8(await fetchContentsBase64(owner, repo, path, ref));
-  return inlineHtmlAssets(html, owner, repo, ref, dirOf(path));
+// "Comment on line": the marker attribute. Its name must not contain src, href, style or rel, which the
+// inlining regexes above would read (a unit test keeps it that way).
+export const MARKER_ATTR = "data-ghhp-n";
+// Above this the file is shown without line actions rather than parsed (degrade, never fail).
+const MAX_ANNOTATE_CHARS = 3_000_000;
+
+// Parses the raw head source with parse5 (HTML5 tokenizer and tree builder, with source locations)
+// and writes `data-ghhp-n="<id>"` right after the tag name of every element that has a start tag,
+// on the same line, so no line moves. The browser's own parser puts each marker on the element built
+// from that start tag, so an element a script moves keeps the line where it was written.
+// Returns { html, table } where table[id] = { line, tag } and line is the 1-based line of the start tag
+// (counting "\n", so CRLF files number like GitHub). Elements without a start tag (an implied
+// <tbody>, an omitted <body>) get no marker and fall to their closest marked ancestor.
+export function annotateHtml(source) {
+  if (typeof source !== "string" || source.length > MAX_ANNOTATE_CHARS) return { html: source, table: [] };
+  let document;
+  try {
+    document = parse(source, { sourceCodeLocationInfo: true });
+  } catch {
+    return { html: source, table: [] };
+  }
+  const found = [];
+  const walk = (node) => {
+    const loc = node.sourceCodeLocation?.startTag;
+    if (node.tagName && loc && Number.isInteger(loc.startOffset)) found.push({ offset: loc.startOffset, tag: node.tagName });
+    for (const child of node.childNodes || []) walk(child);
+    if (node.content) walk(node.content); // <template>
+  };
+  walk(document);
+  found.sort((a, b) => a.offset - b.offset);
+  const starts = [0];
+  for (let i = source.indexOf("\n"); i !== -1; i = source.indexOf("\n", i + 1)) starts.push(i + 1);
+  const lineAt = (offset) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+  const table = [];
+  let out = "";
+  let cursor = 0;
+  for (const el of found) {
+    const nameEnd = el.offset + 1 + el.tag.length;
+    // The written tag must be what parse5 says it is, or the offset is not trusted.
+    if (source[el.offset] !== "<" || source.slice(el.offset + 1, nameEnd).toLowerCase() !== el.tag.toLowerCase()) continue;
+    const id = table.length;
+    table.push({ line: lineAt(el.offset), tag: el.tag.toLowerCase() });
+    out += `${source.slice(cursor, nameEnd)} ${MARKER_ATTR}="${id}"`;
+    cursor = nameEnd;
+  }
+  out += source.slice(cursor);
+  return { html: out, table };
+}
+
+async function fetchAndInline(owner, repo, path, ref, withLines) {
+  let html = decodeBase64Utf8(await fetchContentsBase64(owner, repo, path, ref));
+  let table = null;
+  if (withLines) {
+    const annotated = annotateHtml(html);
+    html = annotated.html;
+    table = annotated.table;
+  }
+  const inlined = await inlineHtmlAssets(html, owner, repo, ref, dirOf(path));
+  return withLines ? { html: inlined, table } : { html: inlined };
 }
 
 // A GitHub blob URL (/owner/repo/blob/<rest>) is genuinely ambiguous
@@ -219,13 +285,13 @@ async function fetchAndInline(owner, repo, path, ref) {
 // below ever resolves to a real file — try the common no-slash case
 // first, then widen the ref by one segment at a time only while the
 // Contents API says that exact split doesn't exist.
-async function resolveAndFetch(owner, repo, segments) {
+async function resolveAndFetch(owner, repo, segments, withLines) {
   let lastErr;
   for (let k = 1; k < segments.length; k++) {
     const ref = segments.slice(0, k).join("/");
     const path = segments.slice(k).join("/");
     try {
-      return { html: await fetchAndInline(owner, repo, path, ref), ref, path };
+      return { ...(await fetchAndInline(owner, repo, path, ref, withLines)), ref, path };
     } catch (err) {
       if (err.status !== 404) throw err; // a real error, not just "wrong split" — don't mask it
       lastErr = err;
@@ -234,7 +300,7 @@ async function resolveAndFetch(owner, repo, segments) {
   throw lastErr || new Error("Could not resolve a branch/path split for this URL.");
 }
 
-export async function handleMessage({ owner, repo, path, ref, segments }) {
-  if (segments) return resolveAndFetch(owner, repo, segments);
-  return { html: await fetchAndInline(owner, repo, path, ref), ref, path };
+export async function handleMessage({ owner, repo, path, ref, segments, lines: withLines }) {
+  if (segments) return resolveAndFetch(owner, repo, segments, withLines === true);
+  return { ...(await fetchAndInline(owner, repo, path, ref, withLines === true)), ref, path };
 }
