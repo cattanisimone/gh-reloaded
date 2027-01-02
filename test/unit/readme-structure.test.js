@@ -71,17 +71,17 @@ test("Highlights is a table of three rows and two 50% cells, each with an image,
   assert.equal((table.match(/<tr>/g) || []).length, 3);
   const cells = table.match(/<td width="50%" valign="top">[\s\S]*?<\/td>/g) || [];
   assert.equal(cells.length, 6);
-  const expected = ["dependency-graph", "standup-mode", "pr-triage", "notifications", "html-preview", "actions-log-shortcuts"];
+  const expected = ["dependency-graph", "pr-dependencies", "html-preview", "image-gallery", "notifications", "actions-log-shortcuts"];
   cells.forEach((cell, i) => {
     const folder = expected[i];
-    const image = folder === "notifications" ? "notifications-triage" : folder;
+    const image = { notifications: "notifications-triage", "dependency-graph": "dependency-graph-milestones" }[folder] ?? folder;
     assert.ok(cell.includes(`<a href="features/${folder}"><picture>`), `cell ${i + 1} image links ${folder}`);
     assert.ok(cell.includes(`src="screenshots/${image}-light.png"`));
     assert.ok(read(`features/${folder}/README.md`).includes(`screenshots/${image}-light.png`));
     assert.match(cell, new RegExp(`<b><a href="features/${folder}">[^<]+</a></b>`), `cell ${i + 1} name`);
     assert.match(cell.split("<br>").pop(), /^\s*[A-Z][^]+\.\s*<\/td>$/, `cell ${i + 1} sentence`);
   });
-  assert.match(block.slice(block.indexOf("</table>")), /^<\/table>\n\n_Screenshots from GH Reloaded v\d+\.\d+\.\d+\./);
+  assert.match(block.slice(block.indexOf("</table>")), /^<\/table>\n\n_Screenshots from GH Reloaded v1\.18\.0 \(first two rows\) and v1\.16\.0 \(last row\)\./);
 });
 
 test("documentation pairs light and dark screenshots, labels artwork and references every asset", () => {

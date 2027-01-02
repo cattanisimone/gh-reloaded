@@ -6,6 +6,10 @@ Most features work on public repositories without a token. A token adds private 
 
 Settings has two pages under an orange header. **Features** lists every feature once, in three groups (*Spot what needs attention*, *Act in fewer steps*, *See content better*), each with one **On** or **Off** switch; a feature that has settings also has an **Options** button that opens them in a panel on the right (press `Esc` or **✕** to close it). **GitHub tokens** is a guide in three steps, described under [Connect it](#connect-it). Old links to the former Advanced and Quick-create pages open the matching Options panel.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/settings-features-dark.png"><img src="../screenshots/settings-features-light.png" alt="Features in Settings with individual switches and Options buttons"></picture>
+
+_GH Reloaded v1.18.0 · Open Settings in a fresh profile to see the default switches in the first group._
+
 ## Create a GitHub token
 
 Pick one of two supported token types: **A** (recommended) for most setups, **B** when your Projects are owned by a personal account.
@@ -59,6 +63,10 @@ To add it, open [Developer settings → Tokens (classic)](https://github.com/set
 ## Connect it
 
 Back in the extension's Settings page, open **GitHub tokens**. It is a guide with three steps for the default token: **1 Create a token on GitHub** lists the five permissions, all Read-only, and for each one the features that use it (the list is generated from the extension's own feature table, so a new feature appears there by itself; a feature that only uses a permission optionally says so), **2 Paste it here** adds or edits the default token (paste the `github_pat_…` or `ghp_…` token, **Save**), and **3 Check what works** presses **Test**. Under the steps, **Your tokens** lists the default token with its state, and a collapsed **More** holds the tokens for other owners (**+ Add token for another owner**), the **Notifications** block, the classic tokens and the full permission list, and the SSO note. Under **What works without a token**, the step says what each feature does with no token.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/token-settings-dark.png"><img src="../screenshots/token-settings-light.png" alt="The three steps in GitHub tokens before adding a token"></picture>
+
+_GH Reloaded v1.18.0 · The GitHub tokens page lists the permissions each feature uses before you connect an account._
 
 When the default token is tested and works, the steps fold into **Your token works** with the time of the last test and `n of n OK`; **What each permission is for** lists each permission with its status. The guide describes the default token only: a token saved for another owner never changes it. The state of an owner token only appears on its own row, in its own banner (**Edit token**) and, as a count, in the title of **More**.
 

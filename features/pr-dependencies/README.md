@@ -17,9 +17,11 @@ GitHub supports "blocked by" only between issues, and native stacked pull reques
 - Navigation: at most one card, always for the pull request in the address bar; moving to another pull request or tab removes it and the signals are read again. The answer is reused for the same pull request in the same tab for five minutes (kept in memory only).
 - Reads: read-only REST `GET` requests and, with a token already configured for the repository owner, GraphQL queries (never a mutation). Signed out, a pull request with one reference and no closing issue uses at most four requests, and a pull request with nothing to check uses one. No new permission: a token only widens what can be read (private repositories, the Development field when the page does not show it, the stack check). Turn the feature off under **Settings → Features**.
 
-![Illustration of PR dependencies with a Dependencies card above the merge box of a pull request with four dependencies in different states, fictional repository acme/web.](../../screenshots/pr-dependencies.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../../screenshots/pr-dependencies-dark.png"><img src="../../screenshots/pr-dependencies-light.png" alt="Three open shipping tasks and two completed tasks in the Dependencies card"></picture>
 
-_Illustration with fictional pull requests._
+_GH Reloaded v1.18.0 · The card separates open dependencies from completed work above the merge box._
+
+To try it, open a pull request in a test repository and add one `Depends-On: #123` line per issue to the description, using your own issue numbers. Close two issues as completed and reload the Conversation tab.
 
 ## How it is built
 
